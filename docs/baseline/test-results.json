@@ -1,11 +1,11 @@
 {
-  "startedAt": "2026-12-02T18:46:15.117Z",
-  "finishedAt": "2026-12-02T18:48:55.685Z",
-  "suites": 36,
-  "suitesPassed": 36,
+  "startedAt": "2026-12-02T19:24:07.763Z",
+  "finishedAt": "2026-12-02T19:26:52.145Z",
+  "suites": 37,
+  "suitesPassed": 37,
   "suitesUnparsed": [],
-  "assertions": 470,
-  "assertionsPassed": 470,
+  "assertions": 481,
+  "assertionsPassed": 481,
   "allGreen": true,
   "results": [
     {
@@ -245,6 +245,16 @@
       "passed": 10,
       "total": 10,
       "raw": "10/10 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "returns",
+      "file": "test/returns-test.mjs",
+      "exitCode": 0,
+      "passed": 11,
+      "total": 11,
+      "raw": "11/11 passed",
       "failures": [],
       "verdict": "PASS"
     },

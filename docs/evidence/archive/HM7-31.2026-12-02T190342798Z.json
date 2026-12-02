@@ -1,0 +1,34 @@
+{
+  "requirement": "HM7-31",
+  "scenario": "stocktake",
+  "build": "cd30ac6cc326e11b",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-02T19:03:42.798Z",
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "physician"
+    },
+    {
+      "step": "open-pharmacy",
+      "value": "pharmacy"
+    },
+    {
+      "step": "open-count",
+      "value": "PASS opened ST-20261202-0004"
+    },
+    {
+      "step": "count-and-post",
+      "value": "PASS ST-20261202-0004 posted · AMOX-500 43 -> 45 · net variance 2"
+    },
+    {
+      "step": "repost-refused",
+      "value": "PASS repost refused 409 take_closed balance unchanged"
+    },
+    {
+      "step": "valuation-visible",
+      "value": "PASS valuation 0 cents · uncosted=14 · label=\"Stock value 0.00 · 14 item(s) with no cost\""
+    }
+  ]
+}

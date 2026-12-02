@@ -43,6 +43,7 @@ const SUITES = [
   ['comms', 'test/comms-test.mjs'],
   ['reports', 'test/reports-test.mjs'],
   ['stocktake', 'test/stocktake-test.mjs'],
+  ['returns', 'test/returns-test.mjs'],
   ['optical', 'test/optical-test.mjs'],
   ['dispensing', 'test/dispensing-test.mjs'],
   ['banking', 'test/banking-test.mjs'],

@@ -104,12 +104,14 @@ export const receiveGoods = (db, { poId, lines, note = null, actorId = null }) =
     if (changed !== 1) {
       throw new HttpError(409, 'over_receipt', 'more was received than was ordered on line ' + line.line_no);
     }
-    db.prepare('insert into goods_receipt_line(receipt_id, po_line_id, qty, lot, expiry) values (?, ?, ?, ?, ?)')
-      .run(receiptId, line.id, qty, l.lot ?? null, l.expiry ?? null);
+    const receiptLineId = Number(db.prepare('insert into goods_receipt_line(receipt_id, po_line_id, qty, lot, expiry) values (?, ?, ?, ?, ?)')
+      .run(receiptId, line.id, qty, l.lot ?? null, l.expiry ?? null).lastInsertRowid);
     // stock.receive requires a lot and an expiry; goods receipts must therefore carry both
     if (!l.lot || !l.expiry) throw new HttpError(400, 'lot_required', 'a receipt line needs a lot number and an expiry date');
-    receiveStock(db, { drugCode: line.item_code, units: qty, lot: l.lot, expiresOn: l.expiry,
-      reason: 'PO ' + po.number + ' receipt ' + receiptId, actorId });
+    const stocked = receiveStock(db, { drugCode: line.item_code, units: qty, lot: l.lot, expiresOn: l.expiry,
+      unitCostCents: l.unitCostCents ?? line.unit_cost_cents, reason: 'PO ' + po.number + ' receipt ' + receiptId, actorId });
+    // the batch is the identity a supplier return is made against, so the receipt line records it
+    db.prepare('update goods_receipt_line set batch_id = ? where id = ?').run(stocked.batchId ?? null, receiptLineId);
   }
 
   const status = deriveStatus(db, poId);

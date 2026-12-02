@@ -13,6 +13,7 @@ import { registerPatient } from './patients.mjs';
 import { createWorkItem, getWorkItem, listWorkItems, assignWorkItem, startWorkItem,
   completeWorkItem, reopenWorkItem, cancelWorkItem, dueWorkItems } from './tasks.mjs';
 import { createThread, getThread, listThreads, postMessage, markRead, closeThread, unreadTotal } from './comms.mjs';
+import { returnable, listReturns, getReturn, createReturn } from './returns.mjs';
 import { listTakes, getTake, openTake, recordCount, postTake, valuation } from './stocktake.mjs';
 import { DATASETS, listDatasets, listTemplates as listReportTemplates, listFolders as listReportFolders,
   createFolder as createReportFolder, createTemplate as createReportTemplate,
@@ -615,6 +616,34 @@ export async function createServer(options = {}) {
       if (pathname === '/api/threads/unread' && method === 'GET') {
         const actor = requirePermission(db, req, 'comms.read');
         return send(res, 200, { unread: unreadTotal(db, { userId: actor.id }) });
+      }
+
+      // ---- supplier returns: receipt-linked, batch-specific, idempotent ---------------------------
+      if (pathname.match(/^\/api\/purchase-orders\/(\d+)\/returnable$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/purchase-orders\/(\d+)\/returnable$/);
+        requirePermission(db, req, 'purchase.read');
+        return send(res, 200, returnable(db, { poId: Number(m[1]) }));
+      }
+
+      if (pathname === '/api/supplier-returns' && method === 'GET') {
+        requirePermission(db, req, 'purchase.read');
+        return send(res, 200, listReturns(db, { poId: url.searchParams.get('poId') ?? null }));
+      }
+
+      if (pathname === '/api/supplier-returns' && method === 'POST') {
+        const actor = requirePermission(db, req, 'purchase.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, createReturn(db, {
+          poId: body.poId, reason: body.reason, lines: body.lines,
+          idempotencyKey: body.idempotencyKey ?? null, actorId: actor.id,
+        }));
+      }
+
+      if (pathname.match(/^\/api\/supplier-returns\/(\d+)$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/supplier-returns\/(\d+)$/);
+        requirePermission(db, req, 'purchase.read');
+        return send(res, 200, getReturn(db, { id: Number(m[1]) }));
       }
 
       // ---- stock take: count document, variance posting, valuation -----------------------------

@@ -531,6 +531,28 @@ async function procurement() {
               await loadOrders();
             } catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
           } }));
+        if (r.status === 'ordered' || r.status === 'partially_received' || r.status === 'received') {
+          act.append(el('button', { class: 'btn ghost sm', type: 'button', text: 'Return…',
+            onclick: async () => {
+              try {
+                const ret = await getJSON('/api/purchase-orders/' + r.id + '/returnable');
+                const open = (ret.returnableLines ?? []);
+                if (!open.length) { status.textContent = 'Nothing left to return on ' + r.number; return; }
+                const reason = window.prompt('Why is ' + r.number + ' going back?');
+                if (!reason) return;
+                const lines = [];
+                for (const l of open) {
+                  const qty = window.prompt('Return how many of ' + (l.name || l.drugCode) + ' (lot ' + l.lot + ', up to ' + l.eligible + ')?', String(l.eligible));
+                  if (qty === null) return;
+                  if (Number(qty) > 0) lines.push({ receiptLineId: l.receiptLineId, qty: Number(qty) });
+                }
+                if (!lines.length) { status.textContent = 'No quantities chosen'; return; }
+                const made = await postJSON('/api/supplier-returns', { poId: r.id, reason, lines });
+                status.textContent = 'Returned ' + made.reference + ' — credit ' + money(made.creditCents) + ' (' + made.creditState + ')';
+                await loadOrders();
+              } catch (err) { status.textContent = 'Return refused: ' + (err.body?.message || err.message); }
+            } }));
+        }
         return [r.number, r.supplier_name, r.status, money(r.total_cents), act];
       })));
   };

@@ -78,7 +78,7 @@ export function convertToUnits(db, { drugCode, qty, unit = null }) {
     `${drugCode} is held in ${held ?? 'an unknown unit'}, not ${unit}.`, { drugCode, held, requested: unit });
 }
 
-export function receive(db, { drugCode, units, lot, expiresOn, unit = null, reason = null, actorId }) {
+export function receive(db, { drugCode, units, lot, expiresOn, unit = null, reason = null, unitCostCents = null, actorId }) {
   const qty = Number(units);
   if (!Number.isInteger(qty) || qty <= 0) throw new HttpError(400, 'bad_units', 'Receipt quantity must be a positive integer.');
   if (!lot || !String(lot).trim()) throw new HttpError(400, 'lot_required', 'A receipt needs a lot number.');
@@ -89,16 +89,45 @@ export function receive(db, { drugCode, units, lot, expiresOn, unit = null, reas
   ensureItem(db, drug.code);
   const converted = convertToUnits(db, { drugCode: drug.code, qty: units, unit });
   const count = converted.units;
-  const batch = db.prepare(`insert into stock_batch(drug_code, lot, expires_on, qty) values (?,?,?,?)
-                            on conflict(drug_code, lot) do update set qty = qty + excluded.qty, expires_on = excluded.expires_on
-                            returning id, qty`).get(drug.code, String(lot).trim(), String(expiresOn), count);
+  // Acquisition cost travels with the delivery. An unknown cost stays NULL — valuing unknown stock at zero is how
+  // an inventory report quietly understates the balance sheet.
+  const cost = unitCostCents === null || unitCostCents === undefined ? null : Math.round(Number(unitCostCents));
+  if (cost !== null && (!Number.isInteger(cost) || cost < 0)) throw new HttpError(400, 'bad_cost', 'A unit cost is whole cents, zero or more.');
+  const batch = db.prepare(`insert into stock_batch(drug_code, lot, expires_on, qty, unit_cost_cents) values (?,?,?,?,?)
+                            on conflict(drug_code, lot) do update set qty = qty + excluded.qty, expires_on = excluded.expires_on,
+                              unit_cost_cents = coalesce(excluded.unit_cost_cents, stock_batch.unit_cost_cents)
+                            returning id, qty`).get(drug.code, String(lot).trim(), String(expiresOn), count, cost);
   hit('stock.receive.after_batch');
   db.prepare('update stock_item set on_hand = on_hand + ?, updated_at = ? where drug_code = ?').run(count, now(), drug.code);
   db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, reason, at)
               values (?,?,?,?,?,?,?,?)`).run(drug.code, batch.id, 'receipt', qty, `lot:${lot}`, actorId ?? null, reason, now());
   audit(db, { actorId, actorLabel: label(db, actorId), action: 'stock.receipt', entity: 'stock_item', entityId: drug.code,
-    detail: { units: count, requested: Number(units), unit: converted.unit ?? null, lot: String(lot).trim(), expiresOn } });
-  return stockLevels(db).find((r) => r.drug_code === drug.code);
+    detail: { units: count, requested: Number(units), unit: converted.unit ?? null, lot: String(lot).trim(), expiresOn, unitCostCents: cost } });
+  return { ...stockLevels(db).find((r) => r.drug_code === drug.code), batchId: batch.id, unitCostCents: cost };
+}
+
+/**
+ * Return units to a supplier out of one named batch, not FEFO.
+ *
+ * A return names the delivery being sent back, so the batch must match the drug, must still hold the units, and the
+ * balance must fall by exactly that much. Taking the units off whichever lot expires first would send back a
+ * different delivery from the one the credit is claimed against.
+ */
+export function returnToSupplierBatch(db, { batchId, units, reason, actorId = null }) {
+  const qty = Number(units);
+  if (!Number.isInteger(qty) || qty <= 0) throw new HttpError(400, 'bad_units', 'A return needs a positive whole number of units.');
+  const batch = db.prepare('select * from stock_batch where id = ?').get(Number(batchId));
+  if (!batch) throw new HttpError(404, 'batch_not_found', 'That batch does not exist.');
+  if (batch.qty < qty) throw new HttpError(409, 'batch_short', `Batch ${batch.lot} holds ${batch.qty}, not ${qty}.`, { lot: batch.lot, qty: batch.qty });
+  db.prepare('update stock_batch set qty = qty - ? where id = ?').run(qty, batch.id);
+  const changed = db.prepare('update stock_item set on_hand = on_hand - ?, updated_at = ? where drug_code = ? and on_hand >= ?')
+    .run(qty, now(), batch.drug_code, qty).changes;
+  if (changed !== 1) throw new HttpError(409, 'insufficient_stock', `The balance cannot cover a return of ${qty}.`, { drugCode: batch.drug_code });
+  db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, reason, at)
+              values (?,?,?,?,?,?,?,?)`).run(batch.drug_code, batch.id, 'return', -qty, `lot:${batch.lot}`, actorId ?? null, reason, now());
+  audit(db, { actorId, actorLabel: label(db, actorId), action: 'stock.return_supplier', entity: 'stock_batch', entityId: String(batch.id),
+    detail: { drugCode: batch.drug_code, lot: batch.lot, units: qty, reason } });
+  return { batchId: batch.id, lot: batch.lot, drugCode: batch.drug_code, units: qty, unitCostCents: batch.unit_cost_cents };
 }
 
 /**

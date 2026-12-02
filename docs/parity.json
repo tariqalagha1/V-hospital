@@ -279,9 +279,9 @@
     {
       "module": "ERP",
       "feature": "PurchasesModule_Returns",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no purchasing"
+      "status": "PARTIAL",
+      "vh": "receipt-linked supplier return: names the goods-receipt line and the batch it created, caps quantity at what that line still has outstanding, takes the units out of that batch (not FEFO), records qty \u00d7 acquisition cost as an open supplier credit, refuses an over-return, a short batch and a repeated idempotency key with a different payload; verified in packaged Electron",
+      "gap": "the credit is recorded but cannot be applied to a supplier invoice or a general ledger (no GL yet), no return authorisation workflow, no printed debit note"
     },
     {
       "module": "ERP",
@@ -503,9 +503,9 @@
     }
   ],
   "score": {
-    "weighted": 19.5,
+    "weighted": 20.0,
     "surfaces": 67,
-    "percent": 29.1
+    "percent": 29.85
   },
   "history": [
     {
@@ -571,6 +571,26 @@
       },
       "evidence": "docs/evidence/B07.json (harness scenario \"reports\")",
       "note": "ReportsModule stays MISSING for its own claim \u2014 the 86-template library is genuinely absent; only the cross-cutting reporting/printing capability is scored as partial."
+    },
+    {
+      "change": "PurchasesModule_Returns MISSING -> PARTIAL after receipt-linked returns were verified in packaged Electron",
+      "before": {
+        "weighted": 19.5,
+        "surfaces": 67,
+        "percent": 29.1
+      },
+      "after": {
+        "weighted": 20.0,
+        "surfaces": 67,
+        "percent": 29.85
+      },
+      "evidence": "docs/evidence/HM7-36.json (harness scenario \"supplierreturn\")",
+      "counts": {
+        "MATCHED": 5,
+        "PARTIAL": 24,
+        "MISSING": 35,
+        "ENHANCED": 3
+      }
     }
   ]
 }

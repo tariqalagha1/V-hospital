@@ -1,10 +1,10 @@
 {
   "requirement": "HM7-36",
   "scenario": "supplierreturn",
-  "build": "fa2a3957ed572975",
+  "build": "c082371418843477",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-02T19:37:10.970Z",
+  "capturedAt": "2026-12-02T20:38:54.984Z",
   "steps": [
     {
       "step": "sign-in",
@@ -12,7 +12,7 @@
     },
     {
       "step": "stage-order",
-      "value": "staged PO-20261202-0002 (12 @ 3.00)"
+      "value": "staged PO-20261202-0003 (12 @ 3.00)"
     },
     {
       "step": "open-procurement",
@@ -20,11 +20,11 @@
     },
     {
       "step": "receive-through-ui",
-      "value": "PASS received 12 @ cost 300c · Received PO-20261202-0002"
+      "value": "PASS received 12 @ cost 300c · Received PO-20261202-0003"
     },
     {
       "step": "return-through-ui",
-      "value": "PASS SR-20261202-0002 credit 3600c · AMOX-500 49 -> 37 · returnable now 0"
+      "value": "PASS SR-20261202-0003 credit 3600c · AMOX-500 43 -> 31 · returnable now 0"
     },
     {
       "step": "duplicate-return-blocked",

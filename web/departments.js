@@ -328,7 +328,17 @@ async function pharmacy() {
       return [l.name || l.drugCode, String(l.expectedUnits), input,
         l.varianceUnits === null ? '—' : (l.varianceUnits > 0 ? '+' : '') + l.varianceUnits];
     });
-    const postBtn = el('button', { class: 'btn primary', type: 'button', id: 'take-post', text: 'Post variances',
+    const resyncBtn = el('button', { class: 'btn ghost', type: 'button', id: 'take-resync', text: 'Resync to current stock',
+    onclick: async () => {
+      try {
+        // stock can move while the sheet is open (a delivery, a dispense); resyncing re-baselines the
+        // expectations instead of applying a variance measured against a balance nobody counted
+        take = await postJSON('/api/stock-takes/' + take.id + '/resync', {});
+        status.textContent = 'Resynced ' + take.reference + ' to the current balance';
+        drawTake();
+      } catch (err) { status.textContent = 'Resync refused: ' + (err.body?.error || err.message); }
+    } });
+  const postBtn = el('button', { class: 'btn primary', type: 'button', id: 'take-post', text: 'Post variances',
       onclick: async () => {
         try {
           for (const [code, input] of inputs) {
@@ -349,7 +359,7 @@ async function pharmacy() {
     takeWrap.replaceChildren(
       el('p', { class: 'hint', id: 'take-status', text: take.reference + ' · ' + take.status + ' · counted ' + take.counted + '/' + take.total }),
       table(['Item', 'Expected', 'Counted', 'Variance'], rows),
-      postBtn);
+      el('div', { class: 'row' }, postBtn, resyncBtn));
   };
 
   const startTake = el('button', { class: 'btn ghost', type: 'button', id: 'take-open', text: 'Start a stock count',

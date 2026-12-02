@@ -144,6 +144,40 @@ await check('valuation values what has a cost and flags what does not', async ()
   return `${r.body.items.length} items, total ${r.body.totalValueCents} cents, ${r.body.uncostedItems} uncosted`;
 });
 
+await check('stock that moved during the count makes the post stale', async () => {
+  const opened = await physician.post('/api/stock-takes', { note: 'drift probe' });
+  eq(opened.status, 201, 'open');
+  const id = opened.body.id;
+  for (const l of opened.body.lines) {
+    await physician.post(`/api/stock-takes/${id}/lines`, { drugCode: l.drugCode, countedUnits: l.expectedUnits });
+  }
+  // a receipt lands between counting and posting
+  const moved = opened.body.lines[0];
+  const r = await physician.post('/api/stock/receipt', {
+    drugCode: moved.drugCode, units: 5, lot: 'DRIFT-1', expiresOn: '2027-12-31',
+  });
+  eq(r.status, 201, `receipt (${JSON.stringify(r.body)})`);
+  const posted = await physician.post(`/api/stock-takes/${id}/post`, {});
+  eq(posted.status, 409, `stale post (${JSON.stringify(posted.body)})`);
+  eq(posted.body.error, 'count_stale', 'error code');
+  const bal = db.prepare('select on_hand from stock_item where drug_code = ?').get(moved.drugCode).on_hand;
+  eq(bal, moved.expectedUnits + 5, 'nothing was posted');
+  return `refused: ${JSON.stringify(posted.body.drifted ?? posted.body.detail?.drifted ?? []).slice(0, 80)}`;
+});
+
+await check('resync adopts the new balance and the post then succeeds', async () => {
+  const list = await physician.get('/api/stock-takes');
+  const open = list.body.find((t) => t.status === 'counting');
+  assert(open, 'a counting sheet should be open');
+  const synced = await physician.post(`/api/stock-takes/${open.id}/resync`, {});
+  eq(synced.status, 200, `resync (${JSON.stringify(synced.body)})`);
+  const posted = await physician.post(`/api/stock-takes/${open.id}/post`, {});
+  eq(posted.status, 200, `post after resync (${JSON.stringify(posted.body)})`);
+  eq(posted.body.status, 'posted', 'posted');
+  eq(posted.body.varianceUnits, 0, 'no variance left once the expectations were resynced');
+  return `${posted.body.reference} posted with variance 0`;
+});
+
 await check('a clinical role cannot open or post a take', async () => {
   const open = await registrar.post('/api/stock-takes', {});
   eq(open.status, 403, `registrar open (${JSON.stringify(open.body)})`);

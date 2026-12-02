@@ -1,10 +1,10 @@
 {
   "requirement": "HM7-31",
   "scenario": "stocktake",
-  "build": "fa2a3957ed572975",
+  "build": "c082371418843477",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-02T19:36:43.092Z",
+  "capturedAt": "2026-12-02T20:38:27.221Z",
   "steps": [
     {
       "step": "sign-in",
@@ -16,11 +16,15 @@
     },
     {
       "step": "open-count",
-      "value": "PASS opened ST-20261202-0005"
+      "value": "PASS opened ST-20261202-0007"
+    },
+    {
+      "step": "resync-to-current",
+      "value": "PASS Resynced ST-20261202-0007 to the current balance"
     },
     {
       "step": "count-and-post",
-      "value": "PASS ST-20261202-0005 posted · AMOX-500 35 -> 37 · net variance 2"
+      "value": "PASS ST-20261202-0007 posted · AMOX-500 29 -> 31 · net variance 2"
     },
     {
       "step": "repost-refused",

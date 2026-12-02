@@ -1,11 +1,11 @@
 {
-  "startedAt": "2026-12-02T19:24:07.763Z",
-  "finishedAt": "2026-12-02T19:26:52.145Z",
+  "startedAt": "2026-12-02T20:26:17.442Z",
+  "finishedAt": "2026-12-02T20:29:01.941Z",
   "suites": 37,
   "suitesPassed": 37,
   "suitesUnparsed": [],
-  "assertions": 481,
-  "assertionsPassed": 481,
+  "assertions": 483,
+  "assertionsPassed": 483,
   "allGreen": true,
   "results": [
     {
@@ -242,9 +242,9 @@
       "suite": "stocktake",
       "file": "test/stocktake-test.mjs",
       "exitCode": 0,
-      "passed": 10,
-      "total": 10,
-      "raw": "10/10 passed",
+      "passed": 12,
+      "total": 12,
+      "raw": "12/12 passed",
       "failures": [],
       "verdict": "PASS"
     },

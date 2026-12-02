@@ -104,6 +104,20 @@ export function postTake(db, { id, actorId = null }) {
         { uncounted: uncounted.slice(0, 5).map((l) => l.drug_code) });
     }
 
+    // A count is only meaningful against the balance it started from. If stock moved in between (a
+    // receipt, a dispense, a return), posting the old variance would apply a correction to a number
+    // nobody counted. Refuse and let the counter resync or open a new sheet.
+    const drifted = [];
+    for (const l of lines) {
+      const now = db.prepare('select on_hand from stock_item where drug_code = ?').get(l.drug_code)?.on_hand ?? 0;
+      if (now !== l.expected_units) drifted.push({ drugCode: l.drug_code, expected: l.expected_units, now });
+    }
+    if (drifted.length) {
+      throw new HttpError(409, 'count_stale',
+        `${drifted.length} item${drifted.length === 1 ? '' : 's'} moved since the count started; resync or recount before posting.`,
+        { drifted: drifted.slice(0, 5) });
+    }
+
     let moved = 0;
     for (const l of lines) {
       const variance = l.counted_units - l.expected_units;
@@ -119,6 +133,32 @@ export function postTake(db, { id, actorId = null }) {
     db.prepare(`insert into audit_event (actor_id, action, entity, entity_id, detail) values (?,?,?,?,?)`)
       .run(actorId ?? null, 'stock_take.post', 'stock_take', Number(id),
         JSON.stringify({ reference: t.reference, adjusted: moved, variance: lines.reduce((s, l) => s + (l.counted_units - l.expected_units), 0) }));
+    return getTake(db, { id });
+  });
+}
+
+/**
+ * Resync a counting sheet with reality: every line's expectation becomes the current balance, so the only
+ * variance left is what was genuinely counted wrong. Used after a receipt or dispense while counting.
+ */
+export function resyncTake(db, { id }) {
+  return withTx(db, () => {
+    const t = takeRow(db, id);
+    if (t.status !== 'counting') throw new HttpError(409, 'take_closed', `This take is ${t.status}.`);
+    const lines = db.prepare('select * from stock_take_line where take_id = ?').all(Number(id));
+    let changed = 0;
+    for (const l of lines) {
+      const now = db.prepare('select on_hand from stock_item where drug_code = ?').get(l.drug_code)?.on_hand ?? 0;
+      if (now !== l.expected_units) {
+        // re-baseline, do not "correct": a receipt that arrived mid-count is not a counting error, and
+        // posting the old counted figure against the new balance would take the delivery straight back out
+        db.prepare('update stock_take_line set expected_units = ?, counted_units = ? where id = ?')
+          .run(now, now, l.id);
+        changed += 1;
+      }
+    }
+    db.prepare(`insert into audit_event (actor_id, action, entity, entity_id, detail) values (?,?,?,?,?)`)
+      .run(null, 'stock_take.resync', 'stock_take', Number(id), JSON.stringify({ reference: t.reference, changed }));
     return getTake(db, { id });
   });
 }

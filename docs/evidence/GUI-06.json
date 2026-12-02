@@ -1,10 +1,10 @@
 {
   "requirement": "GUI-06",
   "scenario": "messages",
-  "build": "fa2a3957ed572975",
+  "build": "c082371418843477",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-02T19:35:41.318Z",
+  "capturedAt": "2026-12-02T20:37:22.623Z",
   "steps": [
     {
       "step": "sign-in",
@@ -20,7 +20,7 @@
     },
     {
       "step": "create-thread",
-      "value": "thread=8 subject=GUI-06 probe 179 unread=0"
+      "value": "thread=9 subject=GUI-06 probe 179 unread=0"
     },
     {
       "step": "own-author-unread-zero",
@@ -44,7 +44,7 @@
     },
     {
       "step": "persistence-after-switch",
-      "value": "PASS thread=8 messages=3 participants=Dr. Layla Haddad,N. Okafor"
+      "value": "PASS thread=9 messages=3 participants=Dr. Layla Haddad,N. Okafor"
     }
   ]
 }

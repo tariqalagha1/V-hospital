@@ -14,7 +14,7 @@ import { createWorkItem, getWorkItem, listWorkItems, assignWorkItem, startWorkIt
   completeWorkItem, reopenWorkItem, cancelWorkItem, dueWorkItems } from './tasks.mjs';
 import { createThread, getThread, listThreads, postMessage, markRead, closeThread, unreadTotal } from './comms.mjs';
 import { returnable, listReturns, getReturn, createReturn } from './returns.mjs';
-import { listTakes, getTake, openTake, recordCount, postTake, valuation } from './stocktake.mjs';
+import { listTakes, getTake, openTake, recordCount, postTake, resyncTake, valuation } from './stocktake.mjs';
 import { DATASETS, listDatasets, listTemplates as listReportTemplates, listFolders as listReportFolders,
   createFolder as createReportFolder, createTemplate as createReportTemplate,
   updateTemplate as updateReportTemplate, getTemplate as getReportTemplate,
@@ -616,6 +616,12 @@ export async function createServer(options = {}) {
       if (pathname === '/api/threads/unread' && method === 'GET') {
         const actor = requirePermission(db, req, 'comms.read');
         return send(res, 200, { unread: unreadTotal(db, { userId: actor.id }) });
+      }
+
+      if (pathname.match(/^\/api\/stock-takes\/(\d+)\/resync$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/stock-takes\/(\d+)\/resync$/);
+        requirePermission(db, req, 'stock.manage');
+        return send(res, 200, resyncTake(db, { id: Number(m[1]) }));
       }
 
       // ---- supplier returns: receipt-linked, batch-specific, idempotent ---------------------------

@@ -362,3 +362,20 @@ Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignor
    facility). Recorded as a production-certification requirement, not a schema redesign.
 4. **Accounting (HM7-28/29)**: reference tables recovered as a design input only; a chart of accounts, posting periods
    and the decision on whether banking is the subledger are owner decisions, not implementation guesses.
+
+## VH-RECOVERY-001 — project isolation incident and stock-take drift guard
+
+- **Contamination found and isolated**: an ER-simulator helper (`scripts/p28-attach.py`, sha256
+  `ddf7a8e13620fd4616b79becd93829e9ad199d6113bfa86942f26ed9d8009353`) had been written into this tree during an
+  accidentally submitted ER prompt. It was untracked and referenced `scripts/bedside3d.gd`, which does not exist in
+  VH. It was copied to the ER backup (`stray-from-VH-scripts-p28-attach.py`, hash appended to that manifest) and
+  removed; `git status --porcelain` is back to empty. **No other VH file, database, document or evidence was touched**
+  by the ER session — the ER work lived entirely in `F:\ER-DEV-VISUAL`.
+- **Baseline confirmed by measurement, not assumption**: schema **v32**, build **fa2a3957ed572975**, 37 suites / 483
+  assertions green, gate 12/13 verified with B08 outstanding, parity 29.85 % (20.0/67), backlog 59 outstanding.
+- **Stock-take drift guard (HM7-31 residual)**: posting now compares each line's current `on_hand` with the
+  `expected_units` captured when the sheet opened and refuses with `409 count_stale` (listing the drifted items)
+  instead of applying a variance measured against a balance nobody counted. `POST /api/stock-takes/:id/resync`
+  re-baselines expectations to the current balance (and the counted figure with it, so a delivery that arrived
+  mid-count is not taken back out); the pharmacy card has a **Resync to current stock** control.
+- **Tests**: stocktake suite 12/12 (drift refusal leaves the balance untouched; resync then posts with variance 0).

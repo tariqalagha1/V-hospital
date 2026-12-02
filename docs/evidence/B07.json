@@ -1,10 +1,10 @@
 {
   "requirement": "B07",
   "scenario": "reports",
-  "build": "fa2a3957ed572975",
+  "build": "c082371418843477",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-02T19:36:15.233Z",
+  "capturedAt": "2026-12-02T20:37:56.454Z",
   "steps": [
     {
       "step": "sign-in",
@@ -16,11 +16,11 @@
     },
     {
       "step": "configure-and-save",
-      "value": "PASS Saved “GUI-07 balances 1796240157590” v1"
+      "value": "PASS Saved “GUI-07 balances 1796243859019” v1"
     },
     {
       "step": "render-preview",
-      "value": "PASS headers=Invoice,Patient,Balance · Rendered 57 rows"
+      "value": "PASS headers=Invoice,Patient,Balance · Rendered 62 rows"
     },
     {
       "step": "export-csv",

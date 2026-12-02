@@ -4,7 +4,7 @@
   "build": "2dffa5e2f751a7c5",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-02T13:39:04.264Z",
+  "capturedAt": "2026-12-02T14:48:54.645Z",
   "steps": [
     {
       "step": "sign-in",
@@ -12,7 +12,7 @@
     },
     {
       "step": "stage-order",
-      "value": "201 order=12"
+      "value": "201 order=14"
     },
     {
       "step": "open-laboratory",
@@ -28,7 +28,7 @@
     },
     {
       "step": "database-state",
-      "value": "PASS order=12 status=resulted results=1 flag=none accession=ACC-20261202-00001"
+      "value": "PASS order=14 status=resulted results=1 flag=none accession=ACC-20261202-00002"
     }
   ]
 }

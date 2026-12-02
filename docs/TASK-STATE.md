@@ -270,3 +270,21 @@ Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignor
 - **GUI-05 billing** verified graphically: two-line invoice 10000, part payment 3000 with deposit,
   settlement to 10000, refund 2000 (needs a reason — the service refuses `reason_required`), credit note
   1000 with reason, idempotent replay, `409 idempotency_conflict`, audit rows present.
+
+## GUI-06 messages + version control (build 2dffa5e2f751a7c5 +)
+
+- **GUI-06 verified graphically**: thread created from the compose form with the nurse as participant (id 4),
+  author unread 0, reply from the author, participant unread 2 -> 0 after read, participant reply accepted,
+  outsider (`admin`) refused `403 not_a_participant` and the thread absent from their list, and the thread
+  still holds 3 messages with both participants after switching sessions.
+- **Financial reconciliation label corrected, not the accounts**: invoice 31 in the packaged DB is
+  `total 10000, paid_cents 8000, credited_cents 1000, status open`; `payment_adjustment` holds one
+  `refund 2000` naming payment 26 with a reason, `credit_note` CN-20261202-00002 holds 1000, and the audit
+  trail is `invoice.create, payment.take x2, credit_note.issue, bank.transaction, payment.refund`.
+  Adjusted 9000, net retained 8000, outstanding 1000 — the old "net=10000" label summed payments and ignored
+  the refund. Regression added to `test/billing-test.mjs` (17/17) including over-refund refusal.
+- **Refund contract**: `POST /api/payments/:id/refund` needs `{ amountCents, method, reason }`; a bad payload is
+  `bad_method`, an over-refund is `exceeds_payment`, and the successful status is **200**, not 201.
+- **Git**: local repository initialized with a sanitized `.gitignore` (no `data/`, `*.db`, credentials,
+  `node_modules/`, `scratch/`, reference-installation dumps). Initial commit 276 files. **No remote configured,
+  nothing pushed.**

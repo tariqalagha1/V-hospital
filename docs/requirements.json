@@ -114,8 +114,11 @@
     {
       "id": "GUI-06",
       "title": "Messages graphical transaction",
-      "status": "open",
-      "evidence": null
+      "status": "verified",
+      "evidence": {
+        "suite": "comms-test.mjs",
+        "harness": "messages"
+      }
     },
     {
       "id": "B07",

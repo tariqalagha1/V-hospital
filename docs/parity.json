@@ -414,7 +414,8 @@
       "feature": "MessagingModule",
       "status": "MISSING",
       "vh": null,
-      "gap": "HL7 tables exist in VH schema; no transport yet (planned this phase)"
+      "gap": "HL7 v2 message transport (interface engine) is still absent: VH has the HL7 tables and a parser but no inbound/outbound transport. The internal communications module (threads, participants, unread marks) is an approved enhancement and deliberately NOT counted here.",
+      "note": "GUI-06 verified internal messaging only; parity unchanged because HM7 Messaging is HL7 transport."
     },
     {
       "module": "Cross-cutting",

@@ -1,11 +1,11 @@
 {
-  "startedAt": "2026-12-02T13:24:09.509Z",
-  "finishedAt": "2026-12-02T13:26:42.126Z",
+  "startedAt": "2026-12-02T14:57:00.662Z",
+  "finishedAt": "2026-12-02T14:59:21.849Z",
   "suites": 34,
   "suitesPassed": 34,
   "suitesUnparsed": [],
-  "assertions": 436,
-  "assertionsPassed": 436,
+  "assertions": 438,
+  "assertionsPassed": 438,
   "allGreen": true,
   "results": [
     {
@@ -92,9 +92,9 @@
       "suite": "billing",
       "file": "test/billing-test.mjs",
       "exitCode": 0,
-      "passed": 15,
-      "total": 15,
-      "raw": "15/15 passed",
+      "passed": 17,
+      "total": 17,
+      "raw": "17/17 passed",
       "failures": [],
       "verdict": "PASS"
     },

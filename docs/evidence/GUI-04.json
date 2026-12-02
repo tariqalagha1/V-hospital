@@ -4,7 +4,7 @@
   "build": "2dffa5e2f751a7c5",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-02T13:40:12.481Z",
+  "capturedAt": "2026-12-02T14:50:04.200Z",
   "steps": [
     {
       "step": "sign-in",
@@ -20,7 +20,7 @@
     },
     {
       "step": "book",
-      "value": "Booked 09:00 on 2026-12-03 for MRN-100245 id=5"
+      "value": "Booked 09:00 on 2026-12-03 for MRN-100245 id=6"
     },
     {
       "step": "overlap-refused",
@@ -32,11 +32,11 @@
     },
     {
       "step": "cancel",
-      "value": "PASS cancelled id=5 at 2026-12-03T08:00:00.000Z"
+      "value": "PASS cancelled id=6 at 2026-12-03T08:00:00.000Z"
     },
     {
       "step": "day-list-state",
-      "value": "PASS day=2026-12-03 rows=1 booked=0 cancelled=1 times=08:00"
+      "value": "PASS day=2026-12-03 rows=2 booked=0 cancelled=2 times=08:00,08:00"
     }
   ]
 }

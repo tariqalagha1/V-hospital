@@ -1,11 +1,11 @@
 {
-  "startedAt": "2026-12-02T18:18:18.150Z",
-  "finishedAt": "2026-12-02T18:21:07.161Z",
-  "suites": 35,
-  "suitesPassed": 35,
+  "startedAt": "2026-12-02T18:46:15.117Z",
+  "finishedAt": "2026-12-02T18:48:55.685Z",
+  "suites": 36,
+  "suitesPassed": 36,
   "suitesUnparsed": [],
-  "assertions": 458,
-  "assertionsPassed": 458,
+  "assertions": 470,
+  "assertionsPassed": 470,
   "allGreen": true,
   "results": [
     {
@@ -232,9 +232,19 @@
       "suite": "reports",
       "file": "test/reports-test.mjs",
       "exitCode": 0,
-      "passed": 20,
-      "total": 20,
-      "raw": "20/20 passed",
+      "passed": 22,
+      "total": 22,
+      "raw": "22/22 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "stocktake",
+      "file": "test/stocktake-test.mjs",
+      "exitCode": 0,
+      "passed": 10,
+      "total": 10,
+      "raw": "10/10 passed",
       "failures": [],
       "verdict": "PASS"
     },

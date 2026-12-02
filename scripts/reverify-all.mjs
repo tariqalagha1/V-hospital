@@ -16,6 +16,7 @@ const RUNS = [
   ['billing-full', ['GUI-05']],
   ['messages', ['GUI-06']],
   ['reports', ['B07']],
+  ['stocktake', ['HM7-31']],
 ];
 
 const kill = () => {
@@ -52,7 +53,7 @@ const build = (() => {
 })();
 
 let failures = 0;
-let port = 4520;
+let port = 4530;
 for (const [kind, ids] of RUNS) {
   const file = path.join(SCRATCH, `reverify-${kind}.json`);
   const res = await runScenario(kind, port++, file);

@@ -247,6 +247,9 @@ async function pharmacy() {
   const worklist = el('div', { id: 'pharm-worklist' });
   const wrap = el('div', { id: 'pharm-list' });
   const expiredWrap = el('div', { id: 'pharm-expired' });
+  const takeWrap = el('div', { id: 'pharm-take' });
+  const takeValue = el('span', { class: 'hint', id: 'pharm-valuation', text: '' });
+  let take = null;
 
   const loadWorklist = async () => {
     const rows = await getJSON('/api/prescriptions/pending').catch(() => []);
@@ -312,11 +315,67 @@ async function pharmacy() {
           } })])));
   };
 
+  const drawTake = () => {
+    if (!take) {
+      takeWrap.replaceChildren(hint('No count open. Start one to snapshot the expected balance of every item.'));
+      return;
+    }
+    const inputs = new Map();
+    const rows = take.lines.map((l) => {
+      const input = el('input', { type: 'number', min: '0', step: '1', name: 'count' });
+      input.value = l.countedUnits === null ? '' : String(l.countedUnits);
+      inputs.set(l.drugCode, input);
+      return [l.name || l.drugCode, String(l.expectedUnits), input,
+        l.varianceUnits === null ? '—' : (l.varianceUnits > 0 ? '+' : '') + l.varianceUnits];
+    });
+    const postBtn = el('button', { class: 'btn primary', type: 'button', id: 'take-post', text: 'Post variances',
+      onclick: async () => {
+        try {
+          for (const [code, input] of inputs) {
+            if (input.value !== '') {
+              await postJSON('/api/stock-takes/' + take.id + '/lines', { drugCode: code, countedUnits: Number(input.value) });
+            }
+          }
+          const posted = await postJSON('/api/stock-takes/' + take.id + '/post', {});
+          status.textContent = 'Posted ' + posted.reference + ' — ' + posted.lines.length + ' items, net variance ' + posted.varianceUnits;
+          take = posted;
+          drawTake();
+          await loadStock();
+          loadValuation();
+        } catch (err) {
+          status.textContent = 'Post refused: ' + (err.body?.error || err.message);
+        }
+      } });
+    takeWrap.replaceChildren(
+      el('p', { class: 'hint', id: 'take-status', text: take.reference + ' · ' + take.status + ' · counted ' + take.counted + '/' + take.total }),
+      table(['Item', 'Expected', 'Counted', 'Variance'], rows),
+      postBtn);
+  };
+
+  const startTake = el('button', { class: 'btn ghost', type: 'button', id: 'take-open', text: 'Start a stock count',
+    onclick: async () => {
+      try {
+        take = await postJSON('/api/stock-takes', { note: 'count from the pharmacy screen' });
+        status.textContent = 'Opened ' + take.reference + ' with ' + take.lines.length + ' lines';
+        drawTake();
+      } catch (err) { status.textContent = 'Could not open a count: ' + (err.body?.error || err.message); }
+    } });
+
+  const loadValuation = () => {
+    getJSON('/api/stock/valuation').then((v) => {
+      takeValue.textContent = 'Stock value ' + (v.totalValueCents / 100).toFixed(2) + ' · ' + v.uncostedItems + ' item(s) with no cost';
+    }).catch(() => {});
+  };
+
   chart().replaceChildren(head('Pharmacy'),
     el('h2', { text: 'Awaiting dispensing' }), worklist,
     el('h2', { text: 'Expired batches' }), expiredWrap,
-    el('h2', { text: 'Stock' }), wrap, status);
+    el('h2', { text: 'Stock' }), wrap,
+    el('h2', { text: 'Stock take' }), el('div', { class: 'row' }, startTake, takeValue), takeWrap,
+    status);
   await Promise.all([loadWorklist(), loadExpired(), loadStock()]);
+  drawTake();
+  loadValuation();
 }
 
 async function billing() {

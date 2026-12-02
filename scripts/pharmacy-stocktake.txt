@@ -1,0 +1,112 @@
+async function pharmacy() {
+  const status = el('p', { class: 'hint', id: 'pharm-msg' });
+  const worklist = el('div', { id: 'pharm-worklist' });
+  const wrap = el('div', { id: 'pharm-list' });
+  const expiredWrap = el('div', { id: 'pharm-expired' });
+  const takeWrap = el('div', { id: 'pharm-take' });
+
+  let take = null;
+
+  const loadWorklist = async () => {
+    const rows = await getJSON('/api/prescriptions/pending').catch(() => []);
+    if (!rows.length) { worklist.replaceChildren(hint('No prescriptions awaiting dispensing.')); return; }
+    worklist.replaceChildren(table(['Patient', 'Drug', 'Dose', 'Status', 'Dispense'],
+      rows.map((p) => [p.patient_name || p.mrn || '—', p.drug_name || p.drug_code, p.dose || p.sig || '—', p.status,
+        el('button', { class: 'btn ghost sm', type: 'button', text: 'Dispense',
+          onclick: async () => {
+            const units = window.prompt('Units to dispense for ' + (p.drug_name || p.drug_code) + ':');
+            if (!units) return;
+            try {
+              const r = await postJSON('/api/prescriptions/' + p.id + '/dispense', { units: Number(units) });
+              status.textContent = 'Dispensed ' + units + ' × ' + (p.drug_name || p.drug_code) + ' — ' + (r.status || 'ok');
+              await Promise.all([loadWorklist(), loadStock()]);
+            } catch (err) { status.textContent = 'Dispense refused: ' + (err.body?.error || err.message); }
+          })])));
+  };
+
+  const loadExpired = async () => {
+    const rows = await getJSON('/api/stock/expired').catch(() => []);
+    if (!rows.length) { expiredWrap.replaceChildren(hint('No expired batches on hand.')); return; }
+    expiredWrap.replaceChildren(table(['Drug', 'Lot', 'Expired', 'Qty'],
+      rows.map((b) => [b.name || b.drug_code, b.lot, String(b.expires_on).slice(0, 10), b.qty])));
+  };
+
+  const loadStock = async () => {
+    const rows = await getJSON('/api/stock').catch(() => []);
+    if (!rows.length) { wrap.replaceChildren(hint('No stock items yet.')); return; }
+    wrap.replaceChildren(table(['Drug', 'On hand', 'Reorder at', 'Batches', 'Adjust'],
+      rows.map((r) => [r.name, r.on_hand, r.reorder_level, r.batch_qty,
+        el('button', { class: 'btn ghost sm', type: 'button', text: 'Adjust',
+          onclick: async () => {
+            const units = window.prompt('Units to add (negative removes) for ' + r.name + ':');
+            if (!units) return;
+            const reason = window.prompt('Reason for the adjustment:');
+            if (!reason) return;
+            try {
+              await postJSON('/api/stock/adjustment', { drugCode: r.code, units: Number(units), reason });
+              status.textContent = 'Adjusted ' + r.name + ' by ' + units;
+              await loadStock();
+            } catch (err) { status.textContent = 'Adjustment refused: ' + (err.body?.error || err.message); }
+          } })])));
+  };
+
+  const drawTake = () => {
+    if (!take) {
+      takeWrap.replaceChildren(hint('No count open. Start one to snapshot the expected balance of every item.'));
+      return;
+    }
+    const inputs = new Map();
+    const rows = take.lines.map((l) => {
+      const input = el('input', { type: 'number', min: '0', step: '1', name: 'count', id: 'count-' + l.drugCode });
+      input.value = l.countedUnits === null ? '' : String(l.countedUnits);
+      inputs.set(l.drugCode, input);
+      return [l.name || l.drugCode, String(l.expectedUnits), input,
+        l.varianceUnits === null ? '—' : (l.varianceUnits > 0 ? '+' : '') + l.varianceUnits];
+    });
+    const post = el('button', { class: 'btn primary', type: 'button', id: 'take-post', text: 'Post variances',
+      onclick: async () => {
+        try {
+          for (const [code, input] of inputs) {
+            if (input.value !== '') {
+              await postJSON('/api/stock-takes/' + take.id + '/lines', { drugCode: code, countedUnits: Number(input.value) });
+            }
+          }
+          const posted = await postJSON('/api/stock-takes/' + take.id + '/post', {});
+          status.textContent = 'Posted ' + posted.reference + ' — ' + posted.lines.length + ' items, net variance ' + posted.varianceUnits;
+          take = posted;
+          drawTake();
+          await loadStock();
+        } catch (err) {
+          status.textContent = 'Post refused: ' + (err.body?.error || err.message);
+        }
+      } });
+    takeWrap.replaceChildren(
+      el('p', { class: 'hint', id: 'take-status', text: take.reference + ' · ' + take.status + ' · counted ' + take.counted + '/' + take.total }),
+      table(['Item', 'Expected', 'Counted', 'Variance'], rows),
+      post);
+  };
+
+  const startTake = el('button', { class: 'btn ghost', type: 'button', id: 'take-open', text: 'Start a stock count',
+    onclick: async () => {
+      try {
+        take = await postJSON('/api/stock-takes', { note: 'count from the pharmacy screen' });
+        status.textContent = 'Opened ' + take.reference + ' with ' + take.lines.length + ' lines';
+        drawTake();
+      } catch (err) { status.textContent = 'Could not open a count: ' + (err.body?.error || err.message); }
+    } });
+
+  const valuation = el('span', { class: 'hint', id: 'pharm-valuation', text: '' });
+
+  chart().replaceChildren(head('Pharmacy'),
+    el('h2', { text: 'Awaiting dispensing' }), worklist,
+    el('h2', { text: 'Expired batches' }), expiredWrap,
+    el('h2', { text: 'Stock' }), wrap,
+    el('h2', { text: 'Stock take' }), el('div', { class: 'row' }, startTake, valuation), takeWrap,
+    status);
+
+  await Promise.all([loadWorklist(), loadExpired(), loadStock()]);
+  drawTake();
+  getJSON('/api/stock/valuation').then((v) => {
+    valuation.textContent = 'Stock value ' + (v.totalValueCents / 100).toFixed(2) + ' · ' + v.uncostedItems + ' item(s) with no cost';
+  }).catch(() => {});
+}

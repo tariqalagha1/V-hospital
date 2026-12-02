@@ -13,6 +13,7 @@ import { registerPatient } from './patients.mjs';
 import { createWorkItem, getWorkItem, listWorkItems, assignWorkItem, startWorkItem,
   completeWorkItem, reopenWorkItem, cancelWorkItem, dueWorkItems } from './tasks.mjs';
 import { createThread, getThread, listThreads, postMessage, markRead, closeThread, unreadTotal } from './comms.mjs';
+import { listTakes, getTake, openTake, recordCount, postTake, valuation } from './stocktake.mjs';
 import { DATASETS, listDatasets, listTemplates as listReportTemplates, listFolders as listReportFolders,
   createFolder as createReportFolder, createTemplate as createReportTemplate,
   updateTemplate as updateReportTemplate, getTemplate as getReportTemplate,
@@ -614,6 +615,48 @@ export async function createServer(options = {}) {
       if (pathname === '/api/threads/unread' && method === 'GET') {
         const actor = requirePermission(db, req, 'comms.read');
         return send(res, 200, { unread: unreadTotal(db, { userId: actor.id }) });
+      }
+
+      // ---- stock take: count document, variance posting, valuation -----------------------------
+      if (pathname === '/api/stock/valuation' && method === 'GET') {
+        requirePermission(db, req, 'stock.read');
+        return send(res, 200, valuation(db));
+      }
+
+      if (pathname === '/api/stock-takes' && method === 'GET') {
+        requirePermission(db, req, 'stock.read');
+        return send(res, 200, listTakes(db));
+      }
+
+      if (pathname === '/api/stock-takes' && method === 'POST') {
+        const actor = requirePermission(db, req, 'stock.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, openTake(db, { note: body.note ?? null, drugCodes: body.drugCodes ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/stock-takes\/(\d+)$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/stock-takes\/(\d+)$/);
+        requirePermission(db, req, 'stock.read');
+        return send(res, 200, getTake(db, { id: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/stock-takes\/(\d+)\/lines$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/stock-takes\/(\d+)\/lines$/);
+        const actor = requirePermission(db, req, 'stock.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, recordCount(db, {
+          id: Number(m[1]), drugCode: body.drugCode, countedUnits: body.countedUnits,
+          unitCostCents: body.unitCostCents ?? null,
+        }));
+      }
+
+      if (pathname.match(/^\/api\/stock-takes\/(\d+)\/post$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/stock-takes\/(\d+)\/post$/);
+        const actor = requirePermission(db, req, 'stock.manage');
+        actorId = actor.id;
+        return send(res, 200, postTake(db, { id: Number(m[1]), actorId: actor.id }));
       }
 
       // ---- reports: datasets, templates, rendering, export -------------------------------------

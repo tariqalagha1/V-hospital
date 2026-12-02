@@ -1,10 +1,10 @@
 {
   "requirement": "GUI-02",
   "scenario": "laboratory",
-  "build": "9d8dd6dd9d4c089e",
+  "build": "cd30ac6cc326e11b",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-02T18:24:17.917Z",
+  "capturedAt": "2026-12-02T19:00:19.171Z",
   "steps": [
     {
       "step": "sign-in",
@@ -12,7 +12,7 @@
     },
     {
       "step": "stage-order",
-      "value": "201 order=16"
+      "value": "201 order=18"
     },
     {
       "step": "open-laboratory",
@@ -28,7 +28,7 @@
     },
     {
       "step": "database-state",
-      "value": "PASS order=16 status=resulted results=1 flag=none accession=ACC-20261202-00003"
+      "value": "PASS order=18 status=resulted results=1 flag=none accession=ACC-20261202-00004"
     }
   ]
 }

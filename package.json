@@ -44,6 +44,7 @@
     "test:tasks": "node test/tasks-test.mjs",
     "test:comms": "node test/comms-test.mjs",
     "test:reports": "node test/reports-test.mjs",
+    "test:stocktake": "node test/stocktake-test.mjs",
     "test:optical": "node test/optical-test.mjs",
     "test:dispensing": "node test/dispensing-test.mjs",
     "test:banking": "node test/banking-test.mjs",

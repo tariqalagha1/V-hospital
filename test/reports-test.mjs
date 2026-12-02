@@ -233,6 +233,39 @@ await check('authoring needs report.manage — a clinical role is refused', asyn
   return 'nurse refused create and read';
 });
 
+await check('every reporting entry point is gated, not only the template list', async () => {
+  const paths = ['/api/reports/datasets', '/api/reports/folders', '/api/reports/templates',
+    `/api/reports/templates/${invoiceId}`, `/api/reports/templates/${invoiceId}/runs`];
+  const refused = [];
+  for (const p of paths) {
+    const r = await nurse.get(p);
+    refused.push(`${p} -> ${r.status}`);
+    eq(r.status, 403, `${p} should be refused (${JSON.stringify(r.body)})`);
+  }
+  const run = await nurse.post(`/api/reports/templates/${invoiceId}/run`, { params: {} });
+  eq(run.status, 403, 'nurse should not render either');
+  const anon = await fetch(`${base}/api/reports/templates/${invoiceId}/export.csv`);
+  eq(anon.status, 401, `an anonymous export must be refused (got ${anon.status})`);
+  const nurseCsv = await fetch(`${base}/api/reports/templates/${invoiceId}/export.csv`, {
+    headers: { cookie: [...nurse.jar].map(([k, v]) => `${k}=${v}`).join('; ') },
+  });
+  eq(nurseCsv.status, 403, `a clinical role's export must be refused (got ${nurseCsv.status})`);
+  return refused.length + ' reads, run and both export cases refused';
+});
+
+await check('datasets are single-facility: no tenant column, no cross-tenant join', async () => {
+  const r = await billing.get('/api/reports/datasets');
+  const text = JSON.stringify(r.body);
+  assert(!/tenant|facility_id|organisation_id/i.test(text), 'a tenant key would mean this is multi-tenant');
+  // the product models one hospital; the report layer must not invent a tenant predicate that nothing enforces
+  const tables = ['invoice', 'patient', 'payment', 'appointment', 'admission', 'stock_item'];
+  for (const t of tables) {
+    const cols = db.prepare(`select name from pragma_table_info('${t}')`).all().map((c) => c.name);
+    assert(!cols.some((c) => /tenant|facility_id/i.test(c)), `${t} unexpectedly carries a tenant column`);
+  }
+  return 'single-facility by schema; isolation is the deployment boundary, recorded not invented';
+});
+
 /* --------------------------------------------------------- append-only runs */
 
 await check('the run trail cannot be rewritten', async () => {

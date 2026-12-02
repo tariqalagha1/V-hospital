@@ -245,8 +245,8 @@
       "module": "ERP",
       "feature": "InitialStock",
       "status": "PARTIAL",
-      "vh": "opening balances seeded as a receipt movement so the ledger and the balance agree from day one; receipts carry lot and expiry",
-      "gap": "no stock-take/count reconciliation document, no valuation (cost) on lots"
+      "vh": "opening balances seeded as a receipt movement; stock take document (snapshot, counted vs expected, variance, single posting through stock.adjust, immutable once posted, append-only audit) and a valuation view verified in packaged Electron",
+      "gap": "lot cost is not captured on receipt, so a valuation reports cost only where a cost exists (the seeded lots carry none); no barcode scanning and no per-location counts"
     },
     {
       "module": "ERP",

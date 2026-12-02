@@ -314,3 +314,22 @@ Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignor
 - **Parity**: `Reports/printing` MISSING → **PARTIAL** (19.0 → 19.5 weighted, **28.36 % → 29.10 %**; counts
   5 MATCHED / 3 ENHANCED / 23 PARTIAL / 36 MISSING). `ReportsModule` deliberately stays MISSING because its own claim —
   86 shipped templates — is still true. 58 original requirements remain open (HM7-45 now `in_progress`).
+
+## B08 — HM7-31 InitialStock (schema v31, build cd30ac6cc326e11b)
+
+- **Recovered need**: the gap was never "an adjustment button" (`stock.adjust` existed) but a *count document* — a snapshot
+  of expected balances, the counted figure, the variance, and one posting that cannot be replayed.
+- **v31**: `stock_take` (reference `ST-YYYYMMDD-NNNN`, `counting|posted|cancelled`), `stock_take_line` with a generated
+  `variance_units`, a trigger refusing edits to a posted take, and `stock_batch.unit_cost_cents` for valuation.
+- **`server/stocktake.mjs`**: `openTake` snapshots `stock_item.on_hand` per item (and the average lot cost where one
+  exists); `recordCount` refuses a closed take; `postTake` refuses a partially counted sheet (`422 count_incomplete`),
+  applies each variance through `stock.adjust` with the take reference as the reason, marks it posted and audits it;
+  `valuation` derives value = cost × on hand and counts uncosted items.
+- **Packaged evidence**: `PASS opened ST-…` → `PASS … posted · AMOX-500 51 -> 53 · net variance 2` →
+  `PASS repost refused 409 take_closed balance unchanged` → valuation label rendered.
+- **Suite** `test/stocktake-test.mjs` 10/10; regression **36 suites · 470 assertions**; full re-stamp of every scenario on
+  `cd30ac6cc326e11b` including `stocktake → HM7-31`.
+- **Parity**: unchanged at **29.10 %** — `InitialStock` was already PARTIAL and stays PARTIAL; the row's description now
+  names the count document and its remaining gap (lot cost is not captured at receipt, no barcode, no per-location count).
+- **Backlog accounting** is now a script, not prose: `node scripts/original-backlog.mjs` prints open / in progress /
+  blocked / accepted / outstanding and asserts the parity ledger equals the backlog (59 = 59).

@@ -288,3 +288,29 @@ Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignor
 - **Git**: local repository initialized with a sanitized `.gitignore` (no `data/`, `*.db`, credentials,
   `node_modules/`, `scratch/`, reference-installation dumps). Initial commit 276 files. **No remote configured,
   nothing pushed.**
+
+## B07 reports and report designer (build 9d8dd6dd9d4c089e, schema v30)
+
+- **Recovered from the reference installation first**: `VS_ReportTemplate` holds 86 rows whose payload is an RTF/Crystal
+  blob, with `Name`, `Type`, `Category`, `IsSystem`, `OwnerID`, `ReadRoleID`, `WriteRoleID`, and an empty
+  `VS_ReportTemplateFolder`. So the original shape is a *stored, categorised, role-guarded definition that is authored,
+  previewed and printed* — not a CSV button and not a SQL console.
+- **`v30`**: `report_folder`, `report_template` (dataset, columns, filters, sort, layout, read/write roles, version),
+  append-only `report_run` guarded by update/delete triggers.
+- **`server/reports.mjs`**: the only SQL in the file is authored here; a template names keys from a dataset whitelist
+  (invoices, payments, refunds, appointments, admissions, stock, patients). Refusals: `unknown_dataset`,
+  `unknown_column`, `unknown_sort`, `unknown_param`, `columns_required`, `bad_enum`, `bad_date`, `name_taken`,
+  `stale_version`, `forbidden_role`. A column key carrying SQL is simply an unknown column.
+- **Routes**: `/api/reports/datasets|folders|templates`, `PATCH /api/reports/templates/:id` (versioned),
+  `POST …/run`, `GET …/runs`, `GET …/export.csv`. `report.manage` was granted to the two roles that already held
+  `report.read` (billing, admin) — authoring is not widened to clinical roles, and the suite proves nurse gets 403.
+- **Workspace**: the old panel was a finance table plus three CSV links; it is now a designer — dataset picker, column
+  checkboxes, filters/parameters, sort, heading/folder/paper, Save (create or versioned update), Preview, Print
+  (`@media print` shows only the rendered report), CSV, saved-report list with Open, and run history.
+- **Packaged verification** (`reports` scenario): `Saved “GUI-07 balances …” v1` → `PASS headers=Invoice,Patient,Balance ·
+  Rendered 42 rows` → `PASS csv header=Invoice,Patient,Balance runs=2` → `PASS print invoked · runs 2 -> 3` →
+  `PASS reopened name+layout+columns` → `PASS nurse 403 forbidden`.
+- **Suite** `test/reports-test.mjs` 20/20; regression **35 suites · 458 assertions**.
+- **Parity**: `Reports/printing` MISSING → **PARTIAL** (19.0 → 19.5 weighted, **28.36 % → 29.10 %**; counts
+  5 MATCHED / 3 ENHANCED / 23 PARTIAL / 36 MISSING). `ReportsModule` deliberately stays MISSING because its own claim —
+  86 shipped templates — is still true. 58 original requirements remain open (HM7-45 now `in_progress`).

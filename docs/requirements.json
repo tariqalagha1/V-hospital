@@ -123,8 +123,11 @@
     {
       "id": "B07",
       "title": "Reporting and printing",
-      "status": "open",
-      "evidence": null
+      "status": "verified",
+      "evidence": {
+        "suite": "reports-test.mjs",
+        "harness": "reports"
+      }
     },
     {
       "id": "B08",

@@ -13,6 +13,10 @@ import { registerPatient } from './patients.mjs';
 import { createWorkItem, getWorkItem, listWorkItems, assignWorkItem, startWorkItem,
   completeWorkItem, reopenWorkItem, cancelWorkItem, dueWorkItems } from './tasks.mjs';
 import { createThread, getThread, listThreads, postMessage, markRead, closeThread, unreadTotal } from './comms.mjs';
+import { DATASETS, listDatasets, listTemplates as listReportTemplates, listFolders as listReportFolders,
+  createFolder as createReportFolder, createTemplate as createReportTemplate,
+  updateTemplate as updateReportTemplate, getTemplate as getReportTemplate,
+  runReport, csvFor, listRuns as listReportRuns } from './reports.mjs';
 import { createPrescription, getPrescription, listPrescriptions as listOpticalPrescriptions, createOrder as createOpticalOrder,
   getOrder as getOpticalOrder, listOrders as listOpticalOrders, advanceOrder, invoiceOrder } from './optical.mjs';
 import { summarizeEncounter, aiConfig } from './ai.mjs';
@@ -610,6 +614,87 @@ export async function createServer(options = {}) {
       if (pathname === '/api/threads/unread' && method === 'GET') {
         const actor = requirePermission(db, req, 'comms.read');
         return send(res, 200, { unread: unreadTotal(db, { userId: actor.id }) });
+      }
+
+      // ---- reports: datasets, templates, rendering, export -------------------------------------
+      if (pathname === '/api/reports/datasets' && method === 'GET') {
+        requirePermission(db, req, 'report.read');
+        return send(res, 200, listDatasets());
+      }
+
+      if (pathname === '/api/reports/folders' && method === 'GET') {
+        requirePermission(db, req, 'report.read');
+        return send(res, 200, listReportFolders(db));
+      }
+
+      if (pathname === '/api/reports/folders' && method === 'POST') {
+        const actor = requirePermission(db, req, 'report.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 201, createReportFolder(db, { name: body.name, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/reports/templates' && method === 'GET') {
+        const actor = requirePermission(db, req, 'report.read');
+        return send(res, 200, listReportTemplates(db, { role: actor.role }));
+      }
+
+      if (pathname === '/api/reports/templates' && method === 'POST') {
+        const actor = requirePermission(db, req, 'report.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, createReportTemplate(db, {
+          name: body.name, dataset: body.dataset, columns: body.columns, filters: body.filters ?? [],
+          sort: body.sort ?? [], layout: body.layout ?? {}, readRoles: body.readRoles ?? '',
+          writeRoles: body.writeRoles ?? '', folder: body.folder ?? null, actorId: actor.id,
+        }));
+      }
+
+      if (pathname.match(/^\/api\/reports\/templates\/(\d+)$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/reports\/templates\/(\d+)$/);
+        const actor = requirePermission(db, req, 'report.read');
+        return send(res, 200, getReportTemplate(db, { id: Number(m[1]), role: actor.role }));
+      }
+
+      if (pathname.match(/^\/api\/reports\/templates\/(\d+)$/) && method === 'PATCH') {
+        const m = pathname.match(/^\/api\/reports\/templates\/(\d+)$/);
+        const actor = requirePermission(db, req, 'report.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 200, updateReportTemplate(db, { id: Number(m[1]), version: body.version, patch: body, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/reports\/templates\/(\d+)\/run$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/reports\/templates\/(\d+)\/run$/);
+        const actor = requirePermission(db, req, 'report.read');
+        actorId = actor.id;
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, runReport(db, {
+          id: Number(m[1]), params: body.params ?? {}, role: actor.role, actorId: actor.id,
+          format: body.format === 'print' ? 'print' : 'preview',
+        }));
+      }
+
+      if (pathname.match(/^\/api\/reports\/templates\/(\d+)\/export\.csv$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/reports\/templates\/(\d+)\/export\.csv$/);
+        const actor = requirePermission(db, req, 'report.read');
+        actorId = actor.id;
+        const params = {};
+        for (const [k, v] of url.searchParams.entries()) params[k] = v;
+        const out = runReport(db, { id: Number(m[1]), params, role: actor.role, actorId: actor.id, format: 'csv' });
+        const csv = csvFor(out);
+        res.writeHead(200, {
+          'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': `attachment; filename="${out.template.name.replace(/[^\w.-]+/g, '_')}.csv"`,
+          'cache-control': 'no-store',
+        });
+        return res.end(csv + String.fromCharCode(13) + String.fromCharCode(10));
+      }
+
+      if (pathname.match(/^\/api\/reports\/templates\/(\d+)\/runs$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/reports\/templates\/(\d+)\/runs$/);
+        requirePermission(db, req, 'report.read');
+        return send(res, 200, listReportRuns(db, { id: Number(m[1]) }));
       }
 
       if (pathname.match(/^\/api\/threads\/(\d+)$/) && method === 'GET') {

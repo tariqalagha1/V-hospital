@@ -41,9 +41,9 @@ export const ROLE_PERMISSIONS = Object.freeze({
   lab: ['patient.search', 'patient.read', 'result.enter', 'result.finalize', 'specimen.process', 'comms.read', 'comms.write'],
   registrar: ['patient.search', 'patient.read', 'patient.create', 'encounter.create', 'appointment.read', 'appointment.book', 'form.read', 'form.write', 'task.read', 'task.manage', 'comms.read', 'comms.write', 'optical.read', 'optical.manage'],
   billing: ['patient.search', 'patient.read', 'audit.read', 'invoice.create', 'invoice.edit', 'payment.take', 'invoice.void',
-    'payment.reverse', 'refund.issue', 'creditnote.issue', 'shift.open', 'shift.close', 'shift.read', 'report.read', 'claim.read', 'claim.manage', 'optical.read', 'optical.manage', 'banking.read', 'banking.manage', 'payables.read', 'payables.manage', 'purchase.read'],
+    'payment.reverse', 'refund.issue', 'creditnote.issue', 'shift.open', 'shift.close', 'shift.read', 'report.read', 'report.manage', 'claim.read', 'claim.manage', 'optical.read', 'optical.manage', 'banking.read', 'banking.manage', 'payables.read', 'payables.manage', 'purchase.read'],
   admin: ['patient.search', 'patient.read', 'patient.create', 'patient.override', 'audit.read', 'user.manage', 'password.reset', 'invoice.void', 'stock.read', 'stock.manage',
-    'payment.reverse', 'refund.issue', 'creditnote.issue', 'shift.open', 'shift.close', 'shift.read', 'report.read', 'tariff.manage', 'appointment.read', 'appointment.book', 'resource.manage', 'claim.read', 'claim.manage', 'form.read', 'form.write', 'form.manage', 'purchase.read', 'purchase.manage', 'task.read', 'task.manage', 'comms.read', 'comms.write', 'optical.read', 'optical.manage', 'banking.read', 'banking.manage', 'payables.read', 'payables.manage'],
+    'payment.reverse', 'refund.issue', 'creditnote.issue', 'shift.open', 'shift.close', 'shift.read', 'report.read', 'report.manage', 'tariff.manage', 'appointment.read', 'appointment.book', 'resource.manage', 'claim.read', 'claim.manage', 'form.read', 'form.write', 'form.manage', 'purchase.read', 'purchase.manage', 'task.read', 'task.manage', 'comms.read', 'comms.write', 'optical.read', 'optical.manage', 'banking.read', 'banking.manage', 'payables.read', 'payables.manage'],
 });
 
 export const can = (user, permission) => !!user && (ROLE_PERMISSIONS[user.role] ?? []).includes(permission);

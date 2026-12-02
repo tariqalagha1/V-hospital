@@ -33,7 +33,8 @@ function buildHash() {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (/\.(mjs|js|sql|html|css|json)$/.test(entry.name)) files.push(full);
+      // .cjs is what the Electron layer actually ships — main, verify, verdict — so it belongs in the identity
+      else if (/\.(mjs|cjs|js|sql|html|css|json)$/.test(entry.name)) files.push(full);
     }
   };
   for (const t of ['server', 'web', 'db', 'desktop']) {

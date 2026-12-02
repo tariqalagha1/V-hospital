@@ -344,7 +344,7 @@
       "feature": "ReportsModule",
       "status": "MISSING",
       "vh": null,
-      "gap": "HM7 ships 86 report templates; VH has none"
+      "gap": "86 shipped templates and the RTF/banded designer remain absent; VH now has an authored-template designer over a whitelisted dataset with print and CSV, but no template library to inherit"
     },
     {
       "module": "Base",
@@ -455,9 +455,9 @@
     {
       "module": "Cross-cutting",
       "feature": "Reports/printing",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "86 report templates in HM7, zero in VH"
+      "status": "PARTIAL",
+      "vh": "report designer: stored template (name, folder, dataset, columns, filters, sort, layout, read/write roles), dataset-whitelisted rendering with bound parameters, preview, browser print, CSV export, versioned re-editing, append-only run history (verified in packaged Electron)",
+      "gap": "no shipped template library (HM7 carries 86), no RTF/banded layout editor with images or sub-reports, no scheduled or emailed delivery, no company consolidate reporting"
     },
     {
       "module": "Cross-cutting",
@@ -503,9 +503,9 @@
     }
   ],
   "score": {
-    "weighted": 19.0,
+    "weighted": 19.5,
     "surfaces": 67,
-    "percent": 28.36
+    "percent": 29.1
   },
   "history": [
     {
@@ -550,6 +550,27 @@
       },
       "methodology": "unchanged - same 67 surfaces, same weights",
       "evidence": "docs/evidence/GUI-03.json (scenario radiology)"
+    },
+    {
+      "change": "Reports/printing MISSING -> PARTIAL after the report designer was verified in packaged Electron",
+      "before": {
+        "weighted": 19.0,
+        "surfaces": 67,
+        "percent": 28.36
+      },
+      "after": {
+        "weighted": 19.5,
+        "surfaces": 67,
+        "percent": 29.1
+      },
+      "counts": {
+        "MATCHED": 5,
+        "PARTIAL": 23,
+        "MISSING": 36,
+        "ENHANCED": 3
+      },
+      "evidence": "docs/evidence/B07.json (harness scenario \"reports\")",
+      "note": "ReportsModule stays MISSING for its own claim \u2014 the 86-template library is genuinely absent; only the cross-cutting reporting/printing capability is scored as partial."
     }
   ]
 }

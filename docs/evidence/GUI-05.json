@@ -1,10 +1,10 @@
 {
   "requirement": "GUI-05",
   "scenario": "billing-full",
-  "build": "2dffa5e2f751a7c5",
+  "build": "9d8dd6dd9d4c089e",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-02T14:50:47.244Z",
+  "capturedAt": "2026-12-02T18:26:09.638Z",
   "steps": [
     {
       "step": "sign-in",
@@ -16,7 +16,7 @@
     },
     {
       "step": "stage-invoice",
-      "value": "invoice=41 total=10000"
+      "value": "invoice=46 total=10000"
     },
     {
       "step": "partial-payment",
@@ -36,11 +36,11 @@
     },
     {
       "step": "idempotency-and-conflict",
-      "value": "PASS replay id=42 payments=1 conflict=409 idempotency_conflict"
+      "value": "PASS replay id=47 payments=1 conflict=409 idempotency_conflict"
     },
     {
       "step": "ledger-and-audit",
-      "value": "PASS invoice=41 lines=2 total=10000 adjusted=9000 netRetained=8000 outstanding=1000"
+      "value": "PASS invoice=46 lines=2 total=10000 adjusted=9000 netRetained=8000 outstanding=1000"
     }
   ]
 }

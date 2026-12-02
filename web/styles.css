@@ -535,3 +535,11 @@ pre.audit { font: 11.5px/1.45 var(--mono); background: #fbfcfd; border: 1px soli
 .msg { border-left: 3px solid #0f766e; padding: .35rem .6rem; background: #f8fafc; border-radius: 0 6px 6px 0; }
 .msg-head { font-size: .72rem; color: #64748b; }
 .msg-body { font-size: .85rem; color: #0f172a; white-space: pre-wrap; }
+
+/* Printing a report prints the rendered report, not the workstation chrome around it. */
+@media print {
+  body * { visibility: hidden; }
+  #rpt-output, #rpt-output * { visibility: visible; }
+  #rpt-output { position: absolute; left: 0; top: 0; width: 100%; border: 0; box-shadow: none; }
+  .rpt-head h2 { margin: 0 0 4px; }
+}

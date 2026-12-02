@@ -526,17 +526,216 @@ async function procurement() {
 }
 
 async function reports() {
-  const r = await getJSON('/api/reports/finance').catch(() => null);
-  chart().replaceChildren(head('Reports'),
-    table(['Measure', 'Amount'], [
-      ['Gross takings', money(r?.grossCents)],
-      ['Net', money(r?.netCents)],
-      ...Object.entries(r?.byMethod ?? {}).map(([k, v]) => ['Method: ' + k, money(v)]),
-    ]),
-    el('p', { class: 'hint' },
-      el('a', { href: '/api/exports/invoices.csv', text: 'Invoices CSV' }), ' · ',
-      el('a', { href: '/api/exports/payments.csv', text: 'Payments CSV' }), ' · ',
-      el('a', { href: '/api/exports/finance.csv', text: 'Finance CSV' })));
+  const status = el('p', { class: 'hint', id: 'rpt-status' });
+  const listWrap = el('div', { id: 'rpt-list' });
+  const output = el('div', { class: 'card', id: 'rpt-output' }, el('p', { class: 'hint', text: 'No report rendered yet.' }));
+  const runsWrap = el('div', { id: 'rpt-runs' });
+
+  let datasets = [];
+  let templates = [];
+  let current = null;            // the stored template being edited
+  let lastParams = {};
+
+  const field = (label, node) => el('label', { class: 'field' }, el('span', { text: label }), node);
+
+  const nameInput = el('input', { type: 'text', name: 'name', id: 'rpt-name', placeholder: 'Report name' });
+  const folderInput = el('input', { type: 'text', name: 'folder', id: 'rpt-folder', placeholder: 'Folder (optional)' });
+  const datasetSelect = el('select', { name: 'dataset', id: 'rpt-dataset' });
+  const titleInput = el('input', { type: 'text', name: 'title', id: 'rpt-title', placeholder: 'Heading printed at the top' });
+  const subtitleInput = el('input', { type: 'text', name: 'subtitle', id: 'rpt-subtitle', placeholder: 'Sub-heading (optional)' });
+  const orientationSelect = el('select', { name: 'orientation', id: 'rpt-orientation' },
+    el('option', { value: 'portrait', text: 'Portrait' }), el('option', { value: 'landscape', text: 'Landscape' }));
+  const colsWrap = el('div', { class: 'form-grid', id: 'rpt-cols' });
+  const filtersWrap = el('div', { class: 'form-grid', id: 'rpt-filters' });
+  const sortSelect = el('select', { name: 'sort', id: 'rpt-sort' });
+  const dirSelect = el('select', { name: 'dir', id: 'rpt-dir' },
+    el('option', { value: 'asc', text: 'Ascending' }), el('option', { value: 'desc', text: 'Descending' }));
+
+  const dataset = () => datasets.find((d) => d.key === datasetSelect.value) ?? null;
+
+  const renderDatasetControls = (preset = { columns: [], filters: {}, sort: {}, dir: 'asc' }) => {
+    const d = dataset();
+    colsWrap.replaceChildren();
+    filtersWrap.replaceChildren();
+    if (!d) return;
+    for (const c of d.columns) {
+      const box = el('input', { type: 'checkbox', name: 'col', value: c.key });
+      box.checked = preset.columns.includes(c.key);
+      colsWrap.append(el('label', { class: 'field inline' }, box, el('span', { text: c.label })));
+    }
+    for (const f of d.filters) {
+      if (f.type === 'flag') {
+        const box = el('input', { type: 'checkbox', name: 'filter', value: f.key, id: 'rpt-f-' + f.key });
+        box.checked = Boolean(preset.filters[f.key]);
+        filtersWrap.append(el('label', { class: 'field inline' }, box, el('span', { text: f.key === 'low' ? 'Only items at or below reorder level' : f.key })));
+        continue;
+      }
+      const input = f.type === 'enum'
+        ? el('select', { name: 'filter', id: 'rpt-f-' + f.key },
+            el('option', { value: '', text: 'any' }),
+            ...f.values.map((v) => el('option', { value: v, text: v })))
+        : el('input', { type: 'date', name: 'filter', id: 'rpt-f-' + f.key });
+      if (preset.filters[f.key] !== undefined) input.value = preset.filters[f.key];
+      filtersWrap.append(field(f.key.replace('_', ' '), input));
+    }
+    sortSelect.replaceChildren(el('option', { value: '', text: 'as stored' }),
+      ...d.sortable.map((k) => el('option', { value: k, text: k })));
+    if (preset.sort) sortSelect.value = preset.sort;
+    dirSelect.value = preset.dir || 'asc';
+  };
+
+  const loadList = async () => {
+    templates = await getJSON('/api/reports/templates').catch(() => []);
+    if (!templates.length) { listWrap.replaceChildren(hint('No saved reports yet — configure one on the right and save it.')); return; }
+    listWrap.replaceChildren(table(['Report', 'Folder', 'Dataset', 'v', 'Actions'],
+      templates.map((t) => {
+        const act = el('span', { class: 'row' });
+        act.append(el('button', { class: 'btn ghost sm', type: 'button', text: 'Open',
+          onclick: () => {
+            current = t;
+            nameInput.value = t.name;
+            folderInput.value = t.folder || '';
+            datasetSelect.value = t.dataset;
+            titleInput.value = t.layout?.title || '';
+            subtitleInput.value = t.layout?.subtitle || '';
+            orientationSelect.value = t.layout?.orientation || 'portrait';
+            renderDatasetControls({
+              columns: t.columns.map((c) => c.key),
+              filters: Object.fromEntries(t.filters.map((f) => [f.key, f.value])),
+              sort: t.sort[0]?.key || '', dir: t.sort[0]?.dir || 'asc',
+            });
+            status.textContent = 'Editing “' + t.name + '” v' + t.version;
+            loadRuns(t.id);
+          } }));
+        act.append(el('button', { class: 'btn ghost sm', type: 'button', text: 'Run',
+          onclick: () => { current = t; renderPreview(); } }));
+        act.append(el('a', { class: 'btn ghost sm', href: '/api/reports/templates/' + t.id + '/export.csv', text: 'CSV' }));
+        return [t.name, t.folder || '—', t.dataset, String(t.version), act];
+      })));
+  };
+
+  const collect = () => {
+    const columns = [...colsWrap.querySelectorAll('input[name=col]:checked')].map((i) => ({ key: i.value }));
+    const filters = [];
+    for (const node of filtersWrap.querySelectorAll('[name=filter]')) {
+      const key = node.id.replace('rpt-f-', '');
+      const value = node.type === 'checkbox' ? (node.checked ? true : null) : node.value;
+      if (value !== null && value !== '' && value !== false) filters.push({ key, value });
+    }
+    const sort = sortSelect.value ? [{ key: sortSelect.value, dir: dirSelect.value }] : [];
+    return {
+      name: nameInput.value.trim(),
+      dataset: datasetSelect.value,
+      folder: folderInput.value.trim() || null,
+      columns, filters, sort,
+      layout: { title: titleInput.value.trim(), subtitle: subtitleInput.value.trim(), orientation: orientationSelect.value },
+    };
+  };
+
+  const paramsFromForm = () => {
+    const params = {};
+    for (const node of filtersWrap.querySelectorAll('[name=filter]')) {
+      const key = node.id.replace('rpt-f-', '');
+      const value = node.type === 'checkbox' ? (node.checked ? true : null) : node.value;
+      if (value !== null && value !== '' && value !== false) params[key] = value;
+    }
+    return params;
+  };
+
+  const drawOutput = (result) => {
+    const layout = result.template.layout || {};
+    const head2 = el('div', { class: 'rpt-head' },
+      el('h2', { text: layout.title || result.template.name }),
+      layout.subtitle ? el('p', { class: 'hint', text: layout.subtitle }) : null);
+    const body = table(result.headers, result.rows.map((r) => Object.values(r)));
+    const foot = el('p', { class: 'hint', text: result.rowCount + ' row' + (result.rowCount === 1 ? '' : 's') + ' · run ' + result.runId });
+    output.replaceChildren(head2, body, foot);
+  };
+
+  const renderPreview = async (format = 'preview') => {
+    if (!current) { status.textContent = 'Save or open a report first.'; return null; }
+    const params = paramsFromForm();
+    lastParams = params;
+    try {
+      const r = await postJSON('/api/reports/templates/' + current.id + '/run', { params, format });
+      drawOutput(r);
+      status.textContent = 'Rendered ' + r.rowCount + ' row' + (r.rowCount === 1 ? '' : 's');
+      await loadRuns(current.id);
+      return r;
+    } catch (err) {
+      status.textContent = 'Could not render: ' + (err.body?.message || err.message);
+      return null;
+    }
+  };
+
+  const loadRuns = async (id) => {
+    const runs = await getJSON('/api/reports/templates/' + id + '/runs').catch(() => []);
+    if (!runs.length) { runsWrap.replaceChildren(hint('This report has not been run yet.')); return; }
+    runsWrap.replaceChildren(table(['When', 'By', 'Format', 'Rows', 'Parameters'],
+      runs.slice(0, 8).map((r) => [String(r.at).slice(0, 16).replace('T', ' '), r.actor || '—', r.format,
+        String(r.rowCount), Object.entries(r.params || {}).map(([k, v]) => k + '=' + v).join(' ') || '—'])));
+  };
+
+  const save = el('button', { class: 'btn primary', type: 'button', id: 'rpt-save', text: 'Save report',
+    onclick: async () => {
+      const body = collect();
+      try {
+        const saved = current
+          ? await fetchWithVersion(current, body)
+          : await postJSON('/api/reports/templates', body);
+        current = saved;
+        status.textContent = 'Saved “' + saved.name + '” v' + saved.version;
+        await loadList();
+      } catch (err) {
+        status.textContent = 'Not saved: ' + (err.body?.message || err.message);
+      }
+    } });
+
+  const fetchWithVersion = async (tpl, body) => {
+    const csrf = decodeURIComponent((document.cookie.match(/(?:^|; )vh_csrf=([^;]*)/) || [])[1] || '');
+    const res = await fetch('/api/reports/templates/' + tpl.id, {
+      method: 'PATCH', credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': csrf },
+      body: JSON.stringify({ ...body, version: tpl.version }),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(payload.message || res.status); e.body = payload; throw e; }
+    return payload;
+  };
+
+  const preview = el('button', { class: 'btn ghost', type: 'button', id: 'rpt-preview', text: 'Preview',
+    onclick: () => renderPreview('preview') });
+  const printBtn = el('button', { class: 'btn ghost', type: 'button', id: 'rpt-print', text: 'Print',
+    onclick: async () => { await renderPreview('print'); window.print(); } });
+  const csvLink = el('a', { class: 'btn ghost', id: 'rpt-csv', href: '/api/reports/templates/0/export.csv', text: 'Export CSV' });
+
+  const editor = el('section', { class: 'card', id: 'rpt-editor' },
+    el('h2', { text: 'Report designer' }),
+    el('div', { class: 'form-grid' }, field('Name', nameInput), field('Folder', folderInput)),
+    el('div', { class: 'form-grid' }, field('Data source', datasetSelect), field('Sort by', sortSelect), field('Direction', dirSelect)),
+    el('h3', { text: 'Columns' }), colsWrap,
+    el('h3', { text: 'Filters and parameters' }), filtersWrap,
+    el('h3', { text: 'Layout' }),
+    el('div', { class: 'form-grid' }, field('Heading', titleInput), field('Sub-heading', subtitleInput), field('Paper', orientationSelect)),
+    el('div', { class: 'row' }, save, preview, printBtn, csvLink),
+    status);
+
+  datasets = await getJSON('/api/reports/datasets').catch(() => []);
+  if (!datasets.length) {
+    chart().replaceChildren(head('Reports'), hint('Could not read the report datasets — the account may not hold report.read.', true));
+    return;
+  }
+  datasetSelect.replaceChildren(...datasets.map((d) => el('option', { value: d.key, text: d.label })));
+  datasetSelect.addEventListener('change', () => renderDatasetControls());
+  renderDatasetControls();
+
+  chart().replaceChildren(
+    head('Reports'),
+    el('div', { class: 'split' }, el('section', { class: 'card' }, el('h2', { text: 'Saved reports' }), listWrap), editor),
+    output,
+    el('section', { class: 'card' }, el('h2', { text: 'Run history' }), runsWrap));
+
+  await loadList();
 }
 
 async function administration() {

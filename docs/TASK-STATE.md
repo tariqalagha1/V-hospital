@@ -333,3 +333,32 @@ Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignor
   names the count document and its remaining gap (lot cost is not captured at receipt, no barcode, no per-location count).
 - **Backlog accounting** is now a script, not prose: `node scripts/original-backlog.mjs` prints open / in progress /
   blocked / accepted / outstanding and asserts the parity ledger equals the backlog (59 = 59).
+
+## B08 — HM7-36 supplier returns (schema v32, build fa2a3957ed572975)
+
+- **v32**: `goods_receipt_line.batch_id` (the batch a receipt created), `supplier_return` (reference `SR-…`, credit value and
+  state, idempotency key) and `supplier_return_line` (receipt line + batch + qty + unit cost).
+- **`server/returns.mjs`**: `returnable()` lists received lines with eligible = received − already returned and the
+  acquisition cost; `createReturn` refuses a missing reason, a receipt line from another order, an over-return
+  (`409 over_return` with the eligible figure), a batch that no longer holds the units (`409 batch_short`) and a reused
+  idempotency key carrying a **different** payload (`409 idempotency_conflict`); identical keys replay the original.
+- **`stock.returnToSupplierBatch`** takes the units out of the named batch (not FEFO) and posts a `return` movement;
+  `stock.receive` now carries `unitCostCents` into the batch, so valuation is real for received stock.
+- **Packaged evidence**: `received 12 @ cost 300c` → `SR-20261202-0001 credit 3600c · AMOX-500 57 -> 45 · returnable now 0`
+  → `second return refused 409 over_return`.
+- **Suite** `test/returns-test.mjs` 11/11; regression **37 suites · 481 assertions**; all 11 scenarios re-stamped on the build.
+- **Parity**: `PurchasesModule_Returns` MISSING → **PARTIAL**: **19.5 → 20.0 weighted, 29.10 % → 29.85 %**;
+  counts 5 MATCHED / 3 ENHANCED / 24 PARTIAL / 35 MISSING.
+
+### Open, recorded rather than papered over
+
+1. **Stock-take drift**: posting applies `counted − expected` against the balance as it was when the sheet opened. If
+   stock moves between counting and posting, the variance is applied to the *new* balance. The balance-check inside
+   `stock.adjust` refuses a negative outcome, but a drift that stays positive is not detected. Next step: at posting,
+   compare each line's current `on_hand` with its `expected_units` and refuse with `409 count_stale` when they differ,
+   forcing a recount. Not implemented in this cycle.
+2. **Supplier credit is recorded, not applied** — there is no general ledger, so `credit_state` stays `open`.
+3. **Tenancy**: no core table carries a tenant or facility id; isolation is the deployment boundary (one database per
+   facility). Recorded as a production-certification requirement, not a schema redesign.
+4. **Accounting (HM7-28/29)**: reference tables recovered as a design input only; a chart of accounts, posting periods
+   and the decision on whether banking is the subledger are owner decisions, not implementation guesses.

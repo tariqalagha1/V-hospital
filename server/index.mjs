@@ -1,0 +1,1795 @@
+/** VH API + static shell. Zero runtime dependencies. */
+
+import http from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { openDb, migrate, repoRoot, audit } from '../db/lib.mjs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createSession } from './auth.mjs';
+import { seed } from '../db/seed.mjs';
+import { searchPatients, getPatient, getEncounter, createEncounter, createNote, decideSuggestion, listAudit, users } from './repo.mjs';
+import { registerPatient } from './patients.mjs';
+import { createWorkItem, getWorkItem, listWorkItems, assignWorkItem, startWorkItem,
+  completeWorkItem, reopenWorkItem, cancelWorkItem, dueWorkItems } from './tasks.mjs';
+import { createThread, getThread, listThreads, postMessage, markRead, closeThread, unreadTotal } from './comms.mjs';
+import { createPrescription, getPrescription, listPrescriptions as listOpticalPrescriptions, createOrder as createOpticalOrder,
+  getOrder as getOpticalOrder, listOrders as listOpticalOrders, advanceOrder, invoiceOrder } from './optical.mjs';
+import { summarizeEncounter, aiConfig } from './ai.mjs';
+import { createOrder, cancelOrder, collectSpecimen, addResult, listOrders } from './orders.mjs';
+import { searchDiagnoses, searchTests, getTest, addDiagnosis, listDocuments, saveDocument, readDocument, softDeleteDocument } from './catalogue.mjs';
+import { searchDrugs, prescribe, dispense, cancelPrescription, listPrescriptions,
+  pendingPrescriptions, returnDispense } from './pharmacy.mjs';
+import { stockLevels, movements, receive, adjust, returnStock, expiringSoon,
+  writeOffExpired, expiredBatches } from './stock.mjs';
+import { facilityProfile, listResources, createResource, setWorkHours, openSlots, bookAppointment, rescheduleAppointment, closeAppointment, listAppointments, appointmentHistory, setHoliday } from './scheduling.mjs';
+import { createPlan, setPlanItem, addMember, coverageFor, createClaim, getClaim, listClaims,
+         submitClaim, adjudicateLine, voidClaim, plans } from './insurance.mjs';
+import { board, createWard, addBed, admit, getAdmission, transfer, discharge, admissions } from './wards.mjs';
+import { recordVitals, latestVitals, recordFluid, fluidSummary, createTask, completeTask, nursingTasks } from './nursing.mjs';
+import { depositPatientPayment } from './banking.mjs';
+import { createSupplierInvoice, getSupplierInvoice, listSupplierInvoices, matchSupplierInvoice,
+  approveSupplierInvoice, paySupplier, getPayment, payablesSummary } from './payables.mjs';
+import { createAccount, getAccount, listAccounts, listTransactions, postTransaction, transfer as transferFunds, reconcile, cashPosition } from './banking.mjs';
+import { createSupplier, listSuppliers, createOrder as createPurchaseOrder,
+         getOrder as getPurchaseOrder, markOrdered, receiveGoods, listOrders as listPurchaseOrders } from './procurement.mjs';
+import { listTemplates, getTemplate, createTemplate, startResponse, getResponse, saveResponse,
+         completeResponse, listResponses } from './forms.mjs';
+import { labWorklist, recordSpecimenEvent, specimenEvents, enterResult, createRadiologyReport,
+         finalizeRadiologyReport, reportsForOrder } from './lab.mjs';
+import { withTx } from '../db/tx.mjs';
+import { adjustPayment, issueCreditNote, openShift, closeShift, shifts, shiftSummary,
+  priceItems, upsertPrice, setPatientInsurance, listPatientInsurance, applyInsurance,
+  getInvoiceView, financeReport, invoiceBalance } from './finance.mjs';
+import { createInvoice, getInvoice, listInvoices, addLine, updateLine, removeLine, takePayment, voidInvoice, billableItems, reconcileDispensedItems } from './billing.mjs';
+import { loadConfig } from './config.mjs';
+import { createLogger } from './log.mjs';
+import {
+  HttpError, login, completeMfaLogin, revokeSession, resolveSession, requirePermission, requireUser, can,
+  parseCookies, sessionCookie, clearSessionCookie, csrfCookie, requireCsrf, newCsrfToken,
+  checkLoginRate, noteLoginAttempt, changePassword, resetPassword, verifyPassword,
+  SESSION_COOKIE, ROLE_PERMISSIONS,
+} from './auth.mjs';
+import { beginEnrollment, confirmEnrollment, disableMfa, remainingRecoveryCodes } from './mfa.mjs';
+
+const webRoot = path.join(repoRoot, 'web');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+};
+
+const SECURITY_HEADERS = {
+  'content-security-policy': [
+    "default-src 'self'", "img-src 'self' data:", "style-src 'self'",
+    "script-src 'self'", "connect-src 'self'", "font-src 'self'",
+    "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'",
+  ].join('; '),
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'permissions-policy': 'geolocation=(), camera=(), microphone=()',
+  'cross-origin-opener-policy': 'same-origin',
+};
+
+const CSRF_EXEMPT = new Set(['/api/auth/login', '/api/auth/mfa/verify', '/api/auth/dev-login']);
+
+function send(res, status, body, headers = {}) {
+  const payload = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    ...SECURITY_HEADERS,
+    ...headers,
+  });
+  res.end(payload);
+}
+
+async function readBody(req, limit = 1_000_000) {
+  const chunks = [];
+  let size = 0;
+  for await (const c of req) {
+    size += c.length;
+    if (size > limit) throw new HttpError(413, 'body_too_large', 'Request body too large.');
+    chunks.push(c);
+  }
+  if (!chunks.length) return {};
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+  catch { throw new HttpError(400, 'invalid_json', 'Invalid JSON body.'); }
+}
+
+async function serveStatic(res, urlPath) {
+  const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+  const file = path.join(webRoot, rel);
+  if (!file.startsWith(webRoot)) return send(res, 403, { error: 'forbidden' });
+  try {
+    const s = await stat(file);
+    if (s.isDirectory()) throw new Error('dir');
+    const body = await readFile(file);
+    res.writeHead(200, {
+      'content-type': MIME[path.extname(file)] ?? 'application/octet-stream',
+      'cache-control': 'no-cache',
+      ...SECURITY_HEADERS,
+    });
+    res.end(body);
+  } catch {
+    send(res, 404, { error: 'not_found', path: rel });
+  }
+}
+
+export async function createServer(options = {}) {
+  const { config: cfg, problems } = loadConfig(options.env ?? process.env);
+  const config = { ...cfg, ...(options.config ?? {}) };
+  if (problems.length && !options.allowInsecureConfig) {
+    throw new Error(`Refusing to start:\n  - ${problems.join('\n  - ')}`);
+  }
+
+  // Test and dev runs get a fixed passphrase so secrets stay readable across restarts of the same
+  // scratch database. Production refuses to start without a real one (config.js / start.mjs), so
+  // this can never become the deployed behaviour.
+  if (!process.env.VH_KEY_PASSPHRASE) {
+    if (!options.allowInsecureConfig) {
+      throw new Error('Refusing to start: VH_KEY_PASSPHRASE is required to protect stored secrets.');
+    }
+    process.env.VH_KEY_PASSPHRASE = 'vh-insecure-test-passphrase';
+  }
+
+  const log = options.logger ?? createLogger({ level: config.logLevel });
+  const db = openDb(options.dbFile ?? config.dbPath);
+  migrate(db, { log: (m) => log.info(m) });
+  const seeded = (options.seedDb ?? !config.production) ? seed(db) : { credentials: [] };
+  const credentials = seeded.credentials ?? [];
+  const ai = options.ai ?? null;
+  const secure = config.cookieSecure;
+
+  const server = http.createServer(async (req, res) => {
+    const started = Date.now();
+    const url = new URL(req.url, 'http://localhost');
+    const { pathname } = url;
+    const method = req.method ?? 'GET';
+    const ip = (config.trustProxy && req.headers['x-forwarded-for']?.split(',')[0].trim()) || req.socket.remoteAddress || null;
+    const ua = req.headers['user-agent'] ?? null;
+    let actorId = null;
+
+    res.on('finish', () => log.request({ method, path: pathname, status: res.statusCode, ms: Date.now() - started, actor: actorId }));
+
+    try {
+      if (!pathname.startsWith('/api/')) return await serveStatic(res, pathname);
+
+      // every mutating call except the two pre-session sign-in steps must carry the token
+      if (!CSRF_EXEMPT.has(pathname)) requireCsrf(req);
+
+      /* ------------------------------------------------ auth */
+
+      if (pathname === '/api/auth/login' && method === 'POST') {
+        checkLoginRate(ip);
+        const body = await readBody(req);
+        try {
+          const result = await login(db, { username: body.username, password: body.password, ip, userAgent: ua });
+          noteLoginAttempt(ip, { success: true });
+          if (result.mfaRequired) {
+            // no session yet: the client must present a second factor
+            return send(res, 200, { mfaRequired: true, challenge: result.challenge, expiresAt: result.expiresAt });
+          }
+          const csrf = newCsrfToken();
+          return send(res, 200, {
+            user: result.user,
+            expiresAt: result.expiresAt,
+            permissions: ROLE_PERMISSIONS[result.user.role] ?? [],
+          }, {
+            'set-cookie': [
+              sessionCookie(result.token, { secure }),
+              csrfCookie(csrf, { secure }),
+            ],
+          });
+        } catch (err) {
+          noteLoginAttempt(ip, { success: false });
+          throw err;
+        }
+      }
+
+      // Development-only one-click sign-in. It is unreachable unless the server was started in
+      // development mode (VH_DEV / non-production), it is audited as a bypass, and it is absent from
+      // production builds — no credential is ever shipped to the browser.
+      if (pathname === '/api/auth/dev-login' && method === 'POST') {
+        if (!config.exposeDevAccounts) return send(res, 404, { error: 'not_found' });
+        const body = await readBody(req);
+        const cred = credentials.find((c) => c.role === body.role)
+          ?? db.prepare('select id, username, role from app_user where role = ? and is_active = 1 order by id limit 1').get(body.role);
+        if (!cred) return send(res, 404, { error: 'unknown_role', message: 'No active account has that role.' });
+        const userId = cred.id ?? db.prepare('select id from app_user where username = ?').get(cred.username)?.id;
+        if (!userId) return send(res, 404, { error: 'unknown_role', message: 'No active account has that role.' });
+        const session = createSession(db, { userId, ip, userAgent: ua });
+        const user = db.prepare('select id, username, display_name, role from app_user where id = ?').get(userId);
+        const result = { user, token: session.token, expiresAt: session.expiresAt };
+        const csrf = newCsrfToken();
+        log.warn('dev-auth', { role: cred.role, username: cred.username, ip });
+        audit(db, { actorId: result.user.id, action: 'auth.dev_login', entity: 'app_user',
+          entityId: result.user.id, detail: { role: cred.role } });
+        return send(res, 200, {
+          user: result.user,
+          expiresAt: result.expiresAt,
+          permissions: ROLE_PERMISSIONS[result.user.role] ?? [],
+        }, {
+          // development-only route: served over plain http on loopback, so the cookie must not carry
+          // Secure or the browser silently discards it and the click lands back on the sign-in card
+          'set-cookie': [
+            sessionCookie(result.token, { secure: false }),
+            csrfCookie(csrf, { secure: false }),
+          ],
+        });
+      }
+
+      if (pathname === '/api/auth/mfa/verify' && method === 'POST') {
+        const body = await readBody(req);
+        const result = completeMfaLogin(db, {
+          challengeToken: body.challenge,
+          code: body.code,
+          recoveryCode: body.recoveryCode ?? null,
+          ip, userAgent: ua,
+        });
+        const csrf = newCsrfToken();
+        return send(res, 200, {
+          user: result.user,
+          secondFactor: result.secondFactor,
+          permissions: ROLE_PERMISSIONS[result.user.role] ?? [],
+        }, {
+          'set-cookie': [
+            sessionCookie(result.token, { secure }),
+            csrfCookie(csrf, { secure }),
+          ],
+        });
+      }
+
+      if (pathname === '/api/auth/mfa/status' && method === 'GET') {
+        const user = requireUser(db, req);
+        return send(res, 200, {
+          enabled: !!user.mfaEnabled,
+          recoveryCodesRemaining: user.mfaEnabled ? remainingRecoveryCodes(db, user.id) : 0,
+        });
+      }
+
+      if (pathname === '/api/auth/mfa/enroll' && method === 'POST') {
+        const user = requireUser(db, req);
+        return send(res, 200, beginEnrollment(db, { userId: user.id }));
+      }
+
+      if (pathname === '/api/auth/mfa/confirm' && method === 'POST') {
+        const user = requireUser(db, req);
+        const body = await readBody(req);
+        const out = confirmEnrollment(db, { userId: user.id, code: body.code });
+        return send(res, 200, out);
+      }
+
+      if (pathname === '/api/auth/mfa/disable' && method === 'POST') {
+        const user = requireUser(db, req);
+        const body = await readBody(req);
+        await disableMfa(db, {
+          userId: user.id,
+          verifyPassword: async () => {
+            const row = db.prepare('select password_hash, password_salt, password_algo from app_user where id = ?').get(user.id);
+            return verifyPassword(body.password, { hash: row.password_hash, salt: row.password_salt, algo: row.password_algo });
+          },
+        });
+        return send(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/auth/logout' && method === 'POST') {
+        const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+        const session = resolveSession(db, token);
+        if (session && !session.error) {
+          revokeSession(db, token, 'logout');
+          actorId = session.id;
+          audit(db, { actorId: session.id, actorLabel: session.display_name, action: 'auth.logout', entity: 'app_user', entityId: session.id });
+        }
+        return send(res, 200, { ok: true }, { 'set-cookie': [clearSessionCookie({ secure })] });
+      }
+
+      if (pathname === '/api/auth/me' && method === 'GET') {
+        const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+        const session = resolveSession(db, token);
+        if (!session || session.error) return send(res, 401, { error: session?.error ?? 'unauthenticated' });
+        actorId = session.id;
+        // refresh the CSRF value on reload so a stale cookie cannot wedge the client
+        const csrf = newCsrfToken();
+        return send(res, 200, {
+          user: session,
+          permissions: ROLE_PERMISSIONS[session.role] ?? [],
+        }, { 'set-cookie': [csrfCookie(csrf, { secure })] });
+      }
+
+      if (pathname === '/api/auth/password' && method === 'POST') {
+        const user = requireUser(db, req);          // allowed even when must_change_password
+        const body = await readBody(req);
+        await changePassword(db, { userId: user.id, currentPassword: body.currentPassword, newPassword: body.newPassword });
+        return send(res, 200, { ok: true, reauthRequired: true }, { 'set-cookie': [clearSessionCookie({ secure })] });
+      }
+
+      if (pathname === '/api/auth/dev-accounts' && method === 'GET') {
+        if (!config.exposeDevAccounts) return send(res, 404, { error: 'not_found' });
+        // development only (exposeDevAccounts). The one-click UI submits the real login form, so it
+        // needs the seeded password: it comes from the dev credential file, which exists solely for
+        // this purpose and is never present in a release build.
+        const fromSeed = credentials.filter((c) => c.password).map(({ username, role }) => ({ username, role }));
+        if (fromSeed.length) return send(res, 200, fromSeed);
+        try {
+          const file = readFileSync(join(repoRoot, 'data', 'dev-credentials.txt'), 'utf8');
+          const rows = file.split(String.fromCharCode(10))
+            .map((l) => l.replace(String.fromCharCode(13), ''))
+            .filter((l) => l && !l.startsWith('#'))
+            .map((l) => l.split('	'))
+            .filter((p) => p.length >= 3)
+            .map(([username, role]) => ({ username, role }));
+          if (rows.length) return send(res, 200, rows);
+        } catch { /* no file: fall through */ }
+        return send(res, 200, db.prepare("select username, role from app_user where is_active = 1 order by role, username").all());
+      }
+
+      if (pathname === '/api/ready' && method === 'GET') {
+        try {
+          db.prepare('select 1 as ok').get();
+          return send(res, 200, { ready: true, db: config.dbPath, migration: db.prepare('select max(version) v from schema_migration').get().v });
+        } catch (err) {
+          return send(res, 503, { ready: false, error: err.message });
+        }
+      }
+
+      if (pathname === '/api/facility' && method === 'GET') {
+        requireUser(db, req);
+        return send(res, 200, facilityProfile());
+      }
+
+      if (pathname === '/api/health' && method === 'GET') {
+        const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+        const session = resolveSession(db, token);
+        const authed = session && !session.error;
+        const cfg2 = ai?.config ?? aiConfig();
+        return send(res, 200, {
+          ok: true,
+          ai: { provider: cfg2.provider, model: cfg2.model, configuredBaseUrl: Object.keys(cfg2.baseUrls ?? {}) },
+          ...(authed ? {
+            counts: {
+              patients: db.prepare('select count(*) c from patient').get().c,
+              encounters: db.prepare('select count(*) c from encounter').get().c,
+              suggestions: db.prepare('select count(*) c from ai_suggestion').get().c,
+              orders: db.prepare('select count(*) c from clinical_order').get().c,
+              audit: db.prepare('select count(*) c from audit_event').get().c,
+            },
+          } : {}),
+        });
+      }
+
+      /* ------------------------------------------------ staff */
+
+      if (pathname === '/api/users' && method === 'GET') {
+        requirePermission(db, req, 'audit.read');
+        return send(res, 200, users(db));
+      }
+
+      const resetMatch = pathname.match(/^\/api\/users\/(\d+)\/password-reset$/);
+      if (resetMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'password.reset');
+        const out = resetPassword(db, { userId: Number(resetMatch[1]), actorId: actor.id, actorLabel: actor.display_name });
+        return send(res, 200, { ...out, mustChangePassword: true });
+      }
+
+      if (pathname === '/api/bank/deposits' && method === 'POST') {
+        const actor = requirePermission(db, req, 'banking.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, depositPatientPayment(db, { paymentId: body.paymentId,
+          accountId: body.accountId ?? null, reference: body.reference ?? null, actorId: actor.id }));
+      }
+
+      /* ------------------------------------------------ accounts payable */
+
+      if (pathname === '/api/payables/summary' && method === 'GET') {
+        requirePermission(db, req, 'payables.read');
+        return send(res, 200, payablesSummary(db));
+      }
+
+      if (pathname === '/api/supplier-invoices' && method === 'GET') {
+        requirePermission(db, req, 'payables.read');
+        return send(res, 200, listSupplierInvoices(db, {
+          supplierId: url.searchParams.get('supplierId') ? Number(url.searchParams.get('supplierId')) : null,
+          status: url.searchParams.get('status'),
+        }));
+      }
+
+      if (pathname === '/api/supplier-invoices' && method === 'POST') {
+        const actor = requirePermission(db, req, 'payables.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, createSupplierInvoice(db, { supplierId: body.supplierId, poId: body.poId ?? null,
+          number: body.number, invoiceDate: body.invoiceDate, dueDate: body.dueDate ?? null,
+          currency: body.currency ?? 'SAR', lines: body.lines ?? [], note: body.note ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/supplier-invoices\/(\d+)$/) && method === 'GET') {
+        requirePermission(db, req, 'payables.read');
+        const m = pathname.match(/^\/api\/supplier-invoices\/(\d+)$/);
+        return send(res, 200, getSupplierInvoice(db, { id: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/supplier-invoices\/(\d+)\/(match|approve)$/) && method === 'POST') {
+        const actor = requirePermission(db, req, 'payables.manage');
+        const m = pathname.match(/^\/api\/supplier-invoices\/(\d+)\/(match|approve)$/);
+        if (m[2] === 'match') return send(res, 200, matchSupplierInvoice(db, { id: Number(m[1]), actorId: actor.id }));
+        return send(res, 200, approveSupplierInvoice(db, { id: Number(m[1]), actorId: actor.id }));
+      }
+
+      if (pathname === '/api/supplier-payments' && method === 'POST') {
+        const actor = requirePermission(db, req, 'payables.manage');
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, paySupplier(db, { supplierId: body.supplierId, accountId: body.accountId,
+          allocations: body.allocations ?? [], reference: body.reference ?? null,
+          idempotencyKey: body.idempotencyKey ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/supplier-payments\/(\d+)$/) && method === 'GET') {
+        requirePermission(db, req, 'payables.read');
+        const m = pathname.match(/^\/api\/supplier-payments\/(\d+)$/);
+        return send(res, 200, getPayment(db, { id: Number(m[1]) }));
+      }
+
+      /* ------------------------------------------------ banking */
+
+      if (pathname === '/api/bank/position' && method === 'GET') {
+        requirePermission(db, req, 'banking.read');
+        return send(res, 200, cashPosition(db));
+      }
+
+      if (pathname === '/api/bank/accounts' && method === 'GET') {
+        requirePermission(db, req, 'banking.read');
+        return send(res, 200, listAccounts(db));
+      }
+
+      if (pathname === '/api/bank/accounts' && method === 'POST') {
+        const actor = requirePermission(db, req, 'banking.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, createAccount(db, { name: body.name, kind: body.kind ?? 'bank',
+          currency: body.currency ?? 'SAR', openingBalanceCents: body.openingBalanceCents ?? 0, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/bank\/accounts\/(\d+)$/) && method === 'GET') {
+        requirePermission(db, req, 'banking.read');
+        const m = pathname.match(/^\/api\/bank\/accounts\/(\d+)$/);
+        return send(res, 200, getAccount(db, { id: Number(m[1]) }));
+      }
+
+      if (pathname === '/api/bank/transactions' && method === 'GET') {
+        requirePermission(db, req, 'banking.read');
+        return send(res, 200, listTransactions(db, {
+          accountId: url.searchParams.get('accountId') ? Number(url.searchParams.get('accountId')) : null,
+          from: url.searchParams.get('from'), to: url.searchParams.get('to'),
+          unreconciledOnly: url.searchParams.get('unreconciled') === '1',
+        }));
+      }
+
+      if (pathname === '/api/bank/transactions' && method === 'POST') {
+        const actor = requirePermission(db, req, 'banking.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, postTransaction(db, { accountId: body.accountId, kind: body.kind,
+          amountCents: body.amountCents, reference: body.reference ?? null,
+          paymentId: body.paymentId ?? null, invoiceId: body.invoiceId ?? null,
+          note: body.note ?? null, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/bank/transfer' && method === 'POST') {
+        const actor = requirePermission(db, req, 'banking.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, transferFunds(db, { fromAccountId: body.fromAccountId, toAccountId: body.toAccountId,
+          amountCents: body.amountCents, reference: body.reference ?? null, note: body.note ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/bank\/transactions\/(\d+)\/reconcile$/) && method === 'POST') {
+        const actor = requirePermission(db, req, 'banking.manage');
+        const m = pathname.match(/^\/api\/bank\/transactions\/(\d+)\/reconcile$/);
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 201, reconcile(db, { transactionId: Number(m[1]), statementRef: body.statementRef, actorId: actor.id }));
+      }
+
+      /* ------------------------------------------------ pharmacy worklist */
+
+      if (pathname === '/api/prescriptions/pending' && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, pendingPrescriptions(db, {
+          patientId: url.searchParams.get('patientId') ? Number(url.searchParams.get('patientId')) : null,
+        }));
+      }
+
+      if (pathname.match(/^\/api\/prescriptions\/dispenses\/(\d+)\/return$/) && method === 'POST') {
+        const actor = requirePermission(db, req, 'dispense');
+        const m = pathname.match(/^\/api\/prescriptions\/dispenses\/(\d+)\/return$/);
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, returnDispense(db, { dispenseId: Number(m[1]), units: body.units ?? null,
+          reason: body.reason, disposition: body.disposition ?? 'restock', actorId: actor.id }));
+      }
+
+      if (pathname === '/api/stock/expired' && method === 'GET') {
+        requirePermission(db, req, 'stock.read');
+        return send(res, 200, expiredBatches(db, { drugCode: url.searchParams.get('drugCode') }));
+      }
+
+      if (pathname === '/api/stock/expired/writeoff' && method === 'POST') {
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, writeOffExpired(db, { drugCode: body.drugCode, lot: body.lot ?? null,
+          reason: body.reason, actorId: actor.id }));
+      }
+
+      /* ------------------------------------------------ optical retail */
+
+      if (pathname === '/api/optical/prescriptions' && method === 'GET') {
+        requirePermission(db, req, 'optical.read');
+        return send(res, 200, listOpticalPrescriptions(db, {
+          patientId: url.searchParams.get('patientId') ? Number(url.searchParams.get('patientId')) : null,
+        }));
+      }
+
+      if (pathname === '/api/optical/prescriptions' && method === 'POST') {
+        const actor = requirePermission(db, req, 'optical.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, createPrescription(db, {
+          patientId: body.patientId, prescriberId: body.prescriberId ?? actor.id,
+          encounterId: body.encounterId ?? null, notes: body.notes ?? null,
+          eyes: body.eyes ?? {}, actorId: actor.id,
+        }));
+      }
+
+      if (pathname.match(/^\/api\/optical\/prescriptions\/(\d+)$/) && method === 'GET') {
+        requirePermission(db, req, 'optical.read');
+        const m = pathname.match(/^\/api\/optical\/prescriptions\/(\d+)$/);
+        return send(res, 200, getPrescription(db, { id: Number(m[1]) }));
+      }
+
+      if (pathname === '/api/optical/orders' && method === 'GET') {
+        requirePermission(db, req, 'optical.read');
+        return send(res, 200, listOpticalOrders(db, {
+          status: url.searchParams.get('status'),
+          patientId: url.searchParams.get('patientId') ? Number(url.searchParams.get('patientId')) : null,
+        }));
+      }
+
+      if (pathname === '/api/optical/orders' && method === 'POST') {
+        const actor = requirePermission(db, req, 'optical.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, createOpticalOrder(db, {
+          patientId: body.patientId, prescriptionId: body.prescriptionId ?? null,
+          kind: body.kind ?? 'spectacles', frameCode: body.frameCode ?? null,
+          lensCode: body.lensCode ?? null, lensOption: body.lensOption ?? null,
+          quantity: body.quantity ?? 1, depositCents: body.depositCents ?? 0, actorId: actor.id,
+        }));
+      }
+
+      if (pathname.match(/^\/api\/optical\/orders\/(\d+)$/) && method === 'GET') {
+        requirePermission(db, req, 'optical.read');
+        const m = pathname.match(/^\/api\/optical\/orders\/(\d+)$/);
+        return send(res, 200, getOpticalOrder(db, { id: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/optical\/orders\/(\d+)\/advance$/) && method === 'POST') {
+        const actor = requirePermission(db, req, 'optical.manage');
+        const m = pathname.match(/^\/api\/optical\/orders\/(\d+)\/advance$/);
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, advanceOrder(db, { id: Number(m[1]), to: body.to, reason: body.reason ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/optical\/orders\/(\d+)\/invoice$/) && method === 'POST') {
+        const actor = requirePermission(db, req, 'invoice.create');
+        const m = pathname.match(/^\/api\/optical\/orders\/(\d+)\/invoice$/);
+        return send(res, 201, invoiceOrder(db, { id: Number(m[1]), actorId: actor.id }));
+      }
+
+      /* ------------------------------------------------ internal communications */
+
+      if (pathname === '/api/threads' && method === 'GET') {
+        const actor = requirePermission(db, req, 'comms.read');
+        actorId = actor.id;
+        return send(res, 200, listThreads(db, {
+          userId: actor.id,
+          unreadOnly: url.searchParams.get('unread') === '1',
+        }));
+      }
+
+      if (pathname === '/api/threads' && method === 'POST') {
+        const actor = requirePermission(db, req, 'comms.write');
+        actorId = actor.id;
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, createThread(db, {
+          subject: body.subject, kind: body.kind ?? 'direct',
+          participantIds: body.participantIds ?? [], body: body.body ?? null, actorId: actor.id,
+        }));
+      }
+
+      if (pathname === '/api/threads/unread' && method === 'GET') {
+        const actor = requirePermission(db, req, 'comms.read');
+        return send(res, 200, { unread: unreadTotal(db, { userId: actor.id }) });
+      }
+
+      if (pathname.match(/^\/api\/threads\/(\d+)$/) && method === 'GET') {
+        const actor = requirePermission(db, req, 'comms.read');
+        const m = pathname.match(/^\/api\/threads\/(\d+)$/);
+        return send(res, 200, getThread(db, { threadId: Number(m[1]), userId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/threads\/(\d+)\/messages$/) && method === 'POST') {
+        const actor = requirePermission(db, req, 'comms.write');
+        const m = pathname.match(/^\/api\/threads\/(\d+)\/messages$/);
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, postMessage(db, { threadId: Number(m[1]), body: body.body, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/threads\/(\d+)\/read$/) && method === 'POST') {
+        const actor = requirePermission(db, req, 'comms.read');
+        const m = pathname.match(/^\/api\/threads\/(\d+)\/read$/);
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 200, markRead(db, { threadId: Number(m[1]), userId: actor.id, upToId: body.upToId ?? null }));
+      }
+
+      if (pathname.match(/^\/api\/threads\/(\d+)\/close$/) && method === 'POST') {
+        const actor = requirePermission(db, req, 'comms.write');
+        const m = pathname.match(/^\/api\/threads\/(\d+)\/close$/);
+        return send(res, 200, closeThread(db, { threadId: Number(m[1]), actorId: actor.id }));
+      }
+
+      /* ------------------------------------------------ tasks and events */
+
+      if (pathname === '/api/work-items' && method === 'GET') {
+        requirePermission(db, req, 'task.read');
+        return send(res, 200, listWorkItems(db, {
+          status: url.searchParams.get('status'),
+          assigneeId: url.searchParams.get('assigneeId'),
+          kind: url.searchParams.get('kind'),
+          patientId: url.searchParams.get('patientId'),
+          from: url.searchParams.get('from'),
+          to: url.searchParams.get('to'),
+        }));
+      }
+
+      if (pathname === '/api/work-items' && method === 'POST') {
+        const actor = requirePermission(db, req, 'task.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, createWorkItem(db, {
+          kind: body.kind ?? 'task', title: body.title, detail: body.detail ?? null,
+          priority: body.priority ?? 'normal', dueAt: body.dueAt ?? null,
+          startsAt: body.startsAt ?? null, endsAt: body.endsAt ?? null,
+          assigneeId: body.assigneeId ?? null, patientId: body.patientId ?? null,
+          encounterId: body.encounterId ?? null, actorId: actor.id,
+        }));
+      }
+
+      if (pathname.match(/^\/api\/work-items\/due$/) && method === 'GET') {
+        requirePermission(db, req, 'task.read');
+        return send(res, 200, dueWorkItems(db, { withinHours: Number(url.searchParams.get('withinHours') ?? 24) }));
+      }
+
+      if (pathname.match(/^\/api\/work-items\/(\d+)$/) && method === 'GET') {
+        requirePermission(db, req, 'task.read');
+        const m = pathname.match(/^\/api\/work-items\/(\d+)$/);
+        return send(res, 200, getWorkItem(db, { id: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/work-items\/(\d+)\/(assign|start|complete|reopen|cancel)$/) && method === 'POST') {
+        const actor = requirePermission(db, req, 'task.manage');
+        const m = pathname.match(/^\/api\/work-items\/(\d+)\/(assign|start|complete|reopen|cancel)$/);
+        const id = Number(m[1]);
+        const body = await readBody(req, 32 * 1024);
+        if (m[2] === 'assign') return send(res, 200, assignWorkItem(db, { id, assigneeId: body.assigneeId ?? null, actorId: actor.id }));
+        if (m[2] === 'start') return send(res, 200, startWorkItem(db, { id, actorId: actor.id }));
+        if (m[2] === 'complete') return send(res, 200, completeWorkItem(db, { id, actorId: actor.id, note: body.note ?? null }));
+        if (m[2] === 'reopen') return send(res, 200, reopenWorkItem(db, { id, actorId: actor.id }));
+        return send(res, 200, cancelWorkItem(db, { id, reason: body.reason, actorId: actor.id }));
+      }
+
+      /* ------------------------------------------------ patients */
+
+      if (pathname === '/api/patients' && method === 'POST') {
+        const actor = requirePermission(db, req, 'patient.create');
+        actorId = actor.id;
+        const body = await readBody(req);
+        // overriding the duplicate check is a supervisory act, not a registrar one
+        if (body.allowDuplicate) requirePermission(db, req, 'patient.override');
+        try {
+          const patient = registerPatient(db, {
+            givenName: body.givenName, familyName: body.familyName,
+            dateOfBirth: body.dateOfBirth ?? null, sex: body.sex ?? null,
+            phone: body.phone ?? null, email: body.email ?? null,
+            addressLine: body.addressLine ?? null, city: body.city ?? null,
+            bloodGroup: body.bloodGroup ?? null, nationalId: body.nationalId ?? null,
+            preferredLanguage: body.preferredLanguage ?? null, actorId: actor.id,
+            allowDuplicate: Boolean(body.allowDuplicate),
+            duplicateReason: body.duplicateReason ?? null,
+          });
+          return send(res, 201, patient);
+        } catch (err) {
+          if (err && err.code && typeof err.code === 'string' && err.code !== 'SQLITE_CONSTRAINT') {
+            return send(res, 400, { error: err.code, ...err.details });
+          }
+          throw err;
+        }
+      }
+
+      if (pathname === '/api/patients' && method === 'GET') {
+        const actor = requirePermission(db, req, 'patient.search');
+        actorId = actor.id;
+        const q = url.searchParams.get('q') ?? '';
+        const rows = searchPatients(db, q);
+        if (q.trim() && rows.length) {
+          audit(db, { actorId: actor.id, actorLabel: actor.display_name, action: 'patient.search', entity: 'patient', detail: { q, hits: rows.length } });
+        }
+        return send(res, 200, rows);
+      }
+
+      const patientMatch = pathname.match(/^\/api\/patients\/(\d+)$/);
+      if (patientMatch && method === 'GET') {
+        const actor = requirePermission(db, req, 'patient.read');
+        actorId = actor.id;
+        const patient = getPatient(db, Number(patientMatch[1]));
+        if (!patient) return send(res, 404, { error: 'patient_not_found' });
+        audit(db, { actorId: actor.id, actorLabel: actor.display_name, action: 'patient.read', entity: 'patient', entityId: patient.id });
+        return send(res, 200, patient);
+      }
+
+      /* ------------------------------------------------ encounters */
+
+      const encMatch = pathname.match(/^\/api\/encounters\/(\d+)$/);
+      if (pathname === '/api/encounters' && method === 'POST') {
+        const actor = requirePermission(db, req, 'encounter.create');
+        actorId = actor.id;
+        const body = await readBody(req);
+        if (!body.patientId) return send(res, 400, { error: 'patient_required' });
+        try {
+          return send(res, 201, createEncounter(db, {
+            patientId: Number(body.patientId), kind: body.kind ?? 'ed',
+            chiefComplaint: body.chiefComplaint ?? null,
+            triageLevel: body.triageLevel ?? null, locationId: body.locationId ?? null,
+            practitionerId: body.practitionerId ?? actor.id, actorId: actor.id,
+          }));
+        } catch (err) {
+          if (err.message === 'patient_not_found') return send(res, 404, { error: 'patient_not_found' });
+          if (err.message === 'bad_kind') return send(res, 400, { error: 'bad_kind' });
+          throw err;
+        }
+      }
+      if (encMatch && method === 'GET') {
+        const actor = requirePermission(db, req, 'patient.read');
+        actorId = actor.id;
+        const enc = getEncounter(db, Number(encMatch[1]));
+        if (!enc) return send(res, 404, { error: 'encounter_not_found' });
+        return send(res, 200, enc);
+      }
+
+      const noteMatch = pathname.match(/^\/api\/encounters\/(\d+)\/notes$/);
+      if (noteMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'note.create');
+        actorId = actor.id;
+        const encId = Number(noteMatch[1]);
+        if (!db.prepare('select id from encounter where id = ?').get(encId)) return send(res, 404, { error: 'encounter_not_found' });
+        const body = await readBody(req);
+        if (!body.body || !String(body.body).trim()) return send(res, 400, { error: 'body_required' });
+        const note = createNote(db, {
+          encounterId: encId, authorId: actor.id,
+          kind: body.kind ?? 'progress', body: String(body.body).trim(), source: 'human',
+        });
+        return send(res, 201, note);
+      }
+
+      const sumMatch = pathname.match(/^\/api\/encounters\/(\d+)\/summary$/);
+      if (sumMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'ai.suggest');
+        actorId = actor.id;
+        const payload = await readBody(req).catch(() => ({}));
+        const out = await summarizeEncounter(db, {
+          encounterId: Number(sumMatch[1]), actorId: actor.id,
+          promptName: payload.promptName, provider: payload.provider, model: payload.model, ai,
+        });
+        if (out.error) {
+          const status = out.error === 'encounter_not_found' ? 404 : out.error === 'missing_key' ? 503
+            : out.error === 'prompt_not_found' ? 500 : 502;
+          return send(res, status, { error: out.error, message: out.message });
+        }
+        return send(res, 201, out);
+      }
+
+      /* ------------------------------------------------ orders */
+
+      const ordersMatch = pathname.match(/^\/api\/encounters\/(\d+)\/orders$/);
+      if (ordersMatch && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, listOrders(db, Number(ordersMatch[1])));
+      }
+
+      if (ordersMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'order.create');
+        actorId = actor.id;
+        const body = await readBody(req);
+        // an order may name a catalogue entry instead of a free-text code/label
+        let code = body.code ?? null;
+        let label = body.label ?? null;
+        let kind = body.kind ?? null;
+        if (body.catalogueCode) {
+          const entry = getTest(db, body.catalogueCode);
+          if (!entry) return send(res, 400, { error: 'unknown_code', message: `"${body.catalogueCode}" is not in the test catalogue.` });
+          code = code ?? entry.code;
+          label = label ?? entry.label;
+          kind = kind ?? entry.kind;
+        }
+        const order = createOrder(db, {
+          encounterId: Number(ordersMatch[1]), actorId: actor.id,
+          kind, code, label,
+          priority: body.priority ?? 'routine', clinicalNote: body.clinicalNote ?? null,
+        });
+        return send(res, 201, order);
+      }
+
+      const collectMatch = pathname.match(/^\/api\/orders\/(\d+)\/collect$/);
+      if (collectMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'specimen.collect');
+        actorId = actor.id;
+        const body = await readBody(req).catch(() => ({}));
+        return send(res, 201, collectSpecimen(db, { orderId: Number(collectMatch[1]), actorId: actor.id, container: body.container ?? null }));
+      }
+
+      const resultMatch = pathname.match(/^\/api\/orders\/(\d+)\/results$/);
+      if (resultMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'result.enter');
+        actorId = actor.id;
+        const body = await readBody(req);
+        if (body.finalize && !can(actor, 'result.finalize')) {
+          throw new HttpError(403, 'forbidden', `Your role (${actor.role}) cannot finalise a result.`);
+        }
+        const result = addResult(db, {
+          orderId: Number(resultMatch[1]), actorId: actor.id,
+          valueNum: body.valueNum ?? null, valueText: body.valueText ?? null,
+          unit: body.unit ?? null, refRange: body.refRange ?? null,
+          flag: body.flag ?? null, comment: body.comment ?? null,
+          finalize: !!body.finalize,
+        });
+        return send(res, 201, result);
+      }
+
+      const cancelMatch = pathname.match(/^\/api\/orders\/(\d+)\/cancel$/);
+      if (cancelMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'order.cancel');
+        actorId = actor.id;
+        const body = await readBody(req);
+        return send(res, 200, cancelOrder(db, { orderId: Number(cancelMatch[1]), actorId: actor.id, reason: body.reason }));
+      }
+
+      /* ------------------------------------------------ catalogues & documents */
+
+      if (pathname === '/api/diagnoses' && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, searchDiagnoses(db, url.searchParams.get('q') ?? '',
+          Math.min(Number(url.searchParams.get('limit') ?? 25) || 25, 100)));
+      }
+
+      if (pathname === '/api/tests' && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, searchTests(db, url.searchParams.get('q') ?? '',
+          Math.min(Number(url.searchParams.get('limit') ?? 25) || 25, 100)));
+      }
+
+      const dxMatch = pathname.match(/^\/api\/encounters\/(\d+)\/diagnoses$/);
+      if (dxMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'diagnosis.create');
+        actorId = actor.id;
+        const body = await readBody(req);
+        if (!body.code) return send(res, 400, { error: 'code_required' });
+        const dx = addDiagnosis(db, {
+          encounterId: Number(dxMatch[1]), code: body.code,
+          certainty: body.certainty ?? null, isPrimary: !!body.isPrimary, actorId: actor.id,
+        });
+        return send(res, 201, dx);
+      }
+
+      const docsMatch = pathname.match(/^\/api\/patients\/(\d+)\/documents$/);
+      if (docsMatch && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, listDocuments(db, Number(docsMatch[1])));
+      }
+      if (docsMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'document.upload');
+        actorId = actor.id;
+        const body = await readBody(req, 8 * 1024 * 1024);   // base64 expands ~4/3; the 2 MB document cap is enforced in saveDocument
+        const doc = await saveDocument(db, {
+          patientId: Number(docsMatch[1]),
+          encounterId: body.encounterId ?? null,
+          title: body.title, kind: body.kind, mime: body.mime,
+          contentBase64: body.contentBase64, actorId: actor.id,
+        });
+        return send(res, 201, doc);
+      }
+
+      const docMatch = pathname.match(/^\/api\/documents\/(\d+)$/);
+      if (docMatch && method === 'GET') {
+        const actor = requirePermission(db, req, 'patient.read');
+        actorId = actor.id;
+        const { row, bytes } = await readDocument(db, { id: Number(docMatch[1]), actorId: actor.id });
+        const safeName = row.title.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 60);
+        res.writeHead(200, {
+          'content-type': row.mime,
+          'content-length': bytes.length,
+          'content-disposition': `attachment; filename="${safeName || 'document'}"`,
+          'cache-control': 'private, no-store',
+          ...SECURITY_HEADERS,
+        });
+        return res.end(bytes);
+      }
+      if (docMatch && method === 'DELETE') {
+        const actor = requirePermission(db, req, 'document.delete');
+        actorId = actor.id;
+        softDeleteDocument(db, { id: Number(docMatch[1]), actorId: actor.id });
+        return send(res, 200, { ok: true });
+      }
+
+      /* ------------------------------------------------ pharmacy */
+
+      if (pathname === '/api/drugs' && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, searchDrugs(db, url.searchParams.get('q') ?? '',
+          Math.min(Number(url.searchParams.get('limit') ?? 25) || 25, 100)));
+      }
+
+      const rxMatch = pathname.match(/^\/api\/encounters\/(\d+)\/prescriptions$/);
+      if (rxMatch && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, listPrescriptions(db, Number(rxMatch[1])));
+      }
+      if (rxMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'prescribe');
+        actorId = actor.id;
+        const body = await readBody(req);
+        if (!body.drugCode) return send(res, 400, { error: 'drug_required' });
+        const out = prescribe(db, {
+          encounterId: Number(rxMatch[1]), drugCode: body.drugCode,
+          dose: body.dose, route: body.route, frequency: body.frequency,
+          durationDays: body.durationDays ?? null, quantityUnits: body.quantityUnits ?? null, actorId: actor.id,
+        });
+        return send(res, 201, out);
+      }
+
+      const dispenseMatch = pathname.match(/^\/api\/prescriptions\/(\d+)\/dispense$/);
+      /* ---------------------------------------------------------------- finance lifecycle */
+      if (pathname.match(/^\/api\/payments\/(\d+)\/(reverse|refund)$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/payments\/(\d+)\/(reverse|refund)$/);
+        const actor = requirePermission(db, req, m[2] === 'refund' ? 'refund.issue' : 'payment.reverse');
+        const body = await readBody(req, 64 * 1024);
+        const out = adjustPayment(db, {
+          paymentId: Number(m[1]), amountCents: body.amountCents, kind: m[2] === 'refund' ? 'refund' : 'reversal',
+          method: body.method ?? null, reason: body.reason, actorId: actor.id,
+        });
+        return send(res, 200, out);
+      }
+
+      if (pathname.match(/^\/api\/invoices\/(\d+)\/credit-notes$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/invoices\/(\d+)\/credit-notes$/);
+        const actor = requirePermission(db, req, 'creditnote.issue');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, issueCreditNote(db, { invoiceId: Number(m[1]), amountCents: body.amountCents, reason: body.reason, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/invoices\/(\d+)\/balance$/) && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        const m = pathname.match(/^\/api\/invoices\/(\d+)\/balance$/);
+        return send(res, 200, invoiceBalance(db, Number(m[1])));
+      }
+
+      if (pathname === '/api/shifts' && method === 'GET') {
+        const actor = requirePermission(db, req, 'shift.read');
+        const mine = url.searchParams.get('mine') === '1';
+        return send(res, 200, shifts(db, { cashierId: mine ? actor.id : null }).map((s) => shiftSummary(db, s.id)));
+      }
+
+      if (pathname === '/api/shifts' && method === 'POST') {
+        const actor = requirePermission(db, req, 'shift.open');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, openShift(db, { actorId: actor.id, openingFloatCents: body.openingFloatCents ?? 0, note: body.note ?? null }));
+      }
+
+      if (pathname.match(/^\/api\/shifts\/(\d+)\/close$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/shifts\/(\d+)\/close$/);
+        const actor = requirePermission(db, req, 'shift.close');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 200, closeShift(db, { shiftId: Number(m[1]), countedCents: body.countedCents, note: body.note ?? null, actorId: actor.id }));
+      }
+
+      /* ---------------------------------------------------------------- exports */
+      if (pathname === '/api/exports/invoices.csv' && method === 'GET') {
+        requirePermission(db, req, 'report.read');
+        const rows = listInvoices(db, { limit: 500 });
+        const cell = (v) => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"';
+        const out = ['number,status,patient,issued_at,total_cents,paid_cents,balance_cents'];
+        for (const r of rows) {
+          out.push([cell(r.number), cell(r.status), cell(r.patient_name ?? ''), cell(r.issued_at ?? ''),
+            r.total_cents ?? 0, r.paid_cents ?? 0, (r.total_cents ?? 0) - (r.paid_cents ?? 0)].join(','));
+        }
+        res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': 'attachment; filename="invoices.csv"', 'cache-control': 'no-store' });
+        return res.end(out.join(String.fromCharCode(13) + String.fromCharCode(10)) + String.fromCharCode(13) + String.fromCharCode(10));
+      }
+
+      if (pathname === '/api/exports/payments.csv' && method === 'GET') {
+        requirePermission(db, req, 'report.read');
+        const rows = db.prepare(`select p.id, p.received_at, p.method, p.amount_cents, i.number,
+                                        u.display_name as taken_by
+                                 from payment p join invoice i on i.id = p.invoice_id
+                                 left join app_user u on u.id = p.taken_by
+                                 order by p.received_at desc limit 1000`).all();
+        const cell = (v) => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"';
+        const out = ['id,received_at,method,amount_cents,invoice,taken_by'];
+        for (const r of rows) out.push([r.id, cell(r.received_at), cell(r.method), r.amount_cents, cell(r.number), cell(r.taken_by ?? '')].join(','));
+        res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': 'attachment; filename="payments.csv"', 'cache-control': 'no-store' });
+        return res.end(out.join(String.fromCharCode(13) + String.fromCharCode(10)) + String.fromCharCode(13) + String.fromCharCode(10));
+      }
+
+      if (pathname === '/api/exports/finance.csv' && method === 'GET') {
+        requirePermission(db, req, 'report.read');
+        const rep = await financeReport(db, { from: url.searchParams.get('from'), to: url.searchParams.get('to') });
+        const cell = (v) => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"';
+        const out = ['section,key,value_cents'];
+        for (const [k, v] of Object.entries(rep.byMethod ?? {})) out.push(['by_method', cell(k), v]);
+        out.push(['totals', 'gross', rep.grossCents ?? 0]);
+        out.push(['totals', 'refunded', rep.refundedCents ?? 0]);
+        out.push(['totals', 'reversed', rep.reversedCents ?? 0]);
+        out.push(['totals', 'credited', rep.creditedCents ?? 0]);
+        out.push(['totals', 'net', rep.netCents ?? 0]);
+        res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': 'attachment; filename="finance.csv"', 'cache-control': 'no-store' });
+        return res.end(out.join(String.fromCharCode(13) + String.fromCharCode(10)) + String.fromCharCode(13) + String.fromCharCode(10));
+      }
+
+      /* ---------------------------------------------------------------- procurement */
+      if (pathname === '/api/suppliers' && method === 'GET') {
+        requirePermission(db, req, 'purchase.read');
+        return send(res, 200, listSuppliers(db));
+      }
+
+      if (pathname === '/api/suppliers' && method === 'POST') {
+        const actor = requirePermission(db, req, 'purchase.manage');
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, createSupplier(db, { code: body.code, name: body.name,
+          contact: body.contact ?? null, termsDays: body.termsDays ?? 30, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/purchase-orders' && method === 'GET') {
+        requirePermission(db, req, 'purchase.read');
+        return send(res, 200, listPurchaseOrders(db, { status: url.searchParams.get('status') }));
+      }
+
+      if (pathname === '/api/purchase-orders' && method === 'POST') {
+        const actor = requirePermission(db, req, 'purchase.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, createPurchaseOrder(db, { supplierId: body.supplierId, lines: body.lines,
+          expectedAt: body.expectedAt ?? null, note: body.note ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/purchase-orders\/(\d+)$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/purchase-orders\/(\d+)$/);
+        requirePermission(db, req, 'purchase.read');
+        return send(res, 200, getPurchaseOrder(db, { poId: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/purchase-orders\/(\d+)\/order$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/purchase-orders\/(\d+)\/order$/);
+        const actor = requirePermission(db, req, 'purchase.manage');
+        return send(res, 200, markOrdered(db, { poId: Number(m[1]), actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/purchase-orders\/(\d+)\/receive$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/purchase-orders\/(\d+)\/receive$/);
+        const actor = requirePermission(db, req, 'purchase.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, receiveGoods(db, { poId: Number(m[1]), lines: body.lines,
+          note: body.note ?? null, actorId: actor.id }));
+      }
+
+      /* ---------------------------------------------------------------- forms */
+      if (pathname === '/api/forms/templates' && method === 'GET') {
+        requirePermission(db, req, 'form.read');
+        return send(res, 200, listTemplates(db));
+      }
+
+      if (pathname.match(/^\/api\/forms\/templates\/(\d+)$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/forms\/templates\/(\d+)$/);
+        requirePermission(db, req, 'form.read');
+        return send(res, 200, getTemplate(db, { templateId: Number(m[1]) }));
+      }
+
+      if (pathname === '/api/forms/templates' && method === 'POST') {
+        const actor = requirePermission(db, req, 'form.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, createTemplate(db, { code: body.code, name: body.name, kind: body.kind,
+          fields: body.fields, supersedesId: body.supersedesId ?? null, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/forms/responses' && method === 'GET') {
+        requirePermission(db, req, 'form.read');
+        return send(res, 200, listResponses(db, {
+          patientId: url.searchParams.get('patientId') ? Number(url.searchParams.get('patientId')) : null,
+          status: url.searchParams.get('status') }));
+      }
+
+      if (pathname === '/api/forms/responses' && method === 'POST') {
+        const actor = requirePermission(db, req, 'form.write');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, startResponse(db, { templateId: body.templateId, patientId: body.patientId,
+          encounterId: body.encounterId ?? null, data: body.data ?? {}, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/forms\/responses\/(\d+)$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/forms\/responses\/(\d+)$/);
+        requirePermission(db, req, 'form.read');
+        return send(res, 200, getResponse(db, { responseId: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/forms\/responses\/(\d+)$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/forms\/responses\/(\d+)$/);
+        const actor = requirePermission(db, req, 'form.write');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 200, saveResponse(db, { responseId: Number(m[1]), data: body.data ?? {}, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/forms\/responses\/(\d+)\/complete$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/forms\/responses\/(\d+)\/complete$/);
+        const actor = requirePermission(db, req, 'form.write');
+        return send(res, 200, completeResponse(db, { responseId: Number(m[1]), actorId: actor.id }));
+      }
+
+      /* ---------------------------------------------------------------- laboratory and imaging */
+      if (pathname === '/api/lab/worklist' && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, labWorklist(db, { kind: url.searchParams.get('kind'),
+          status: url.searchParams.get('status') }));
+      }
+
+      if (pathname.match(/^\/api\/specimens\/(\d+)\/events$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/specimens\/(\d+)\/events$/);
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, specimenEvents(db, { specimenId: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/specimens\/(\d+)\/events$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/specimens\/(\d+)\/events$/);
+        const actor = requirePermission(db, req, 'specimen.process');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, recordSpecimenEvent(db, { specimenId: Number(m[1]), kind: body.kind,
+          note: body.note ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/orders\/(\d+)\/result$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/orders\/(\d+)\/result$/);
+        const actor = requirePermission(db, req, 'result.enter');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, enterResult(db, { orderId: Number(m[1]), value: body.value,
+          unit: body.unit ?? null, comment: body.comment ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/orders\/(\d+)\/radiology-reports$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/orders\/(\d+)\/radiology-reports$/);
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, reportsForOrder(db, { orderId: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/orders\/(\d+)\/radiology-reports$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/orders\/(\d+)\/radiology-reports$/);
+        const actor = requirePermission(db, req, 'result.enter');
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, createRadiologyReport(db, { orderId: Number(m[1]), findings: body.findings ?? null,
+          impression: body.impression, severity: body.severity ?? 'routine', documentId: body.documentId ?? null,
+          actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/radiology-reports\/(\d+)\/finalize$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/radiology-reports\/(\d+)\/finalize$/);
+        const actor = requirePermission(db, req, 'result.finalize');
+        return send(res, 200, finalizeRadiologyReport(db, { reportId: Number(m[1]), actorId: actor.id }));
+      }
+
+      /* ---------------------------------------------------------------- nursing */
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/vitals$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/vitals$/);
+        const actor = requirePermission(db, req, 'nursing.record');
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, recordVitals(db, { encounterId: Number(m[1]), vitals: body.vitals,
+          onOxygen: !!body.onOxygen, consciousness: body.consciousness ?? 'alert',
+          note: body.note ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/vitals$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/vitals$/);
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, latestVitals(db, { encounterId: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/fluids$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/fluids$/);
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, fluidSummary(db, { encounterId: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/fluids$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/fluids$/);
+        const actor = requirePermission(db, req, 'nursing.record');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, recordFluid(db, { encounterId: Number(m[1]), kind: body.kind,
+          route: body.route ?? null, amountMl: body.amountMl, note: body.note ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/tasks$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/tasks$/);
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, nursingTasks(db, { encounterId: Number(m[1]), status: url.searchParams.get('status') }));
+      }
+
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/tasks$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/tasks$/);
+        const actor = requirePermission(db, req, 'nursing.task');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, createTask(db, { encounterId: Number(m[1]), kind: body.kind ?? 'other',
+          description: body.description, dueAt: body.dueAt ?? null, assignedTo: body.assignedTo ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/nursing-tasks\/(\d+)\/(done|cancel)$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/nursing-tasks\/(\d+)\/(done|cancel)$/);
+        const actor = requirePermission(db, req, 'nursing.task');
+        return send(res, 200, completeTask(db, { taskId: Number(m[1]),
+          status: m[2] === 'done' ? 'done' : 'cancelled', actorId: actor.id }));
+      }
+
+      /* ---------------------------------------------------------------- wards and admissions */
+      if (pathname === '/api/wards' && method === 'GET') {
+        requirePermission(db, req, 'admit.read');
+        return send(res, 200, board(db));
+      }
+
+      if (pathname === '/api/wards' && method === 'POST') {
+        const actor = requirePermission(db, req, 'admit.manage');
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, createWard(db, { name: body.name, specialty: body.specialty ?? null,
+          floor: body.floor ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/wards\/(\d+)\/beds$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/wards\/(\d+)\/beds$/);
+        const actor = requirePermission(db, req, 'admit.manage');
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, addBed(db, { wardId: Number(m[1]), label: body.label,
+          kind: body.kind ?? 'standard', actorId: actor.id }));
+      }
+
+      if (pathname === '/api/admissions' && method === 'GET') {
+        requirePermission(db, req, 'admit.read');
+        return send(res, 200, admissions(db, { status: url.searchParams.get('status'),
+          patientId: url.searchParams.get('patientId') ? Number(url.searchParams.get('patientId')) : null }));
+      }
+
+      if (pathname === '/api/admissions' && method === 'POST') {
+        const actor = requirePermission(db, req, 'admit.manage');
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, admit(db, { patientId: body.patientId, bedId: body.bedId,
+          encounterId: body.encounterId ?? null, attendingId: body.attendingId ?? null,
+          reason: body.reason ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/admissions\/(\d+)$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/admissions\/(\d+)$/);
+        requirePermission(db, req, 'admit.read');
+        return send(res, 200, getAdmission(db, { admissionId: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/admissions\/(\d+)\/transfer$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/admissions\/(\d+)\/transfer$/);
+        const actor = requirePermission(db, req, 'admit.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, transfer(db, { admissionId: Number(m[1]), bedId: body.bedId,
+          note: body.note ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/admissions\/(\d+)\/discharge$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/admissions\/(\d+)\/discharge$/);
+        const actor = requirePermission(db, req, 'admit.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, discharge(db, { admissionId: Number(m[1]), note: body.note ?? null, actorId: actor.id }));
+      }
+
+      /* ---------------------------------------------------------------- insurance */
+      if (pathname === '/api/insurance/plans' && method === 'GET') {
+        requirePermission(db, req, 'claim.read');
+        return send(res, 200, plans(db));
+      }
+
+      if (pathname === '/api/insurance/plans' && method === 'POST') {
+        const actor = requirePermission(db, req, 'claim.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, createPlan(db, { payerName: body.payerName, planName: body.planName,
+          basis: body.basis, defaultPercent: body.defaultPercent, defaultCapCents: body.defaultCapCents,
+          discountPercent: body.discountPercent, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/insurance\/plans\/(\d+)\/items$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/insurance\/plans\/(\d+)\/items$/);
+        const actor = requirePermission(db, req, 'claim.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, setPlanItem(db, { planId: Number(m[1]), itemCode: body.itemCode,
+          percent: body.percent ?? null, capCents: body.capCents ?? null, fixedCents: body.fixedCents ?? null,
+          covered: body.covered ?? 1, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/insurance\/plans\/(\d+)\/members$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/insurance\/plans\/(\d+)\/members$/);
+        const actor = requirePermission(db, req, 'claim.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, addMember(db, { planId: Number(m[1]), patientId: body.patientId,
+          memberNumber: body.memberNumber, expiryDate: body.expiryDate ?? null, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/insurance/coverage' && method === 'GET') {
+        requirePermission(db, req, 'claim.read');
+        return send(res, 200, coverageFor(db, { planId: Number(url.searchParams.get('planId')),
+          itemCode: url.searchParams.get('itemCode'), amountCents: Number(url.searchParams.get('amountCents')) }));
+      }
+
+      if (pathname === '/api/claims' && method === 'GET') {
+        requirePermission(db, req, 'claim.read');
+        return send(res, 200, listClaims(db, { status: url.searchParams.get('status'),
+          patientId: url.searchParams.get('patientId') ? Number(url.searchParams.get('patientId')) : null }));
+      }
+
+      if (pathname === '/api/claims' && method === 'POST') {
+        const actor = requirePermission(db, req, 'claim.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, createClaim(db, { patientId: body.patientId, invoiceId: body.invoiceId ?? null,
+          planId: body.planId ?? null, memberNumber: body.memberNumber ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/claims\/(\d+)$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/claims\/(\d+)$/);
+        requirePermission(db, req, 'claim.read');
+        return send(res, 200, getClaim(db, { claimId: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/claims\/(\d+)\/submit$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/claims\/(\d+)\/submit$/);
+        const actor = requirePermission(db, req, 'claim.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, submitClaim(db, { claimId: Number(m[1]), payerRef: body.payerRef ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/claims\/(\d+)\/lines\/(\d+)\/adjudicate$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/claims\/(\d+)\/lines\/(\d+)\/adjudicate$/);
+        const actor = requirePermission(db, req, 'claim.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, adjudicateLine(db, { claimId: Number(m[1]), lineNo: Number(m[2]),
+          approvedCents: body.approvedCents, message: body.message ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/claims\/(\d+)\/void$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/claims\/(\d+)\/void$/);
+        const actor = requirePermission(db, req, 'claim.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, voidClaim(db, { claimId: Number(m[1]), reason: body.reason ?? null, actorId: actor.id }));
+      }
+
+      /* ---------------------------------------------------------------- scheduling */
+      if (pathname === '/api/resources' && method === 'GET') {
+        requirePermission(db, req, 'appointment.read');
+        return send(res, 200, listResources(db));
+      }
+
+      if (pathname === '/api/resources' && method === 'POST') {
+        const actor = requirePermission(db, req, 'resource.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, createResource(db, { kind: body.kind, name: body.name,
+          locationId: body.locationId ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/resources\/(\d+)\/hours$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/resources\/(\d+)\/hours$/);
+        const actor = requirePermission(db, req, 'resource.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 200, setWorkHours(db, { resourceId: Number(m[1]), hours: body.hours, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/resources\/(\d+)\/slots$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/resources\/(\d+)\/slots$/);
+        requirePermission(db, req, 'appointment.read');
+        const day = url.searchParams.get('day') ?? new Date().toISOString().slice(0, 10);
+        return send(res, 200, openSlots(db, { resourceId: Number(m[1]), day }));
+      }
+
+      if (pathname === '/api/holidays' && method === 'POST') {
+        const actor = requirePermission(db, req, 'resource.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, setHoliday(db, { day: body.day, name: body.name ?? 'Closed', actorId: actor.id }));
+      }
+
+      if (pathname === '/api/appointments' && method === 'GET') {
+        requirePermission(db, req, 'appointment.read');
+        return send(res, 200, listAppointments(db, {
+          day: url.searchParams.get('day'),
+          patientId: url.searchParams.get('patientId') ? Number(url.searchParams.get('patientId')) : null,
+          resourceId: url.searchParams.get('resourceId') ? Number(url.searchParams.get('resourceId')) : null,
+        }));
+      }
+
+      if (pathname === '/api/appointments' && method === 'POST') {
+        const actor = requirePermission(db, req, 'appointment.book');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, bookAppointment(db, { patientId: body.patientId,
+          clinicianId: body.clinicianId ?? null, resourceId: body.resourceId, startsAt: body.startsAt,
+          durationMinutes: body.durationMinutes ?? body.durationMin ?? 30,
+          reason: body.reason ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/appointments\/(\d+)\/reschedule$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/appointments\/(\d+)\/reschedule$/);
+        const actor = requirePermission(db, req, 'appointment.book');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 200, rescheduleAppointment(db, { appointmentId: Number(m[1]),
+          startsAt: body.startsAt, durationMinutes: body.durationMinutes ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/appointments\/(\d+)\/(cancel|complete|no_show)$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/appointments\/(\d+)\/(cancel|complete|no_show)$/);
+        const actor = requirePermission(db, req, 'appointment.book');
+        const body = await readBody(req, 16 * 1024);
+        const status = m[2] === 'cancel' ? 'cancelled' : m[2] === 'complete' ? 'completed' : 'no_show';
+        return send(res, 200, closeAppointment(db, { appointmentId: Number(m[1]), status,
+          note: body.note ?? null, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/appointments/day-sheet' && method === 'GET') {
+        requirePermission(db, req, 'appointment.read');
+        const day = url.searchParams.get('day') ?? new Date().toISOString().slice(0, 10);
+        const rows = listAppointments(db, { day, limit: 500 });
+        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        const time = (iso) => iso.slice(11, 16);
+        const byResource = new Map();
+        for (const r of rows) {
+          if (!byResource.has(r.resource_name)) byResource.set(r.resource_name, []);
+          byResource.get(r.resource_name).push(r);
+        }
+        const sections = [...byResource.entries()].map(([name, list]) => `
+<h2>${esc(name)}</h2>
+<table><thead><tr><th>Time</th><th>Patient</th><th>MRN</th><th>Status</th><th>Reason</th><th>Seen</th></tr></thead><tbody>
+${list.map((a) => `<tr><td class="n">${esc(time(a.starts_at))}–${esc(time(a.ends_at))}</td><td>${esc(a.full_name)}</td><td>${esc(a.mrn)}</td><td>${esc(a.status)}</td><td>${esc(a.reason ?? '')}</td><td class="box"></td></tr>`).join('')}
+</tbody></table>`).join('');
+        const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Appointments ${esc(day)}</title>
+<style>body{font:13px/1.4 system-ui,sans-serif;margin:28px;color:#111}h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:18px 0 6px;border-bottom:1px solid #999;padding-bottom:2px}
+table{border-collapse:collapse;width:100%;margin-bottom:10px}th,td{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f3f3f3;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+.n{white-space:nowrap;font-variant-numeric:tabular-nums}.box{width:34px;border:1px solid #bbb;height:16px}footer{margin-top:14px;color:#666;font-size:11px}
+@media print{body{margin:0}h1{margin-top:0}}</style></head><body>
+<h1>Appointment sheet — ${esc(day)}</h1><div>${rows.length} appointment(s) · printed ${esc(new Date().toISOString().slice(0, 16).replace('T', ' '))}</div>
+${sections || '<p>No appointments on this day.</p>'}
+<footer>VH Hospital Management · generated from the live schedule</footer></body></html>`;
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+        return res.end(html);
+      }
+
+      if (pathname === '/api/appointments/export.csv' && method === 'GET') {
+        requirePermission(db, req, 'appointment.read');
+        const day = url.searchParams.get('day') ?? new Date().toISOString().slice(0, 10);
+        const rows = listAppointments(db, { day, limit: 500 });
+        const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = ['resource,starts_at,ends_at,duration_min,status,mrn,patient,reason'];
+        for (const a of rows) {
+          lines.push([cell(a.resource_name), cell(a.starts_at), cell(a.ends_at), a.duration_min,
+            cell(a.status), cell(a.mrn), cell(a.full_name), cell(a.reason ?? '')].join(','));
+        }
+        res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': `attachment; filename="appointments-${day}.csv"`, 'cache-control': 'no-store' });
+        return res.end(lines.join(String.fromCharCode(13) + String.fromCharCode(10)) + String.fromCharCode(13) + String.fromCharCode(10));
+      }
+
+      if (pathname.match(/^\/api\/appointments\/(\d+)\/history$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/appointments\/(\d+)\/history$/);
+        requirePermission(db, req, 'appointment.read');
+        return send(res, 200, appointmentHistory(db, { appointmentId: Number(m[1]) }));
+      }
+
+      if (pathname === '/api/prices' && method === 'GET') {
+        requirePermission(db, req, 'invoice.create');
+        return send(res, 200, priceItems(db, { q: url.searchParams.get('q') ?? '' }));
+      }
+
+      if (pathname === '/api/prices' && method === 'POST') {
+        const actor = requirePermission(db, req, 'tariff.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, upsertPrice(db, { ...body, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/patients\/(\d+)\/insurance$/) && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        const m = pathname.match(/^\/api\/patients\/(\d+)\/insurance$/);
+        return send(res, 200, listPatientInsurance(db, Number(m[1])));
+      }
+
+      if (pathname.match(/^\/api\/patients\/(\d+)\/insurance$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/patients\/(\d+)\/insurance$/);
+        const actor = requirePermission(db, req, 'invoice.create');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, setPatientInsurance(db, { patientId: Number(m[1]), ...body, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/invoices\/(\d+)\/insurance$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/invoices\/(\d+)\/insurance$/);
+        const actor = requirePermission(db, req, 'invoice.edit');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 200, applyInsurance(db, { invoiceId: Number(m[1]), ...body, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/reports/finance' && method === 'GET') {
+        requirePermission(db, req, 'report.read');
+        return send(res, 200, financeReport(db, {
+          from: url.searchParams.get('from'), to: url.searchParams.get('to'),
+        }));
+      }
+
+      if (pathname.match(/^\/api\/invoices\/(\d+)\/print$/) && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        const m = pathname.match(/^\/api\/invoices\/(\d+)\/print$/);
+        const inv = getInvoiceView(db, Number(m[1]));
+        const money = (c) => (c / 100).toFixed(2);
+        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        const rows = inv.lines.map((l) => `<tr><td>${esc(l.description)}</td><td class="n">${l.qty}</td><td class="n">${money(l.unit_cents)}</td><td class="n">${money(l.discount_cents)}</td><td class="n">${money(l.amount_cents)}</td></tr>`).join('');
+        const pays = inv.payments.map((p) => `<tr><td>${esc(p.received_at)}</td><td>${esc(p.method)}</td><td class="n">${money(p.amount_cents)}</td><td>${esc(p.taken_by_name)}</td></tr>`).join('');
+        const adjs = inv.adjustments.map((a) => `<tr><td>${esc(a.at)}</td><td>${esc(a.kind)}</td><td class="n">-${money(a.amount_cents)}</td><td>${esc(a.reason)}</td></tr>`).join('');
+        const cns = inv.creditNotes.map((c) => `<tr><td>${esc(c.number)}</td><td>${esc(c.reason)}</td><td class="n">${money(c.amount_cents)}</td></tr>`).join('');
+        const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(inv.number)}</title>
+<style>body{font:14px/1.45 system-ui,sans-serif;margin:32px;color:#111}h1{font-size:20px;margin:0 0 4px}
+table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left}
+.n{text-align:right;font-variant-numeric:tabular-nums}.muted{color:#666}.total{font-weight:700}
+@media print{body{margin:0}}</style></head><body>
+<h1>Invoice ${esc(inv.number)}</h1>
+<div class="muted">${esc(inv.patient_name)} · MRN ${esc(inv.mrn)} · created ${esc(inv.created_at)}${inv.status === 'void' ? ' · <strong>VOID</strong>' : ''}</div>
+<table><thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Unit</th><th class="n">Discount</th><th class="n">Amount</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="muted">No lines</td></tr>'}</tbody></table>
+<table><tbody><tr><td class="total">Total</td><td class="n total">${money(inv.total_cents)}</td></tr>
+<tr><td>Credit notes</td><td class="n">-${money(inv.credited_cents)}</td></tr>
+<tr><td>Paid (net)</td><td class="n">${money(inv.paid_cents)}</td></tr>
+<tr><td class="total">Balance due</td><td class="n total">${money(inv.balance_cents)}</td></tr>
+${inv.payer_name ? `<tr><td>Insurance ${esc(inv.payer_name)} (${inv.payer_cover_pct}%)</td><td class="n">${money(inv.payer_due_cents)}</td></tr>
+<tr><td>Patient share</td><td class="n">${money(inv.patient_due_cents)}</td></tr>` : ''}</tbody></table>
+${pays ? `<h2 style="font-size:15px">Payments</h2><table><tbody>${pays}</tbody></table>` : ''}
+${adjs ? `<h2 style="font-size:15px">Reversals and refunds</h2><table><tbody>${adjs}</tbody></table>` : ''}
+${cns ? `<h2 style="font-size:15px">Credit notes</h2><table><tbody>${cns}</tbody></table>` : ''}
+<p class="muted">VH Hospital Manager · synthetic demonstration data</p>
+</body></html>`;
+        return send(res, 200, html, { 'content-type': 'text/html; charset=utf-8' });
+      }
+
+      /* ---------------------------------------------------------------- stock */
+      if (pathname === '/api/stock' && method === 'GET') {
+        const actor = requirePermission(db, req, 'stock.read');
+        return send(res, 200, stockLevels(db, { lowOnly: url.searchParams.get('low') === '1' }));
+      }
+
+      if (pathname === '/api/stock/movements' && method === 'GET') {
+        const actor = requirePermission(db, req, 'stock.read');
+        return send(res, 200, movements(db, { drugCode: url.searchParams.get('drug'), limit: Number(url.searchParams.get('limit') ?? 100) }));
+      }
+
+      if (pathname === '/api/stock/expiring' && method === 'GET') {
+        const actor = requirePermission(db, req, 'stock.read');
+        return send(res, 200, expiringSoon(db, { days: Number(url.searchParams.get('days') ?? 60) }));
+      }
+
+      if (pathname === '/api/stock/receipt' && method === 'POST') {
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, withTx(db, () => receive(db, { ...body, actorId: actor.id })));
+      }
+
+      if (pathname === '/api/stock/adjustment' && method === 'POST') {
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 200, withTx(db, () => adjust(db, { ...body, actorId: actor.id })));
+      }
+
+      if (pathname === '/api/stock/return' && method === 'POST') {
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 200, withTx(db, () => returnStock(db, { ...body, actorId: actor.id })));
+      }
+
+      if (dispenseMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'dispense');
+        actorId = actor.id;
+        const body = await readBody(req);
+        return send(res, 200, dispense(db, {
+          prescriptionId: Number(dispenseMatch[1]), quantity: body.quantity ?? null,
+          units: body.units ?? 1,
+          note: body.note ?? null, actorId: actor.id,
+        }));
+      }
+
+      const cancelRxMatch = pathname.match(/^\/api\/prescriptions\/(\d+)\/cancel$/);
+      if (cancelRxMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'prescribe');
+        actorId = actor.id;
+        const body = await readBody(req);
+        return send(res, 200, cancelPrescription(db, {
+          prescriptionId: Number(cancelRxMatch[1]), reason: body.reason, actorId: actor.id,
+        }));
+      }
+
+      /* ------------------------------------------------ billing */
+
+      if (pathname === '/api/invoices' && method === 'POST') {
+        const actor = requirePermission(db, req, 'invoice.create');
+        actorId = actor.id;
+        const body = await readBody(req);
+        if (!body.patientId) return send(res, 400, { error: 'patient_required' });
+        return send(res, 201, createInvoice(db, {
+          patientId: Number(body.patientId), encounterId: body.encounterId ?? null,
+          lines: Array.isArray(body.lines) ? body.lines : [], actorId: actor.id,
+        }));
+      }
+
+      const invoiceMatch = pathname.match(/^\/api\/invoices\/(\d+)$/);
+      if (invoiceMatch && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, getInvoiceView(db, Number(invoiceMatch[1])));
+      }
+
+      const invLinesMatch = pathname.match(/^\/api\/invoices\/(\d+)\/lines$/);
+      if (invLinesMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'invoice.edit');
+        actorId = actor.id;
+        const body = await readBody(req);
+        return send(res, 201, addLine(db, {
+          invoiceId: Number(invLinesMatch[1]), kind: body.kind ?? 'service', refId: body.refId ?? null,
+          description: body.description ?? null, qty: body.qty ?? 1,
+          unitCents: body.unitCents ?? null, priceCode: body.priceCode ?? null,
+          discountCents: body.discountCents ?? 0,
+          expectedVersion: body.expectedVersion, actorId: actor.id,
+        }));
+      }
+
+      const invLineMatch = pathname.match(/^\/api\/invoices\/(\d+)\/lines\/(\d+)$/);
+      if (invLineMatch && method === 'PATCH') {
+        const actor = requirePermission(db, req, 'invoice.edit');
+        actorId = actor.id;
+        const body = await readBody(req);
+        return send(res, 200, updateLine(db, {
+          invoiceId: Number(invLineMatch[1]), lineId: Number(invLineMatch[2]),
+          qty: body.qty, unitCents: body.unitCents, expectedVersion: body.expectedVersion, actorId: actor.id,
+        }));
+      }
+      if (invLineMatch && method === 'DELETE') {
+        const actor = requirePermission(db, req, 'invoice.edit');
+        actorId = actor.id;
+        const expectedVersion = Number(url.searchParams.get('version'));
+        return send(res, 200, removeLine(db, {
+          invoiceId: Number(invLineMatch[1]), lineId: Number(invLineMatch[2]),
+          expectedVersion: Number.isFinite(expectedVersion) ? expectedVersion : null, actorId: actor.id,
+        }));
+      }
+
+      if (pathname === '/api/billing/reconcile' && method === 'POST') {
+        const actor = requirePermission(db, req, 'invoice.create');
+        const body = await readBody(req, 16 * 1024);
+        if (!body.encounterId) return send(res, 400, { error: 'encounter_required' });
+        return send(res, 200, reconcileDispensedItems(db, { encounterId: Number(body.encounterId), actorId: actor.id }));
+      }
+
+      const invPayMatch = pathname.match(/^\/api\/invoices\/(\d+)\/payments$/);
+      if (invPayMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'payment.take');
+        actorId = actor.id;
+        const body = await readBody(req);
+        return send(res, 201, takePayment(db, {
+          invoiceId: Number(invPayMatch[1]), amountCents: body.amountCents,
+          method: body.method ?? 'cash', note: body.note ?? null, actorId: actor.id,
+          idempotencyKey: body.idempotencyKey ?? null, shiftId: body.shiftId ?? null,
+        }));
+      }
+
+      const invVoidMatch = pathname.match(/^\/api\/invoices\/(\d+)\/void$/);
+      if (invVoidMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'invoice.void');
+        actorId = actor.id;
+        const body = await readBody(req);
+        return send(res, 200, voidInvoice(db, {
+          invoiceId: Number(invVoidMatch[1]), reason: body.reason, actorId: actor.id,
+        }));
+      }
+
+      if (pathname === '/api/invoices' && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, listInvoices(db, {
+          patientId: url.searchParams.get('patientId') ? Number(url.searchParams.get('patientId')) : null,
+          limit: Math.min(Number(url.searchParams.get('limit')) || 100, 300),
+        }));
+      }
+
+      const patientInvMatch = pathname.match(/^\/api\/patients\/(\d+)\/invoices$/);
+      if (patientInvMatch && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, listInvoices(db, { patientId: Number(patientInvMatch[1]) }));
+      }
+
+      const billableMatch = pathname.match(/^\/api\/encounters\/(\d+)\/billable$/);
+      if (billableMatch && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, billableItems(db, Number(billableMatch[1])));
+      }
+
+      /* ------------------------------------------------ AI decisions */
+
+      const decMatch = pathname.match(/^\/api\/suggestions\/(\d+)\/decision$/);
+      if (decMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'ai.decide');
+        actorId = actor.id;
+        const payload = await readBody(req);
+        if (!payload.decision) return send(res, 400, { error: 'decision_required' });
+        const out = decideSuggestion(db, {
+          suggestionId: Number(decMatch[1]), decision: payload.decision,
+          actorId: actor.id, note: payload.note ?? null,
+        });
+        if (out.error === 'not_found') return send(res, 404, { error: out.error });
+        if (out.error) return send(res, 409, { error: out.error, status: out.status });
+        return send(res, 200, out);
+      }
+
+      /* ------------------------------------------------ audit */
+
+      if (pathname === '/api/audit' && method === 'GET') {
+        const actor = requirePermission(db, req, 'audit.read');
+        actorId = actor.id;
+        return send(res, 200, listAudit(db, {
+          entity: url.searchParams.get('entity'),
+          entityId: url.searchParams.get('entityId') ? Number(url.searchParams.get('entityId')) : null,
+          limit: Math.min(Number(url.searchParams.get('limit') ?? 100) || 100, 500),
+        }));
+      }
+
+      return send(res, 404, { error: 'unknown_endpoint', path: pathname });
+    } catch (err) {
+      if (err instanceof HttpError) {
+        // Only a dead *session* should clear the cookie. A 401 from a wrong password on
+        // /api/auth/password must not sign the user out of a perfectly good session.
+        const deadSession = err.status === 401
+          && ['unauthenticated', 'session_expired', 'session_revoked', 'account_disabled'].includes(err.code);
+        // Structured extras (currentVersion, balanceCents, allergies, interactions) must reach the
+        // client: a conflict the UI cannot explain forces the user to guess.
+        const { status: _s, code: _c, message: _m, name: _n, stack: _st, ...extra } = err;
+        return send(res, err.status, { error: err.code, message: err.message, ...extra },
+          deadSession ? { 'set-cookie': [clearSessionCookie({ secure })] } : {});
+      }
+      const status = err.status ?? 500;
+      if (status >= 500) log.error('unhandled', { path: pathname, message: err.message, stack: err.stack?.split('\n').slice(0, 4).join(' | ') });
+      return send(res, status, { error: err.code ?? 'server_error', message: err.message });
+    }
+  });
+
+  return {
+    server, db, credentials, config, log,
+    close: () => new Promise((resolve) => {
+      server.close(async () => {
+        try { db.exec('pragma wal_checkpoint(TRUNCATE)'); } catch { /* ignore */ }
+        try { db.close(); } catch { /* ignore */ }
+        resolve();
+      });
+    }),
+  };
+}
+
+if (process.argv[1]?.endsWith('server/index.mjs') || process.argv[1]?.endsWith('index.mjs') && process.env.VH_SERVE === '1') {
+  const { server, config, log } = await createServer({ allowInsecureConfig: process.env.NODE_ENV !== 'production' });
+  server.listen(config.port, config.host, () => {
+    log.info('listening', { host: config.host, port: config.port, db: config.dbPath, production: config.production });
+    console.log(`VH listening on http://${config.host}:${config.port}`);
+  });
+  for (const sig of ['SIGINT', 'SIGTERM']) {
+    process.on(sig, () => { log.info('shutdown', { signal: sig }); server.close(() => process.exit(0)); });
+  }
+}

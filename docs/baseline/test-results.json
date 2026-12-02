@@ -1,0 +1,352 @@
+{
+  "startedAt": "2026-12-02T13:24:09.509Z",
+  "finishedAt": "2026-12-02T13:26:42.126Z",
+  "suites": 34,
+  "suitesPassed": 34,
+  "suitesUnparsed": [],
+  "assertions": 436,
+  "assertionsPassed": 436,
+  "allGreen": true,
+  "results": [
+    {
+      "suite": "ai",
+      "file": "ai/test/self-test.mjs",
+      "exitCode": 0,
+      "passed": 19,
+      "total": 19,
+      "raw": "19/19 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "auth",
+      "file": "test/auth-test.mjs",
+      "exitCode": 0,
+      "passed": 24,
+      "total": 24,
+      "raw": "24/24 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "mfa",
+      "file": "test/mfa-test.mjs",
+      "exitCode": 0,
+      "passed": 18,
+      "total": 18,
+      "raw": "18/18 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "security",
+      "file": "test/security-test.mjs",
+      "exitCode": 0,
+      "passed": 9,
+      "total": 9,
+      "raw": "9/9 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "orders",
+      "file": "test/orders-test.mjs",
+      "exitCode": 0,
+      "passed": 19,
+      "total": 19,
+      "raw": "19/19 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "hl7",
+      "file": "test/hl7-test.mjs",
+      "exitCode": 0,
+      "passed": 20,
+      "total": 20,
+      "raw": "20/20 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "parity-c4",
+      "file": "test/parity-c4.mjs",
+      "exitCode": 0,
+      "passed": 14,
+      "total": 14,
+      "raw": "14/14 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "pharmacy",
+      "file": "test/pharmacy-test.mjs",
+      "exitCode": 0,
+      "passed": 15,
+      "total": 15,
+      "raw": "15/15 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "billing",
+      "file": "test/billing-test.mjs",
+      "exitCode": 0,
+      "passed": 15,
+      "total": 15,
+      "raw": "15/15 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "finance",
+      "file": "test/finance-test.mjs",
+      "exitCode": 0,
+      "passed": 18,
+      "total": 18,
+      "raw": "18/18 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "stock",
+      "file": "test/stock-test.mjs",
+      "exitCode": 0,
+      "passed": 10,
+      "total": 10,
+      "raw": "10/10 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "scheduling",
+      "file": "test/scheduling-test.mjs",
+      "exitCode": 0,
+      "passed": 23,
+      "total": 23,
+      "raw": "23/23 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "harness-verdict",
+      "file": "test/harness-verdict-test.mjs",
+      "exitCode": 0,
+      "passed": 16,
+      "total": 16,
+      "raw": "16/16 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "scheduling-zone",
+      "file": "test/scheduling-zone-test.mjs",
+      "exitCode": 0,
+      "passed": 4,
+      "total": 4,
+      "raw": "4/4 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "insurance",
+      "file": "test/insurance-test.mjs",
+      "exitCode": 0,
+      "passed": 9,
+      "total": 9,
+      "raw": "9/9 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "wards",
+      "file": "test/wards-test.mjs",
+      "exitCode": 0,
+      "passed": 7,
+      "total": 7,
+      "raw": "7/7 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "nursing",
+      "file": "test/nursing-test.mjs",
+      "exitCode": 0,
+      "passed": 7,
+      "total": 7,
+      "raw": "7/7 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "lab",
+      "file": "test/lab-test.mjs",
+      "exitCode": 0,
+      "passed": 7,
+      "total": 7,
+      "raw": "7/7 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "forms",
+      "file": "test/forms-test.mjs",
+      "exitCode": 0,
+      "passed": 7,
+      "total": 7,
+      "raw": "7/7 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "registration",
+      "file": "test/registration-test.mjs",
+      "exitCode": 0,
+      "passed": 13,
+      "total": 13,
+      "raw": "13/13 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "tasks",
+      "file": "test/tasks-test.mjs",
+      "exitCode": 0,
+      "passed": 15,
+      "total": 15,
+      "raw": "15/15 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "comms",
+      "file": "test/comms-test.mjs",
+      "exitCode": 0,
+      "passed": 13,
+      "total": 13,
+      "raw": "13/13 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "optical",
+      "file": "test/optical-test.mjs",
+      "exitCode": 0,
+      "passed": 14,
+      "total": 14,
+      "raw": "14/14 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "dispensing",
+      "file": "test/dispensing-test.mjs",
+      "exitCode": 0,
+      "passed": 13,
+      "total": 13,
+      "raw": "13/13 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "banking",
+      "file": "test/banking-test.mjs",
+      "exitCode": 0,
+      "passed": 13,
+      "total": 13,
+      "raw": "13/13 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "payables",
+      "file": "test/payables-test.mjs",
+      "exitCode": 0,
+      "passed": 15,
+      "total": 15,
+      "raw": "15/15 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "revenue",
+      "file": "test/revenue-integrity-test.mjs",
+      "exitCode": 0,
+      "passed": 10,
+      "total": 10,
+      "raw": "10/10 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "medunits",
+      "file": "test/medunits-test.mjs",
+      "exitCode": 0,
+      "passed": 14,
+      "total": 14,
+      "raw": "14/14 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "deposits",
+      "file": "test/deposits-test.mjs",
+      "exitCode": 0,
+      "passed": 8,
+      "total": 8,
+      "raw": "8/8 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "procurement",
+      "file": "test/procurement-test.mjs",
+      "exitCode": 0,
+      "passed": 7,
+      "total": 7,
+      "raw": "7/7 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "exports",
+      "file": "test/exports-test.mjs",
+      "exitCode": 0,
+      "passed": 4,
+      "total": 4,
+      "raw": "4/4 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "secrets",
+      "file": "test/secrets-test.mjs",
+      "exitCode": 0,
+      "passed": 7,
+      "total": 7,
+      "raw": "7/7 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "atomicity",
+      "file": "test/atomicity-test.mjs",
+      "exitCode": 0,
+      "passed": 13,
+      "total": 13,
+      "raw": "13/13 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "api",
+      "file": "test/api-test.mjs",
+      "exitCode": 0,
+      "passed": 16,
+      "total": 16,
+      "raw": "16/16 passed",
+      "failures": [],
+      "verdict": "PASS"
+    }
+  ]
+}

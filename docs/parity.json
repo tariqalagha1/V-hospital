@@ -1,0 +1,554 @@
+{
+  "methodology": {
+    "denominator": "55 UI feature surfaces classified from the reference product's 165 distinct VS_GroupUIPermission.PermissionKey rows, plus 12 cross-cutting capabilities observed in its assemblies and database, giving the 67 scored surfaces.",
+    "weights": {
+      "MATCHED": 1,
+      "ENHANCED": 1,
+      "PARTIAL": 0.5,
+      "MISSING": 0,
+      "UNVERIFIED": 0,
+      "BLOCKED": 0
+    },
+    "note": "ENHANCED counts as parity because the capability exists and is better; PARTIAL counts half because the surface exists but the original workflow does not. UNVERIFIED and BLOCKED never count toward parity.",
+    "evidence": [
+      "docs/evidence/hm7-feature-inventory.json (permission keys)",
+      "docs/evidence/hm7-inventory.json (modules, forms, reports, row counts)",
+      "docs/evidence/schema.demo.db3.sql (243 tables)",
+      "docs/EVIDENCE.md (assemblies, platform, AI surface)"
+    ],
+    "resolution": {
+      "at": "2026-12-01",
+      "issue": "the methodology text claimed 58 UI surfaces + 12 cross-cutting (=70) while the inventory and score use 67",
+      "finding": "the inventory holds 55 UI surfaces (Medical 27, ERP 16, Base 6, Office 4, Communication 1, Messaging 1) + 12 cross-cutting",
+      "reference_evidence": {
+        "distinct_permission_keys": 165,
+        "tables": 244,
+        "indexes": 254,
+        "source": "C:/Users/Win10/AppData/Local/Vertikal Systems/Hospital Manager 7/demo.db.db3 (read-only)"
+      },
+      "decision": "the narrative was corrected to 55; the denominator (67) and the score (18.5/67 = 27.61 %) are unchanged",
+      "score_impact": "none"
+    }
+  },
+  "features": [
+    {
+      "module": "Medical",
+      "feature": "Patients",
+      "status": "MATCHED",
+      "vh": "search by name/MRN/phone; patient detail with allergies and encounter list",
+      "gap": "no duplicate-patient detection policy (HM7 has AllowCreationOfDuplicatePatients)"
+    },
+    {
+      "module": "Medical",
+      "feature": "PatientsList",
+      "status": "MATCHED",
+      "vh": "register list with visit counts",
+      "gap": "no column chooser / saved layouts"
+    },
+    {
+      "module": "Medical",
+      "feature": "PatientChart",
+      "status": "PARTIAL",
+      "vh": "encounter header, vitals, notes, diagnoses (catalogue-backed), orders, results, documents",
+      "gap": "no problem list, no imaging viewer, no merged timeline"
+    },
+    {
+      "module": "Medical",
+      "feature": "Consultations",
+      "status": "PARTIAL",
+      "vh": "encounter create/read with triage level and notes",
+      "gap": "no consultation locking, pricing, or treatment-plan linkage"
+    },
+    {
+      "module": "Medical",
+      "feature": "Diagnoses",
+      "status": "MATCHED",
+      "vh": "ICD-10 catalogue search (code/label/chapter), per-encounter recording with certainty and a single primary flag, duplicate refusal, audited",
+      "gap": "starter catalogue is 20 hand-authored codes vs HM7's shipped ICD-10 compilation (~10 MB) \u2014 content, not mechanism; no code hierarchy"
+    },
+    {
+      "module": "Medical",
+      "feature": "PatientDocuments",
+      "status": "PARTIAL",
+      "vh": "attach/list/download/soft-delete, content-addressed on disk (SHA-256 filename), duplicate detection, MIME allowlist, 2 MB cap, read audited",
+      "gap": "no folders, no scanner integration, no OCR, no versioning"
+    },
+    {
+      "module": "Medical",
+      "feature": "MedicalRecords",
+      "status": "PARTIAL",
+      "vh": "append-only notes with AI-sourced marker",
+      "gap": "no structured findings from the form engine"
+    },
+    {
+      "module": "Medical",
+      "feature": "Laboratory",
+      "status": "PARTIAL",
+      "vh": "order \u2192 specimen (accession) \u2192 result with flags and critical banner; unit/reference range come from the test catalogue; HL7 ORU inbound applies results",
+      "gap": "no analyser interface, no specimen worklists, catalogue is 14 starter tests vs HM7's 169"
+    },
+    {
+      "module": "Medical",
+      "feature": "Laboratory_Edit",
+      "status": "PARTIAL",
+      "vh": "lab role enters/amends results",
+      "gap": "no specimen rejection workflow or worklists"
+    },
+    {
+      "module": "Medical",
+      "feature": "Imaging",
+      "status": "PARTIAL",
+      "vh": "imaging orders share the order/result loop",
+      "gap": "no DICOM store/view, no modality worklist"
+    },
+    {
+      "module": "Medical",
+      "feature": "Imaging_Edit",
+      "status": "PARTIAL",
+      "vh": "radiology workspace: imaging order -> worklist -> findings/impression draft -> authorised finalisation -> immutable final report (verified in packaged Electron)",
+      "gap": "no image storage, no viewer, no measurement/annotation editing of the image itself"
+    },
+    {
+      "module": "Medical",
+      "feature": "DrugPrescriptions",
+      "status": "MATCHED",
+      "vh": "catalogue-backed prescribing (defaults from the drug entry), allergy screening on name and drug class, major interactions refused, moderate interactions allowed + warned + audited, cancel requires a reason, dispense recorded append-only with dispenser identity",
+      "gap": "no weight/renal dose calculation, no e-prescribing transmission, no prescribing templates"
+    },
+    {
+      "module": "Medical",
+      "feature": "Pharmacy",
+      "status": "PARTIAL",
+      "vh": "prescription \u2192 dispense workflow, allergy and interaction blocking, transactional stock deduction with FEFO lots, dispense cannot happen twice",
+      "gap": "no e-prescription transmission, no controlled-drug register, no pharmacist verification step"
+    },
+    {
+      "module": "Medical",
+      "feature": "BillableDrugs",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no billing catalogue"
+    },
+    {
+      "module": "Medical",
+      "feature": "BillableItems",
+      "status": "PARTIAL",
+      "vh": "/api/encounters/:id/billable lists the encounter orders and dispensed drugs available to bill",
+      "gap": "no price list, no automatic invoice from the encounter, no insurance split"
+    },
+    {
+      "module": "Medical",
+      "feature": "NotBillableDrugs",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no billing catalogue"
+    },
+    {
+      "module": "Medical",
+      "feature": "Inpatients",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "encounter.kind supports 'inpatient' but no ward/bed/admission management"
+    },
+    {
+      "module": "Medical",
+      "feature": "Administration",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no medical administration area"
+    },
+    {
+      "module": "Medical",
+      "feature": "Checkins",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no queue/check-in"
+    },
+    {
+      "module": "Medical",
+      "feature": "NurseNotes",
+      "status": "PARTIAL",
+      "vh": "nurses may author notes",
+      "gap": "no nurse-specific note templates or shift handover"
+    },
+    {
+      "module": "Medical",
+      "feature": "NurseInventory",
+      "status": "PARTIAL",
+      "vh": "stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative (guarded UPDATE), receipts/returns/adjustments, expiring report",
+      "gap": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder"
+    },
+    {
+      "module": "Medical",
+      "feature": "NurseInventoryRemoval",
+      "status": "PARTIAL",
+      "vh": "write-offs and returns post ledger entries with a required reason and an audit row",
+      "gap": "no approval workflow for write-offs above a threshold, no wastage report by reason"
+    },
+    {
+      "module": "Medical",
+      "feature": "NursePrescriptions",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no nurse prescribing"
+    },
+    {
+      "module": "Medical",
+      "feature": "NurseTransferRequests",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no bed transfer requests"
+    },
+    {
+      "module": "Medical",
+      "feature": "PatientMaterials",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no materials/stock issue to patient"
+    },
+    {
+      "module": "Medical",
+      "feature": "PatientsBiometrics",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no fingerprint identification (HM7 ships ZKTeco integration)"
+    },
+    {
+      "module": "Medical",
+      "feature": "TreatmentPlanCodesWorkflow",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no treatment-plan templates"
+    },
+    {
+      "module": "ERP",
+      "feature": "CompanyModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no accounting"
+    },
+    {
+      "module": "ERP",
+      "feature": "CompanyModule_Transfer",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no accounting"
+    },
+    {
+      "module": "ERP",
+      "feature": "BankingModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no banking"
+    },
+    {
+      "module": "ERP",
+      "feature": "InitialStock",
+      "status": "PARTIAL",
+      "vh": "opening balances seeded as a receipt movement so the ledger and the balance agree from day one; receipts carry lot and expiry",
+      "gap": "no stock-take/count reconciliation document, no valuation (cost) on lots"
+    },
+    {
+      "module": "ERP",
+      "feature": "PurchasesModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no purchasing"
+    },
+    {
+      "module": "ERP",
+      "feature": "PurchasesModule_Invoices",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no purchasing"
+    },
+    {
+      "module": "ERP",
+      "feature": "PurchasesModule_Orders",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no purchasing"
+    },
+    {
+      "module": "ERP",
+      "feature": "PurchasesModule_Payments",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no purchasing"
+    },
+    {
+      "module": "ERP",
+      "feature": "PurchasesModule_Returns",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no purchasing"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no sales/retail"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule_Copayers",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no insurance copay plans"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule_Invoices",
+      "status": "PARTIAL",
+      "vh": "invoice per patient/encounter with lines, server-computed totals in integer cents, atomic per-day numbering, optimistic version concurrency, audited",
+      "gap": "no price list/tariffs, no tax handling, no multi-currency, no printed invoice layout, no credit notes"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule_Invoices_Change",
+      "status": "PARTIAL",
+      "vh": "add/change/remove lines with a version guard (409 on a stale write), refused below the amount already paid, every change audited, invoices voidable with a reason",
+      "gap": "no line-level credit notes, no adjustments history view, no approval workflow"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule_Payments",
+      "status": "PARTIAL",
+      "vh": "append-only payments (trigger-blocked edits), overpayment impossible under concurrency, partial payments, status moves to paid at balance zero",
+      "gap": "no payment reversal/refund row, no cash drawer or shift reconciliation, no card terminal integration"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule_Receipts",
+      "status": "PARTIAL",
+      "vh": "each payment is attributable to a taker and appears on the invoice with a timestamp",
+      "gap": "no printable receipt, no receipt numbering, no email/SMS delivery"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule_Receipts_Change",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no receipts"
+    },
+    {
+      "module": "Base",
+      "feature": "AdministrationModule",
+      "status": "PARTIAL",
+      "vh": "user list, role policy, admin password reset, CLI account creation",
+      "gap": "no UI for user management or per-entity permission matrix"
+    },
+    {
+      "module": "Base",
+      "feature": "ReportsModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "HM7 ships 86 report templates; VH has none"
+    },
+    {
+      "module": "Base",
+      "feature": "ReportsCompanyModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no company/aggregate reporting"
+    },
+    {
+      "module": "Base",
+      "feature": "HelpModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "HM7 ships pm.chm help"
+    },
+    {
+      "module": "Base",
+      "feature": "ToolsModule",
+      "status": "PARTIAL",
+      "vh": "backup, restore verification, account bootstrap CLI",
+      "gap": "no in-app tools (DB maintenance, reindex, audit export)"
+    },
+    {
+      "module": "Base",
+      "feature": "TouchApp",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no kiosk/touch surface"
+    },
+    {
+      "module": "Office",
+      "feature": "Calendar",
+      "status": "PARTIAL",
+      "vh": "resources (room/chair/bed/bay/equipment), opening hours per weekday, holiday closure, 30-minute slot derivation, booking, reschedule with version guard, cancel/complete/no-show, append-only appointment history (trigger-protected), role-based permissions",
+      "gap": "no calendar UI (API only); no recurrence, reminders or drag-and-drop; no multi-resource day view; slots are fixed at 30 minutes"
+    },
+    {
+      "module": "Office",
+      "feature": "Contacts",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no contact directory beyond staff"
+    },
+    {
+      "module": "Office",
+      "feature": "Checkins",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no check-in"
+    },
+    {
+      "module": "Office",
+      "feature": "OfficeModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "module absent"
+    },
+    {
+      "module": "Communication",
+      "feature": "CommunicationModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no internal messaging / campaigns"
+    },
+    {
+      "module": "Messaging",
+      "feature": "MessagingModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "HL7 tables exist in VH schema; no transport yet (planned this phase)"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "AI assistant",
+      "status": "ENHANCED",
+      "vh": "12 providers / 3 wire dialects, encrypted key vault, staged suggestions, clinician acceptance recorded with model identity",
+      "gap": "HM7 is OpenAI-only with plaintext keys and no acceptance audit link"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "AI prompt library",
+      "status": "MATCHED",
+      "vh": "ai_prompt rows with name/context/version; system prompt loaded from DB",
+      "gap": "no prompt authoring UI yet"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Audit trail",
+      "status": "ENHANCED",
+      "vh": "append-only audit_event with DB triggers, actor from session, AI decisions linked",
+      "gap": "no audit export or retention policy"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Permissions model",
+      "status": "ENHANCED",
+      "vh": "6 roles, 21 explicit permissions, server-side enforcement per route, denials audited",
+      "gap": "no per-entity (patient-level) permissions like HM7's LocationDataEntryPermission"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Form engine",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "HM7 has 12 form templates / 177 template fields / 154 form fields; VH has a fixed note model"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Reports/printing",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "86 report templates in HM7, zero in VH"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "HL7 v2",
+      "status": "PARTIAL",
+      "vh": "MLLP listener, v2 parser, inbound ADT^A01/A04/A08, ORM^O01, ORU^R01 with ACKs, MSH-10 duplicate protection, validation rejects, results land in the orders loop",
+      "gap": "inbound only \u2014 no outbound ADT/ORU, no Z-segments, no encoding-character negotiation, no MLLP-over-TLS"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "DICOM",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no imaging store or viewer"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Biometrics",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no device integration"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Multi-currency / FX",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "HM7 ships 216 currency rows"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Offline briefcase / sync",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "VH is offline-first single-file SQLite but has no multi-device sync"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Insurance claims",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no claims submission engine"
+    }
+  ],
+  "score": {
+    "weighted": 19.0,
+    "surfaces": 67,
+    "percent": 28.36
+  },
+  "history": [
+    {
+      "at": "2026-11-29",
+      "phase": "P11-R1 scheduling",
+      "change": "Office/Calendar MISSING -> PARTIAL (scheduling module, schema v13)",
+      "before": {
+        "weighted": 18.0,
+        "percent": 26.87
+      },
+      "after": {
+        "weighted": 18.5,
+        "percent": 27.61
+      },
+      "methodology": "unchanged \u2014 same 67 surfaces, same weights"
+    },
+    {
+      "at": "2026-12-01",
+      "phase": "scope reconciliation",
+      "change": "methodology denominator text corrected from 58 to the actual 55 UI surfaces",
+      "before": {
+        "weighted": 18.5,
+        "percent": 27.61
+      },
+      "after": {
+        "weighted": 18.5,
+        "percent": 27.61
+      },
+      "methodology": "unchanged scoring; 67 surfaces, same weights, same score"
+    },
+    {
+      "at": "2026-12-01",
+      "phase": "GUI-03 radiology",
+      "change": "Medical/Imaging_Edit MISSING -> PARTIAL (report authoring + finalisation, no image viewer)",
+      "before": {
+        "weighted": 18.5,
+        "percent": 27.61
+      },
+      "after": {
+        "weighted": 19.0,
+        "percent": 28.36
+      },
+      "methodology": "unchanged - same 67 surfaces, same weights",
+      "evidence": "docs/evidence/GUI-03.json (scenario radiology)"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "at": "2026-11-28T14:04:11.130Z",
+  "db": "C:\\Users\\tariq\\Documents\\VH\\data\\stress.db",
+  "pass": 13,
+  "total": 18,
+  "checks": [
+    {
+      "name": "SQLite integrity_check",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "foreign_key_check is empty",
+      "ok": true,
+      "detail": "no dangling references"
+    },
+    {
+      "name": "WAL mode with a single writer connection",
+      "ok": true,
+      "detail": "wal"
+    },
+    {
+      "name": "every invoice total equals the sum of its lines",
+      "ok": false,
+      "detail": "1 invoice(s) disagree with their lines: [{\"id\":260,\"number\":\"INV-20261128-00260\",\"total_cents\":20000,\"computed\":0}]"
+    },
+    {
+      "name": "every payment total equals the recorded payments",
+      "ok": true,
+      "detail": "paid_cents matches payments everywhere"
+    },
+    {
+      "name": "no invoice is overpaid",
+      "ok": true,
+      "detail": "paid ≤ total for every invoice"
+    },
+    {
+      "name": "line amounts are quantity × unit price",
+      "ok": true,
+      "detail": "1634 lines consistent"
+    },
+    {
+      "name": "invoice status agrees with its money",
+      "ok": true,
+      "detail": "paid/open/void all consistent with totals"
+    },
+    {
+      "name": "invoice numbers are unique",
+      "ok": true,
+      "detail": "1219 invoice numbers unique"
+    },
+    {
+      "name": "no orphan lines or payments",
+      "ok": true,
+      "detail": "no orphans"
+    },
+    {
+      "name": "a dispensed prescription has exactly one dispense, an active one none",
+      "ok": false,
+      "detail": "dispense mismatch: [{\"id\":3,\"status\":\"dispensed\",\"n\":0},{\"id\":10,\"status\":\"dispensed\",\"n\":0},{\"id\":12,\"status\":\"dispensed\",\"n\":0},{\"id\":14,\"status\":\"dispensed\",\"n\":0},{\"id\":17,\"status\":\"dispensed\",\"n\":0}]"
+    },
+    {
+      "name": "at most one primary diagnosis per encounter",
+      "ok": true,
+      "detail": "no encounter has two primaries"
+    },
+    {
+      "name": "no duplicate diagnosis per encounter",
+      "ok": false,
+      "detail": "duplicate diagnoses: [{\"encounter_id\":63,\"code\":\"R07.9\",\"c\":2}]"
+    },
+    {
+      "name": "every resulted order has a final result and a collected specimen",
+      "ok": true,
+      "detail": "790 resulted orders all complete"
+    },
+    {
+      "name": "accessions are unique",
+      "ok": true,
+      "detail": "825 specimens, unique accessions"
+    },
+    {
+      "name": "invoice and payment mutations are all audited",
+      "ok": false,
+      "detail": "1219 invoices but 963 invoice.create audit rows"
+    },
+    {
+      "name": "no session token is stored in plaintext",
+      "ok": true,
+      "detail": "182 sessions, all hashed"
+    },
+    {
+      "name": "no plaintext API key column anywhere",
+      "ok": false,
+      "detail": "no such column: tbl_name"
+    }
+  ]
+}

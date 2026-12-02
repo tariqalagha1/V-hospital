@@ -1,0 +1,111 @@
+{
+  "name": "vh-hospital-manager",
+  "version": "0.4.0-h",
+  "private": true,
+  "type": "module",
+  "description": "VH (Hospital Manager H) \u2014 clean-room ED/clinic system with a multi-provider AI assistant staged behind clinician acceptance.",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "dev": "node dev.mjs",
+    "start": "node start.mjs",
+    "test": "node ai/test/self-test.mjs && node test/auth-test.mjs && node test/mfa-test.mjs && node test/security-test.mjs && node test/orders-test.mjs && node test/hl7-test.mjs && node test/parity-c4.mjs && node test/pharmacy-test.mjs && node test/billing-test.mjs && node test/finance-test.mjs && node test/stock-test.mjs && node test/insurance-test.mjs && node test/scheduling-test.mjs && node test/secrets-test.mjs && node test/atomicity-test.mjs && node test/wards-test.mjs && node test/nursing-test.mjs && node test/lab-test.mjs && node test/forms-test.mjs && node test/procurement-test.mjs && node test/exports-test.mjs && node test/api-test.mjs",
+    "test:ai": "node ai/test/self-test.mjs",
+    "test:auth": "node test/auth-test.mjs",
+    "test:mfa": "node test/mfa-test.mjs",
+    "test:orders": "node test/orders-test.mjs",
+    "test:slice": "node test/api-test.mjs",
+    "parity": "node scripts/render-parity.mjs",
+    "restore-check": "node scripts/verify-restore.mjs",
+    "seed": "node db/seed.mjs",
+    "backup": "node scripts/backup.mjs",
+    "perf": "node scripts/perf-bench.mjs",
+    "secrets": "node test/security-test.mjs",
+    "user": "node scripts/create-user.mjs",
+    "keys": "node ai/bin/vh.mjs",
+    "test:hl7": "node test/hl7-test.mjs",
+    "test:c4": "node test/parity-c4.mjs",
+    "test:rx": "node test/pharmacy-test.mjs",
+    "test:billing": "node test/billing-test.mjs",
+    "stress:seed": "node scripts/seed-stress.mjs",
+    "stress": "node scripts/stress.mjs",
+    "stress:verify": "node scripts/verify-stress.mjs",
+    "test:scheduling": "node test/scheduling-test.mjs",
+    "test:harness-verdict": "node test/harness-verdict-test.mjs",
+    "test:scheduling-zone": "node test/scheduling-zone-test.mjs",
+    "test:report": "node scripts/run-tests.mjs",
+    "test:insurance": "node test/insurance-test.mjs",
+    "test:wards": "node test/wards-test.mjs",
+    "test:nursing": "node test/nursing-test.mjs",
+    "test:lab": "node test/lab-test.mjs",
+    "test:forms": "node test/forms-test.mjs",
+    "test:registration": "node test/registration-test.mjs",
+    "test:tasks": "node test/tasks-test.mjs",
+    "test:comms": "node test/comms-test.mjs",
+    "test:optical": "node test/optical-test.mjs",
+    "test:dispensing": "node test/dispensing-test.mjs",
+    "test:banking": "node test/banking-test.mjs",
+    "test:payables": "node test/payables-test.mjs",
+    "test:procurement": "node test/procurement-test.mjs",
+    "test:exports": "node test/exports-test.mjs",
+    "desktop": "electron .",
+    "desktop:dev": "electron . --dev",
+    "gate": "node scripts/acceptance-gate.mjs",
+    "gate:next": "node scripts/acceptance-gate.mjs --next",
+    "test:deposits": "node test/deposits-test.mjs"
+  },
+  "main": "desktop/main.cjs",
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.vh.hospitalmanager",
+    "productName": "VH Hospital Manager",
+    "directories": {
+      "output": "F:/VH-dist",
+      "buildResources": "desktop/assets"
+    },
+    "files": [
+      "desktop/main.cjs",
+      "desktop/preload.cjs",
+      "server/**/*",
+      "db/**/*",
+      "web/**/*",
+      "ai/src/**/*",
+      "dev.mjs",
+      "start.mjs",
+      "package.json",
+      "README.md",
+      "ai/**/*",
+      "scripts/**/*",
+      "test/helpers.mjs",
+      "desktop/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "F:/VH-runtime/node",
+        "to": "node",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "VH-${version}-portable.${ext}"
+    },
+    "portable": {
+      "artifactName": "VH-${version}-portable.exe"
+    },
+    "asar": false
+  }
+}

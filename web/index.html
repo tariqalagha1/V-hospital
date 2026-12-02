@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VH — Hospital Manager H</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="auth" id="auth" hidden>
+  <form class="auth-card" id="login-form" autocomplete="on">
+    <div class="auth-brand">
+      <div class="mark">VH</div>
+      <div>
+        <div class="brand-name">Hospital Manager</div>
+        <div class="brand-sub">version H · clinical workspace</div>
+      </div>
+    </div>
+    <label class="field"><span>Username</span>
+      <input name="username" id="username" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <label class="field"><span>Password</span>
+      <input name="password" id="password" type="password" required></label>
+    <label class="show-pass"><input type="checkbox" id="toggle-password"> Show password</label>
+    <button class="btn primary auth-submit" type="submit" id="login-btn">Sign in</button>
+    <div class="auth-msg" id="auth-msg"></div>
+
+    <div id="mfa-step" hidden>
+      <p class="hint" id="mfa-hint">Enter the 6-digit code from your authenticator app.</p>
+      <label class="field"><span id="mfa-label">Verification code</span>
+        <input id="mfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" spellcheck="false"></label>
+      <button class="btn primary auth-submit" type="button" id="mfa-submit">Verify</button>
+      <button class="btn ghost sm" type="button" id="mfa-recovery-toggle">Use a recovery code</button>
+      <div class="auth-msg" id="mfa-msg"></div>
+    </div>
+
+    <div class="auth-hint" id="auth-hint"></div>
+  </form>
+</div>
+
+<div class="app" id="app" hidden>
+  <aside class="rail">
+    <div class="brand">
+      <div class="mark">VH</div>
+      <div>
+        <div class="brand-name">Hospital Manager</div>
+        <div class="brand-sub">version H · ED workspace</div>
+      </div>
+    </div>
+
+    <button class="btn ghost sm rail-dashboard" id="dashboard-btn" type="button">Hospital dashboard</button>
+
+    <nav class="dept-nav" id="dept-nav" aria-label="Departments">
+      <div class="dept-group">Hospital</div>
+      <button class="dept" data-dept="dashboard" type="button">Dashboard</button>
+      <button class="dept" data-dept="reception" type="button">Reception</button>
+      <button class="dept" data-dept="appointments" type="button">Appointments</button>
+      <button class="dept" data-dept="tasks" type="button">Tasks &amp; events</button>
+      <button class="dept" data-dept="messages" type="button">Messages</button>
+      <button class="dept" data-dept="optical" type="button">Optical retail</button>
+      <div class="dept-group">Clinical</div>
+      <button class="dept" data-dept="wards" type="button">Wards &amp; beds</button>
+      <button class="dept" data-dept="laboratory" type="button">Laboratory</button>
+      <button class="dept" data-dept="radiology" type="button">Radiology</button>
+      <button class="dept" data-dept="pharmacy" type="button">Pharmacy</button>
+      <div class="dept-group">Business</div>
+      <button class="dept" data-dept="billing" type="button">Billing &amp; insurance</button>
+      <button class="dept" data-dept="procurement" type="button">Procurement</button>
+      <button class="dept" data-dept="banking" type="button">Banking</button>
+      <button class="dept" data-dept="payables" type="button">Payables</button>
+      <button class="dept" data-dept="reports" type="button">Reports</button>
+      <button class="dept" data-dept="administration" type="button">Administration</button>
+    </nav>
+
+    <div class="search">
+      <input id="q" type="search" placeholder="Search MRN, name, phone…" autocomplete="off" spellcheck="false">
+      <div class="search-hint" id="qhint"></div>
+    </div>
+
+    <ul class="patients" id="patients" aria-label="Patients"></ul>
+
+    <div class="rail-foot">
+      <div class="whoami">
+        <div class="who-name" id="who-name">—</div>
+        <div class="who-role" id="who-role"></div>
+      </div>
+      <div class="foot-actions">
+        <button class="btn ghost sm" id="audit-btn" hidden>Audit</button>
+        <button class="btn ghost sm" id="password-btn">Password</button>
+        <button class="btn ghost sm" id="logout">Sign out</button>
+      </div>
+      <div class="ai-state" id="ai-state"></div>
+    </div>
+  </aside>
+
+  <main class="chart" id="chart">
+    <div class="empty"><h1>Select a patient</h1><p>Search the register on the left, then open an encounter.</p></div>
+  </main>
+
+  <aside class="ai" id="ai-panel">
+    <header class="ai-head">
+      <div>
+        <h2>Clinical assistant</h2>
+        <div class="ai-provider" id="ai-provider">—</div>
+      </div>
+      <button id="draft" class="btn primary" disabled>Draft summary</button>
+    </header>
+    <div class="ai-body" id="ai-body">
+      <p class="muted">Open an encounter to draft a summary. Suggestions are staged — nothing enters the chart until a physician accepts it.</p>
+    </div>
+  </aside>
+</div>
+
+<div class="modal-wrap" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <header class="modal-head">
+      <h2 id="modal-title">—</h2>
+      <button class="btn ghost sm" id="modal-close">Close</button>
+    </header>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+<script type="module" src="boot.js"></script>
+
+</body>
+</html>

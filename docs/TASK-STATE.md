@@ -1,0 +1,272 @@
+# VH execution state — resume here
+
+**Start every session with `npm run gate`.** It reads `docs/requirements.json` (the mandatory queue) and
+refuses to pass while anything is outstanding; `npm run gate:next` prints the id to work on next.
+
+Single source of truth for picking up work. Updated at each stopping point; keep it short.
+
+## Last verified
+
+| item | value |
+|---|---|
+| regression | **29/29 suites · 384/384 assertions** (`docs/baseline/test-results.json`) |
+| schema | **v27**, 89 tables, migration 27 |
+| parity | 27.61 % (18.5 / 67) — unchanged; nothing matched against observed HM7 behaviour yet |
+| Electron | 31.7.7; portable build `F:\VH-dist\win-unpacked` → deployed copy `F:\VH-portable-test` |
+| data | `%LOCALAPPDATA%\VH Hospital Manager\data` (6 seeded patients; `MRN-LIVE-1` exists only in the dev tree as an HL7 test artefact — do **not** import it) |
+| checkpoints | `P11-02` … `P12-BETA-06b-app-20261130-234612` in `C:\Users\tariq\Documents\VH-backups`, manifests verified |
+
+## Execution controls (HERMES-EXEC-001)
+
+- `AGENTS.md` at the repository root — the standing contract, authorized by the owner.
+- `docs/requirements.json` — the mandatory queue: 13 approved ids, `approved_ids` locked, `baseline.requirement_count` so the queue cannot shrink.
+- `npm run gate` (`scripts/acceptance-gate.mjs`) — completion is decided by evidence. It rejects an `open`
+  item, a `verified` item whose suite is not green in `docs/baseline/test-results.json`, a missing
+  `docs/evidence/<ID>.json`, a failed recorded run, a scenario that no longer exists in `desktop/verify.cjs`,
+  evidence stamped with a different build hash than the current tree, a waiver with no author, and a
+  removed or shrunken queue. `npm run gate:next` prints the next id.
+- Evidence format: `docs/evidence/<ID>.json` = `{requirement, scenario, build, ok, failed, capturedAt}`,
+  copied from the harness summary after the packaged run that proved it.
+
+## MED-01/02/03 — implemented at service and suite level
+
+Schema **v28**: `drug_catalogue.dispense_unit` / `inventory_unit` / `units_per_pack` / `billing_unit`,
+`prescription.dispense_unit` snapshot, and `dispense_batch` (append-only) recording which lot paid for
+which dispense. `stock.deduct` now returns its per-lot draws; `pharmacy.dispense` writes them and refuses a
+dispense in a unit the drug is not held in; `billing.reconcileDispensedItems` charges dispensed
+prescriptions once (repeat runs add nothing).
+
+Suite `medunits` **10/10**, baseline now **32/32 · 412 assertions**, build `9e19bafed3b4d5f1`.
+
+**Next:** one packaged graphical run of the `dispense` scenario capturing unit, allocations and the
+reconcile result, then evidence for MED-01/02/03 and the gate.
+
+## Next executable action — MED-01 (explicit medication dispensing units)
+
+Inspection done, nothing implemented yet:
+
+- `drug_catalogue` (db/schema/v7.sql) has `form` and `strength` but **no dispensing unit and no pack size**.
+- `prescription` (v24) has `quantity_units` / `dispensed_units`, so quantities are already counted in units —
+  what is missing is *which* unit and how a pack converts to it.
+- Consequence: a liquid or a vial can still be dispensed as if it were a whole tablet count.
+
+Plan of record (bounded, one vertical slice):
+
+1. `db/schema/v28.sql` — `drug_catalogue.unit` (`TABLET|CAPSULE|ML|VIAL|AMPOULE|SACHET|TUBE`) and
+   `units_per_pack` (> 0), backfilled from `form`; `prescription.unit` snapshot so a later catalogue edit
+   cannot relabel historical prescriptions.
+2. `server/pharmacy.mjs` — refuse a dispense whose quantity is not whole units, refuse a prescription whose
+   unit contradicts the drug's unit, and keep FEFO/partial-fill behaviour unchanged.
+3. `test/dispensing-units-test.mjs` — units respected on full and partial dispense, mismatch refused,
+   pack conversion correct, historical prescription keeps its unit after a catalogue change.
+4. Harness scenario `dispense` extended to show the unit on screen and a refused mismatch.
+5. Evidence `docs/evidence/MED-01.json`, gate, then MED-02 and MED-03.
+
+## Open right now
+
+- **Resolved.** The graphical Dispense button did nothing because `web/departments.js` has its own `el()`
+  helper that treated `onclick: fn` as an **attribute** (`setAttribute('onclick', fn)` → the string
+  "[object Function]"), and the page is served with `script-src 'self'`, so even a real inline handler
+  would be blocked. No click handler in that module had ever run — the earlier "verification" of other
+  department buttons was HTTP-level, not UI-level. Fixed: `el()` now binds functions found under an
+  `on*` key with `addEventListener`, so handlers survive any number of re-renders.
+- **Partial dispense verified through the packaged interface**: the harness sets the units box to 3,
+  clicks Dispense in the Pharmacy worklist, and the database shows prescription 1
+  `partially_dispensed`, `6` prescribed / `3` dispensed, one `prescription_dispense` row of 3, batch
+  `SYN-AMOX-500` 100 → 97, and a `dispense -3` ledger movement.
+
+## Known gaps (B04 remainder)
+
+- Medication-unit validation is still permissive: `units` is an integer count, but there is no
+  `dispensing_unit` concept (tablet vs ml vs vial), so a liquid prescription counts vials as units.
+- Batch traceability stops at the movement ledger reason text; a dispense row does not record which
+  batch(es) it consumed.
+- Financial reconciliation of dispensing against billing is not wired: a dispense produces no invoice
+  line, so the pharmacy's stock movement and the patient's bill are not yet joined.
+
+
+- **Packaged graphical dispense is NOT yet demonstrated.** Harness scenario `dispense` reaches the
+  Pharmacy worklist in the packaged app and finds the Dispense button, but clicking it left
+  `pharm-msg` empty and the database unchanged (`prescription 1` still `active`, 0 dispensed, no
+  `prescription_dispense` row). The endpoint itself is proven: `GET /api/prescriptions/pending` returns
+  the row (200) inside the same packaged instance, and suite `dispensing` is 13/13. Next session must
+  find why the click handler does not run — start by checking whether the button is re-rendered out from
+  under the click by `loadWorklist()`.
+
+## Done
+
+- **Payables workspace is operational and verified graphically in the packaged app**: supplier balances
+  (invoiced / paid / outstanding with an overdue total), open invoices with **Match → Approve → Pay**, and
+  an invoice entry form. Harness scenario `payables` ran the whole cycle:
+  `Booked INV-GUI-1 for $60.00` → `Matched INV-GUI-1: matched` → `Approved INV-GUI-1` →
+  `Paid $30.00 on INV-GUI-1`. The packaged database then held invoice `INV-GUI-1` `approved` / `matched`
+  / $60.00, one payment of $30.00 and one matching ledger withdrawal — partial payment, three-way match
+  and the bank effect all agreeing.
+- Defect found by driving it: `/api/suppliers` needs `purchase.read`, which the billing role did not hold,
+  so the supplier select was empty and booking failed with `supplier_not_found`. Billing now reads the
+  supplier list, which an AP clerk legitimately needs.
+- **B05/B06 — accounts payable and three-way matching** (schema **v27**, 89 tables):
+  `supplier_invoice` (unique per supplier + number, so a resend is a duplicate rather than a second debt),
+  `supplier_invoice_line` carrying the **recorded verdict** of the match, append-only `supplier_payment`
+  with an `idempotency_key`, and append-only `supplier_payment_allocation` so partial payment is a
+  first-class case. Matching compares invoice quantity and price against the purchase-order line and the
+  received quantity, storing `matched` / `qty_variance` / `price_variance` / `no_receipt` / `unmatched`
+  plus the variance amount; an invoice cannot be approved before it is matched, and cannot be paid before
+  it is approved. Money leaves through the **banking ledger** (`withdrawal` tagged to the payment), so
+  there is one set of books. `/api/payables/summary` reports per-supplier balances and overdue items.
+  Suite `payables` **15/15**.
+- Guards proven: duplicate invoice 409, overpayment 409, retried payment with the same idempotency key 409,
+  payment edits/deletes refused by trigger, clinical role 403 on read and write.
+- **Procurement is operational and verified graphically in the packaged app**: suppliers table + authoring
+  form, purchase orders with **Order** and **Receive** actions, and a draft-order form (supplier, item,
+  quantity, unit cost). Harness scenario `procurement` ran the whole lifecycle:
+  `Supplier GUI Medical Supplies added` → `Drafted PO-20261130-0004` → `PO-… ordered` →
+  `Received PO-20261130-0004`, with the packaged database showing the order `received`, AMOX-500 stock
+  97 → **147**, and one receipt line `qty 50, lot LOT-GUI-1, expiry 2028-06-30`.
+- Three contract defects found by doing it rather than guessing: the receipt payload is
+  `{ poLineId, qty }` (not `lineId/quantity`), and `stock.receive` refuses units without a **lot and an
+  expiry**, so a goods receipt must carry both — the UI now asks for them and the harness supplies them.
+  Re-running the scenario also proved the supplier uniqueness guard (`Refused: supplier_exists`).
+- **Banking workspace is operational and verified graphically in the packaged app**: Accounts table with
+  live derived balances, ledger with per-entry **Reconcile**, and three forms — open an account, post a
+  transaction (deposit/withdrawal/fee/refund) and transfer between accounts. Harness scenario `banking`
+  drives it end to end: `Opened Cash desk` → `Opened Hospital bank` → `Transferred $250.00`, with the
+  packaged database showing `transfer_out 25000` / `transfer_in 25000` and derived balances
+  $750.00 / $250.00.
+- Two defects found by doing it graphically: the forms were built **before** the first account fetch, so
+  the account selects had no options and the first transfer was impossible (`Refused: choose two
+  different accounts` was the honest symptom); and the transfer step itself needed the destination
+  select set deliberately — both selects defaulted to the same account, which the service correctly
+  refused.
+- **B05 (part 1) — banking** (schema **v26**, 85 tables): `bank_account`, an append-only
+  `bank_transaction` ledger and `bank_reconciliation` (kept separate so the ledger stays immutable).
+  **Balances are derived**, never stored — opening balance plus the sum of entries — so a balance cannot
+  disagree with its own history. Deposits, withdrawals, fees and refunds; a withdrawal that would
+  overdraw is refused (`409 insufficient_funds`); a transfer writes **both legs as one unit of work** and
+  a transfer to the same account is refused. Reconciliation attaches a statement reference to an existing
+  transaction and is refused twice. Permissions `banking.read`/`banking.manage` (billing, admin); a nurse
+  gets 403 on both routes. Suite `banking` **13/13**.
+- Two collisions fixed on the way: `transfer` already existed for wards (aliased `transferFunds`), and the
+  service's own transfer legs were blocked by the very guard that stops a caller posting half a transfer —
+  `postTransaction` now takes `internal: true` for its own use.
+- **B04 (part 1) — dispensing and stock integrity** (schema **v24**): the prescription table was rebuilt
+  to carry `quantity_units` and `dispensed_units`, with CHECKs that refuse dispensing beyond the
+  prescription and refuse `dispensed` while units remain. **Partial dispensing** is now real
+  (`partially_dispensed` until the last fill), over-dispense is `409 exceeds_prescribed`, and a repeat
+  fill is `409 already_dispensed`. **Expiry protection**: `deduct()` now takes FEFO only from batches
+  whose `expires_on` has not passed; if the whole balance is expired the deduction is refused with
+  `409 expired_batch` **and the balance is restored** before the error leaves the transaction.
+  Suite `dispensing` **9/9** — partial fills, over-dispense, insufficient stock (balance unmoved),
+  expired-batch refusal with balance restored, FEFO skipping an expired lot, two concurrent dispenses
+  admitting exactly one, and a return moving stock with a ledger row.
+- **Beta slice 3 — optical retail** (schema **v23**, 81 tables): `optical_prescription` + `optical_rx_eye`
+  (per eye, axis 1–180, **a cylinder without an axis is refused** because the laboratory cannot grind it),
+  `optical_order` with a workshop pipeline `ordered → in_workshop → ready → dispensed` plus cancel, and
+  append-only `optical_order_event`. Frames, spectacle lenses and contact lenses are priced from the
+  existing `price_item` tariff — no second price list. Invoicing calls the **billing service** and stores
+  the invoice id, so the shop keeps no second set of books. Permissions `optical.read`/`optical.manage`
+  (physician, nurse, registrar, billing, admin); invoicing still requires `invoice.create`, so a physician
+  correctly gets 403 and billing does it. Suite `optical` **14/14**.
+- **Optical retail department**: patient search, prescription with sphere/cylinder/axis per eye, order
+  with frame and lens, workshop buttons (To workshop → Ready → Dispense) and Invoice.
+- **Verification harness now ships in the build**: `desktop/**/*` added to the builder `files`, so
+  `verify.cjs` no longer has to be copied in by hand after each build (confirmed present in
+  `resources/app/desktop/`).
+- **Live transaction check inside the packaged app**: prescription 201 (2 eyes) → cylinder without axis
+  refused 400 → order 201 total 20000 → in_workshop → ready → dispensed with trail
+  `created,workshop,ready,dispensed`; invoice correctly **403** for a physician.
+- **Beta slice 2 — internal communications** (schema **v22**, 77 tables): `thread`, `thread_participant`
+  (with a `last_read_id` high-water mark) and append-only `message` (triggers refuse update and delete).
+  Authorisation is membership — a thread id guessed from a screen is useless to a non-participant (403).
+  A direct thread needs exactly two participants; a broadcast may hold more. Unread is a comparison
+  against the mark, never a row per recipient, and the mark never moves backwards. Owner-only close, and
+  a closed thread refuses new messages. Routes `/api/threads`, `/:id`, `/:id/messages`, `/:id/read`,
+  `/:id/close`, `/unread`. Permissions `comms.read`/`comms.write` (physician, nurse, registrar, lab,
+  admin). Suite `comms` **13/13**.
+- **Messages department** lists threads with unread counts, opens a thread (marking it read), replies,
+  and starts a conversation. Verified in the packaged app both by heading and by real transactions:
+  create 201 → reply 201 (2 messages) → unread 1 → read 200 → unread 0 → outsider 403
+  `not_a_participant`.
+- **Beta slice 1 — tasks and events** (schema **v21**, `work_item` + append-only `work_item_event`):
+  one table covers both (a task is owed by a due time, an event occupies a window), with CHECK
+  constraints that refuse a finished item without a closer, a cancelled one without a reason, an event
+  without a window. Lifecycle open → in_progress → done/cancelled, plus reopen and assign; every change
+  writes a history row in the same transaction. Permissions `task.read`/`task.manage` (physician,
+  nurse, registrar, admin). Routes `/api/work-items`, `/:id`, `/:id/{assign,start,complete,reopen,cancel}`,
+  `/due`. Suite `tasks` **15/15**; the **Tasks & events** department lists, creates, starts, completes,
+  reopens and cancels, and is verified inside the packaged app.
+- **Checkpoint P12-BETA-01-app-20261130-213107** (161 files, `VACUUM INTO` DB snapshot 823,296 B).
+- **Packaged departmental verification passes**: harness scenario `departments` drives all eleven rail
+  entries inside the packaged Electron app and asserts each heading — `ok: true`, zero failed steps,
+  one `capturePage()` per department. (Dashboard, Reception, Appointments, Wards & beds, Laboratory,
+  Radiology, Pharmacy, Procurement, Reports, Billing & insurance, Administration.)
+- **Ward operations are operational** in the Wards & beds department: patient search → **Admit**,
+  **Transfer** to another free bed, **Discharge**. Uses `POST /api/admissions`,
+  `/api/admissions/:id/transfer`, `/api/admissions/:id/discharge`; refusals surface as
+  *bed already taken* / *already an inpatient*. Verified over HTTP: admit 201 → double admit 409
+  `bed_occupied` → transfer to A-2 → discharge → 4 free again.
+- **Seed now creates reference data above the encounter guard**: three consultation rooms with
+  08:00–17:00 hours, and ward *Ward A* with beds A-1…A-4 (`kind` must be `standard`, not `bed`).
+- **Appointment opening hours respect a configured timezone** (`VH_TZ`, default UTC so stored
+  appointments keep their meaning); `dayOf` and `minutesOfDay` now derive hospital-local values.
+- **Duplicate registration can be overridden by an authorised user only**: `patient.override` (admin),
+  a mandatory `duplicateReason`, and a `patient.register.override` audit row. Registration suite
+  **13/13**.
+- **Reception is operational**: `server/patients.mjs` (`registerPatient`) + `POST /api/patients`,
+  permission `patient.create` (registrar), MRN allocated server-side, duplicate refusal on
+  name + date of birth, audit row in the same transaction, `test/registration-test.mjs` **10/10**.
+  The Reception department renders the registration form and a *Start an encounter* button.
+- **Appointments is operational**: day list from `/api/appointments?day=`, room picker from
+  `/api/resources`, patient search, booking with duration. Booking without a room now returns
+  **400 `resource_required`** instead of a 500. Seeding now creates three rooms with 08:00–17:00
+  opening hours **above the encounter guard**, so an existing database can book.
+- Eleven modules: clinical core, orders/results, pharmacy/stock, billing/finance, scheduling (interval-safe), insurance claims, wards/beds, nursing (NEWS2), laboratory/imaging, forms, procurement. Schema + service + API + chart panel each.
+- Workspace tabs inside a chart: Clinical, Nursing & ward, Laboratory & imaging, Scheduling, Insurance, Billing.
+- **Department rail** (hospital-level, no patient needed): Dashboard, Reception, Appointments, Wards & beds, Laboratory, Radiology, Pharmacy, Billing & insurance, Procurement, Reports, Administration — all reading live services.
+- Development one-click sign-in (dev-only endpoints, 404 outside development; no passwords returned to the browser).
+- Electron shell with contextIsolation + sandbox, data outside the install tree, single-instance, port scan, logging.
+- Verification harness `desktop/verify.cjs` (frozen): scenarios `sign-in`, `dashboard`, `chart`; required steps now fail the scenario; `ok`/`failed` in the JSON summary; captures via `capturePage()`.
+
+## Next, in order
+
+1. **Reception workspace** — registration form → `POST /api/patients`, then open an encounter. Replaces the hint.
+2. **Appointments workspace** — day view from `/api/resources`, `/api/resources/:id/slots`, `/api/appointments`; book/cancel without a patient preselect.
+3. **Operational actions in departments** — expose ward admit/discharge, lab result entry, stock adjust, PO receipt as buttons calling the existing services.
+4. **Harness scenario `departments`** — click each rail entry, assert the heading, capture.
+5. **Beta slices**, each with interface + rules + API + tests: tasks & events → communications → optical retail → pharmacy/inventory completion → procurement/banking → financial workflows → reporting/printing.
+6. **Installer** — blocked: `winCodeSign` needs symlink privilege this standard-user account lacks. Separate from product work.
+
+## Known gaps
+
+- Financial and scheduling panels never visually certified in an authenticated browser before the dev-login existed; now possible.
+- KPI tiles not yet reconciled against SQL counts one by one.
+- `stock?low=1` was corrected; verify the count matches `on_hand <= reorder_level`.
+
+## How to resume a session
+
+```
+cd C:\Users\tariq\Documents\VH
+npm run test:report            # expect 22/22, 288/288
+PORT=4242 node dev.mjs         # dev server with one-click sign-in
+VH_PORT=4244 VH_VERIFY=<json> VH_VERIFY_SCENARIO=dashboard "F:\VH-portable-test\VH Hospital Manager.exe"
+```
+
+Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignore the winCodeSign symlink error; the app dir is produced before it).
+
+## GUI-04 / GUI-05 + harness integrity (build 8a593c… -> next)
+
+- **Timezone**: scheduling resolves the facility zone from `VH_TZ`, then `data/facility.json`, then
+  `Asia/Riyadh` (UTC+3). Stored instants stay UTC; the interface renders them with `Intl` in the facility
+  zone, so a row no longer shows `starts_at.slice(11,16)` (that slice is why a cancellation printed 08:00
+  after a 11:00 reschedule).
+- **`/api/facility`** exposes `{ timezone, name }`; the appointments view formats through it.
+- **Harness verdict** moved to `desktop/verdict.cjs` so it can be tested: any step returning `FAIL…`,
+  any step that did not run, and any `timeout` step all fail the scenario. `test/harness-verdict-test.mjs`
+  is the negative control (16 checks) and `scripts/reverify-all.mjs` re-runs every scenario after a build.
+- **Suites**: 34 suites / 436 assertions (added `harness-verdict`, `scheduling-zone`). `scheduling-test.mjs`
+  pins `VH_TZ=UTC` for its UTC-ISO fixtures; `scheduling-zone-test.mjs` proves the Riyadh clock.
+- **GUI-04 appointments** verified graphically: book 09:00 local -> stored 06:00Z, duplicate slot refused,
+  reschedule to 11:00 local, cancel — all correlated on the appointment id the server assigned.
+- **GUI-05 billing** verified graphically: two-line invoice 10000, part payment 3000 with deposit,
+  settlement to 10000, refund 2000 (needs a reason — the service refuses `reason_required`), credit note
+  1000 with reason, idempotent replay, `409 idempotency_conflict`, audit rows present.

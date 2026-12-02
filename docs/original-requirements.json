@@ -1,0 +1,1492 @@
+{
+  "purpose": "Original HM7 requirements derived from the 67-feature parity inventory (PARTIAL and MISSING only). This is the ordered backlog behind corrective requirement B08; it is NOT the corrective queue.",
+  "denominator": {
+    "surfaces": 67,
+    "partial": 21,
+    "missing": 38,
+    "matched": 5,
+    "enhanced": 3
+  },
+  "rules": {
+    "a_feature_may_be_upgraded_only_with_evidence": true,
+    "approved_extensions_are_not_in_this_queue": true,
+    "waiver_requires": "waived_by"
+  },
+  "requirements": [
+    {
+      "id": "HM7-03",
+      "parity_feature": "PatientChart",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "PARTIAL",
+      "original_behaviour": "encounter header, vitals, notes, diagnoses (catalogue-backed), orders, results, documents",
+      "documented_gap": "no problem list, no imaging viewer, no merged timeline",
+      "current_implementation": null,
+      "missing_functionality": "no problem list, no imaging viewer, no merged timeline",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-04",
+      "parity_feature": "Consultations",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "PARTIAL",
+      "original_behaviour": "encounter create/read with triage level and notes",
+      "documented_gap": "no consultation locking, pricing, or treatment-plan linkage",
+      "current_implementation": null,
+      "missing_functionality": "no consultation locking, pricing, or treatment-plan linkage",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-06",
+      "parity_feature": "PatientDocuments",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "PARTIAL",
+      "original_behaviour": "attach/list/download/soft-delete, content-addressed on disk (SHA-256 filename), duplicate detection, MIME allowlist, 2 MB cap, read audited",
+      "documented_gap": "no folders, no scanner integration, no OCR, no versioning",
+      "current_implementation": null,
+      "missing_functionality": "no folders, no scanner integration, no OCR, no versioning",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-07",
+      "parity_feature": "MedicalRecords",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "PARTIAL",
+      "original_behaviour": "append-only notes with AI-sourced marker",
+      "documented_gap": "no structured findings from the form engine",
+      "current_implementation": null,
+      "missing_functionality": "no structured findings from the form engine",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-08",
+      "parity_feature": "Laboratory",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "PARTIAL",
+      "original_behaviour": "order \u2192 specimen (accession) \u2192 result with flags and critical banner; unit/reference range come from the test catalogue; HL7 ORU inbound applies results",
+      "documented_gap": "no analyser interface, no specimen worklists, catalogue is 14 starter tests vs HM7's 169",
+      "current_implementation": null,
+      "missing_functionality": "no analyser interface, no specimen worklists, catalogue is 14 starter tests vs HM7's 169",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-09",
+      "parity_feature": "Laboratory_Edit",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "PARTIAL",
+      "original_behaviour": "lab role enters/amends results",
+      "documented_gap": "no specimen rejection workflow or worklists",
+      "current_implementation": null,
+      "missing_functionality": "no specimen rejection workflow or worklists",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-10",
+      "parity_feature": "Imaging",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "PARTIAL",
+      "original_behaviour": "imaging orders share the order/result loop",
+      "documented_gap": "no DICOM store/view, no modality worklist",
+      "current_implementation": null,
+      "missing_functionality": "no DICOM store/view, no modality worklist",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-11",
+      "parity_feature": "Imaging_Edit",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no imaging management surface",
+      "current_implementation": null,
+      "missing_functionality": "no imaging management surface",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-13",
+      "parity_feature": "Pharmacy",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "PARTIAL",
+      "original_behaviour": "prescription \u2192 dispense workflow, allergy and interaction blocking, transactional stock deduction with FEFO lots, dispense cannot happen twice",
+      "documented_gap": "no e-prescription transmission, no controlled-drug register, no pharmacist verification step",
+      "current_implementation": null,
+      "missing_functionality": "no e-prescription transmission, no controlled-drug register, no pharmacist verification step",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-14",
+      "parity_feature": "BillableDrugs",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no billing catalogue",
+      "current_implementation": null,
+      "missing_functionality": "no billing catalogue",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-15",
+      "parity_feature": "BillableItems",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "PARTIAL",
+      "original_behaviour": "/api/encounters/:id/billable lists the encounter orders and dispensed drugs available to bill",
+      "documented_gap": "no price list, no automatic invoice from the encounter, no insurance split",
+      "current_implementation": null,
+      "missing_functionality": "no price list, no automatic invoice from the encounter, no insurance split",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-16",
+      "parity_feature": "NotBillableDrugs",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no billing catalogue",
+      "current_implementation": null,
+      "missing_functionality": "no billing catalogue",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-17",
+      "parity_feature": "Inpatients",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "encounter.kind supports 'inpatient' but no ward/bed/admission management",
+      "current_implementation": null,
+      "missing_functionality": "encounter.kind supports 'inpatient' but no ward/bed/admission management",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-18",
+      "parity_feature": "Administration",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no medical administration area",
+      "current_implementation": null,
+      "missing_functionality": "no medical administration area",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-19",
+      "parity_feature": "Checkins",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no queue/check-in",
+      "current_implementation": null,
+      "missing_functionality": "no queue/check-in",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-20",
+      "parity_feature": "NurseNotes",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "PARTIAL",
+      "original_behaviour": "nurses may author notes",
+      "documented_gap": "no nurse-specific note templates or shift handover",
+      "current_implementation": null,
+      "missing_functionality": "no nurse-specific note templates or shift handover",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-21",
+      "parity_feature": "NurseInventory",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "PARTIAL",
+      "original_behaviour": "stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative (guarded UPDATE), receipts/returns/adjustments, expiring report",
+      "documented_gap": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder",
+      "current_implementation": null,
+      "missing_functionality": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-22",
+      "parity_feature": "NurseInventoryRemoval",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "PARTIAL",
+      "original_behaviour": "write-offs and returns post ledger entries with a required reason and an audit row",
+      "documented_gap": "no approval workflow for write-offs above a threshold, no wastage report by reason",
+      "current_implementation": null,
+      "missing_functionality": "no approval workflow for write-offs above a threshold, no wastage report by reason",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-23",
+      "parity_feature": "NursePrescriptions",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no nurse prescribing",
+      "current_implementation": null,
+      "missing_functionality": "no nurse prescribing",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-24",
+      "parity_feature": "NurseTransferRequests",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no bed transfer requests",
+      "current_implementation": null,
+      "missing_functionality": "no bed transfer requests",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-25",
+      "parity_feature": "PatientMaterials",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no materials/stock issue to patient",
+      "current_implementation": null,
+      "missing_functionality": "no materials/stock issue to patient",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-26",
+      "parity_feature": "PatientsBiometrics",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no fingerprint identification (HM7 ships ZKTeco integration)",
+      "current_implementation": null,
+      "missing_functionality": "no fingerprint identification (HM7 ships ZKTeco integration)",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-27",
+      "parity_feature": "TreatmentPlanCodesWorkflow",
+      "module": "Medical",
+      "area": "clinical",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no treatment-plan templates",
+      "current_implementation": null,
+      "missing_functionality": "no treatment-plan templates",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-28",
+      "parity_feature": "CompanyModule",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no accounting",
+      "current_implementation": null,
+      "missing_functionality": "no accounting",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-29",
+      "parity_feature": "CompanyModule_Transfer",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no accounting",
+      "current_implementation": null,
+      "missing_functionality": "no accounting",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-30",
+      "parity_feature": "BankingModule",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no banking",
+      "current_implementation": null,
+      "missing_functionality": "no banking",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-31",
+      "parity_feature": "InitialStock",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "PARTIAL",
+      "original_behaviour": "opening balances seeded as a receipt movement so the ledger and the balance agree from day one; receipts carry lot and expiry",
+      "documented_gap": "no stock-take/count reconciliation document, no valuation (cost) on lots",
+      "current_implementation": null,
+      "missing_functionality": "no stock-take/count reconciliation document, no valuation (cost) on lots",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-32",
+      "parity_feature": "PurchasesModule",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no purchasing",
+      "current_implementation": null,
+      "missing_functionality": "no purchasing",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-33",
+      "parity_feature": "PurchasesModule_Invoices",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no purchasing",
+      "current_implementation": null,
+      "missing_functionality": "no purchasing",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-34",
+      "parity_feature": "PurchasesModule_Orders",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no purchasing",
+      "current_implementation": null,
+      "missing_functionality": "no purchasing",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-35",
+      "parity_feature": "PurchasesModule_Payments",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no purchasing",
+      "current_implementation": null,
+      "missing_functionality": "no purchasing",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-36",
+      "parity_feature": "PurchasesModule_Returns",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no purchasing",
+      "current_implementation": null,
+      "missing_functionality": "no purchasing",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-37",
+      "parity_feature": "SalesModule",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no sales/retail",
+      "current_implementation": null,
+      "missing_functionality": "no sales/retail",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-38",
+      "parity_feature": "SalesModule_Copayers",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no insurance copay plans",
+      "current_implementation": null,
+      "missing_functionality": "no insurance copay plans",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-39",
+      "parity_feature": "SalesModule_Invoices",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "PARTIAL",
+      "original_behaviour": "invoice per patient/encounter with lines, server-computed totals in integer cents, atomic per-day numbering, optimistic version concurrency, audited",
+      "documented_gap": "no price list/tariffs, no tax handling, no multi-currency, no printed invoice layout, no credit notes",
+      "current_implementation": null,
+      "missing_functionality": "no price list/tariffs, no tax handling, no multi-currency, no printed invoice layout, no credit notes",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-40",
+      "parity_feature": "SalesModule_Invoices_Change",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "PARTIAL",
+      "original_behaviour": "add/change/remove lines with a version guard (409 on a stale write), refused below the amount already paid, every change audited, invoices voidable with a reason",
+      "documented_gap": "no line-level credit notes, no adjustments history view, no approval workflow",
+      "current_implementation": null,
+      "missing_functionality": "no line-level credit notes, no adjustments history view, no approval workflow",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-41",
+      "parity_feature": "SalesModule_Payments",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "PARTIAL",
+      "original_behaviour": "append-only payments (trigger-blocked edits), overpayment impossible under concurrency, partial payments, status moves to paid at balance zero",
+      "documented_gap": "no payment reversal/refund row, no cash drawer or shift reconciliation, no card terminal integration",
+      "current_implementation": null,
+      "missing_functionality": "no payment reversal/refund row, no cash drawer or shift reconciliation, no card terminal integration",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-42",
+      "parity_feature": "SalesModule_Receipts",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "PARTIAL",
+      "original_behaviour": "each payment is attributable to a taker and appears on the invoice with a timestamp",
+      "documented_gap": "no printable receipt, no receipt numbering, no email/SMS delivery",
+      "current_implementation": null,
+      "missing_functionality": "no printable receipt, no receipt numbering, no email/SMS delivery",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-43",
+      "parity_feature": "SalesModule_Receipts_Change",
+      "module": "ERP",
+      "area": "administrative-financial",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no receipts",
+      "current_implementation": null,
+      "missing_functionality": "no receipts",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-44",
+      "parity_feature": "AdministrationModule",
+      "module": "Base",
+      "area": "platform",
+      "original_status": "PARTIAL",
+      "original_behaviour": "user list, role policy, admin password reset, CLI account creation",
+      "documented_gap": "no UI for user management or per-entity permission matrix",
+      "current_implementation": null,
+      "missing_functionality": "no UI for user management or per-entity permission matrix",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-45",
+      "parity_feature": "ReportsModule",
+      "module": "Base",
+      "area": "platform",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "HM7 ships 86 report templates; VH has none",
+      "current_implementation": null,
+      "missing_functionality": "HM7 ships 86 report templates; VH has none",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-46",
+      "parity_feature": "ReportsCompanyModule",
+      "module": "Base",
+      "area": "platform",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no company/aggregate reporting",
+      "current_implementation": null,
+      "missing_functionality": "no company/aggregate reporting",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-47",
+      "parity_feature": "HelpModule",
+      "module": "Base",
+      "area": "platform",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "HM7 ships pm.chm help",
+      "current_implementation": null,
+      "missing_functionality": "HM7 ships pm.chm help",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-48",
+      "parity_feature": "ToolsModule",
+      "module": "Base",
+      "area": "platform",
+      "original_status": "PARTIAL",
+      "original_behaviour": "backup, restore verification, account bootstrap CLI",
+      "documented_gap": "no in-app tools (DB maintenance, reindex, audit export)",
+      "current_implementation": null,
+      "missing_functionality": "no in-app tools (DB maintenance, reindex, audit export)",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-49",
+      "parity_feature": "TouchApp",
+      "module": "Base",
+      "area": "platform",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no kiosk/touch surface",
+      "current_implementation": null,
+      "missing_functionality": "no kiosk/touch surface",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-50",
+      "parity_feature": "Calendar",
+      "module": "Office",
+      "area": "office",
+      "original_status": "PARTIAL",
+      "original_behaviour": "resources (room/chair/bed/bay/equipment), opening hours per weekday, holiday closure, 30-minute slot derivation, booking, reschedule with version guard, cancel/complete/no-show, append-only appointment history (trigger-protected), role-based permissions",
+      "documented_gap": "no calendar UI (API only); no recurrence, reminders or drag-and-drop; no multi-resource day view; slots are fixed at 30 minutes",
+      "current_implementation": null,
+      "missing_functionality": "no calendar UI (API only); no recurrence, reminders or drag-and-drop; no multi-resource day view; slots are fixed at 30 minutes",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-51",
+      "parity_feature": "Contacts",
+      "module": "Office",
+      "area": "office",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no contact directory beyond staff",
+      "current_implementation": null,
+      "missing_functionality": "no contact directory beyond staff",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-52",
+      "parity_feature": "Checkins",
+      "module": "Office",
+      "area": "office",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no check-in",
+      "current_implementation": null,
+      "missing_functionality": "no check-in",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-53",
+      "parity_feature": "OfficeModule",
+      "module": "Office",
+      "area": "office",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "module absent",
+      "current_implementation": null,
+      "missing_functionality": "module absent",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-54",
+      "parity_feature": "CommunicationModule",
+      "module": "Communication",
+      "area": "communication",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no internal messaging / campaigns",
+      "current_implementation": null,
+      "missing_functionality": "no internal messaging / campaigns",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-55",
+      "parity_feature": "MessagingModule",
+      "module": "Messaging",
+      "area": "communication",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "HL7 tables exist in VH schema; no transport yet (planned this phase)",
+      "current_implementation": null,
+      "missing_functionality": "HL7 tables exist in VH schema; no transport yet (planned this phase)",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-60",
+      "parity_feature": "Form engine",
+      "module": "Cross-cutting",
+      "area": "platform",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "HM7 has 12 form templates / 177 template fields / 154 form fields; VH has a fixed note model",
+      "current_implementation": null,
+      "missing_functionality": "HM7 has 12 form templates / 177 template fields / 154 form fields; VH has a fixed note model",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-61",
+      "parity_feature": "Reports/printing",
+      "module": "Cross-cutting",
+      "area": "platform",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "86 report templates in HM7, zero in VH",
+      "current_implementation": null,
+      "missing_functionality": "86 report templates in HM7, zero in VH",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-62",
+      "parity_feature": "HL7 v2",
+      "module": "Cross-cutting",
+      "area": "platform",
+      "original_status": "PARTIAL",
+      "original_behaviour": "MLLP listener, v2 parser, inbound ADT^A01/A04/A08, ORM^O01, ORU^R01 with ACKs, MSH-10 duplicate protection, validation rejects, results land in the orders loop",
+      "documented_gap": "inbound only \u2014 no outbound ADT/ORU, no Z-segments, no encoding-character negotiation, no MLLP-over-TLS",
+      "current_implementation": null,
+      "missing_functionality": "inbound only \u2014 no outbound ADT/ORU, no Z-segments, no encoding-character negotiation, no MLLP-over-TLS",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-63",
+      "parity_feature": "DICOM",
+      "module": "Cross-cutting",
+      "area": "platform",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no imaging store or viewer",
+      "current_implementation": null,
+      "missing_functionality": "no imaging store or viewer",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-64",
+      "parity_feature": "Biometrics",
+      "module": "Cross-cutting",
+      "area": "platform",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no device integration",
+      "current_implementation": null,
+      "missing_functionality": "no device integration",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-65",
+      "parity_feature": "Multi-currency / FX",
+      "module": "Cross-cutting",
+      "area": "platform",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "HM7 ships 216 currency rows",
+      "current_implementation": null,
+      "missing_functionality": "HM7 ships 216 currency rows",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-66",
+      "parity_feature": "Offline briefcase / sync",
+      "module": "Cross-cutting",
+      "area": "platform",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "VH is offline-first single-file SQLite but has no multi-device sync",
+      "current_implementation": null,
+      "missing_functionality": "VH is offline-first single-file SQLite but has no multi-device sync",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    },
+    {
+      "id": "HM7-67",
+      "parity_feature": "Insurance claims",
+      "module": "Cross-cutting",
+      "area": "platform",
+      "original_status": "MISSING",
+      "original_behaviour": null,
+      "documented_gap": "no claims submission engine",
+      "current_implementation": null,
+      "missing_functionality": "no claims submission engine",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "the workflow completes end to end in the packaged Electron application on synthetic data",
+        "the database state after the workflow is verified directly",
+        "a regression assertion covers the behaviour",
+        "parity.json status is upgraded only with that evidence"
+      ],
+      "evidence_required": [
+        "test suite assertion",
+        "packaged graphical transaction",
+        "docs/evidence/<ID>.json"
+      ],
+      "status": "open",
+      "waived_by": null
+    }
+  ]
+}

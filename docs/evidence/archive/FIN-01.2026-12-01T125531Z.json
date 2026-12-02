@@ -1,0 +1,26 @@
+{
+  "requirement": "FIN-01",
+  "scenario": "deposits",
+  "build": "606df340c23302b3",
+  "capturedAt": "2026-12-01T12:55:31Z",
+  "ok": true,
+  "failed": [],
+  "results": [
+    {
+      "step": "sign-in",
+      "value": "billing"
+    },
+    {
+      "step": "open-billing",
+      "value": "billing"
+    },
+    {
+      "step": "ensure-invoice",
+      "value": "invoice-present"
+    },
+    {
+      "step": "take-payment",
+      "value": "Paid $10.00 \u2014 deposited to 3"
+    }
+  ]
+}

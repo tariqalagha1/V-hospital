@@ -1,0 +1,26 @@
+{
+  "backup": "C:/Users/tariq/Documents/VH-backups/P8-01-app-20261128-144158",
+  "dbSnapshot": "C:/Users/tariq/Documents/VH-backups/P8-01-db.db",
+  "verified_at": "2026-11-28T11:42:57.492Z",
+  "manifest": {
+    "files": 81,
+    "result": "all hashes match"
+  },
+  "db": {
+    "integrity": "ok",
+    "migration": 7,
+    "counts": {
+      "patient": 7,
+      "encounter": 3,
+      "drug_catalogue": 14,
+      "drug_interaction": 7,
+      "prescription": 2,
+      "diagnosis_catalogue": 20,
+      "test_catalogue": 14,
+      "audit_event": 24
+    }
+  },
+  "suite": "154/154",
+  "parity": "20.9",
+  "source_hash": "17aea17b283d64976b8a5086591d930f451d8a389f0ad327732b722985054676"
+}

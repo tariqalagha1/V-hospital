@@ -1,0 +1,864 @@
+{
+  "generated_for": "VH-MASTER-RECONCILIATION-001",
+  "sources": [
+    "docs/parity.json \u2014 67-feature inventory, weighted 18.5/67 = 27.61%",
+    "docs/PARITY.md, docs/MCS-01-MATRIX.md, docs/parity-score.json",
+    "docs/HM7-INSURANCE-DISCOVERY.md, docs/ADR-001-database.md, docs/hm7/",
+    "HM7 reference installation (read-only): C:/Users/Win10/AppData/Local/Vertikal Systems/Hospital Manager 7/demo.db.db3",
+    "checkpoints P11-02 to P12-BETA-08-app-20261201-200629",
+    "docs/requirements.json (corrective queue) and docs/evidence/*.json (graphical runs)",
+    "live source: 31 server modules, 146 API routes, db/schema v29, 30 test files, desktop/"
+  ],
+  "separated_ledgers": {
+    "original_hm7_parity": {
+      "denominator": 67,
+      "weighted": 18.5,
+      "percent": 27.61,
+      "by_status": {
+        "MATCHED": 5,
+        "PARTIAL": 21,
+        "MISSING": 38,
+        "ENHANCED": 3
+      }
+    },
+    "approved_extensions": [
+      "payables",
+      "banking",
+      "optical",
+      "tasks",
+      "ai assistance",
+      "MFA"
+    ],
+    "corrective_queue": {
+      "total": 13,
+      "accepted": 5,
+      "open": 8,
+      "accepted_ids": [
+        "FIN-01",
+        "FIN-02",
+        "MED-01",
+        "MED-02",
+        "MED-03"
+      ],
+      "open_ids": [
+        "GUI-01",
+        "GUI-02",
+        "GUI-03",
+        "GUI-04",
+        "GUI-05",
+        "GUI-06",
+        "B07",
+        "B08"
+      ]
+    }
+  },
+  "baseline_verified": {
+    "schema_version": 29,
+    "tables": 91,
+    "suites": "32/32",
+    "assertions": "416/416",
+    "build": "738bb92f2944efe6",
+    "checkpoint": "P12-BETA-08-app-20261201-200629",
+    "gate": "FAILED \u2014 8 mandatory requirements outstanding"
+  },
+  "modules": [
+    {
+      "module": "patients",
+      "label": "Patients and demographics",
+      "source": "server/patients.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "reception + chart",
+      "graphical": "none",
+      "hm7_parity": "MATCHED",
+      "accepted": "-",
+      "note": "search, detail, allergies, encounters; duplicate override audited"
+    },
+    {
+      "module": "scheduling",
+      "label": "Appointments",
+      "source": "server/scheduling.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "appointments",
+      "graphical": "none",
+      "hm7_parity": "PARTIAL",
+      "accepted": "-",
+      "note": "booking, overlap refusal, working hours; HM7 slot templates unverified"
+    },
+    {
+      "module": "wards",
+      "label": "Wards and admissions",
+      "source": "server/repo.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "wards",
+      "graphical": "none",
+      "hm7_parity": "PARTIAL",
+      "accepted": "-",
+      "note": "admit/transfer/discharge; bed board partial"
+    },
+    {
+      "module": "nursing",
+      "label": "Nursing and NEWS2",
+      "source": "server/nursing.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "chart tab only",
+      "graphical": "none",
+      "hm7_parity": "PARTIAL",
+      "accepted": "-",
+      "note": "NEWS2 scoring; no ward nursing worklist parity"
+    },
+    {
+      "module": "orders",
+      "label": "Clinical orders",
+      "source": "server/orders.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "chart tab only",
+      "graphical": "none",
+      "hm7_parity": "PARTIAL",
+      "accepted": "-",
+      "note": "order entry with result links"
+    },
+    {
+      "module": "lab",
+      "label": "Laboratory",
+      "source": "server/lab.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "laboratory",
+      "graphical": "none",
+      "hm7_parity": "PARTIAL",
+      "accepted": "-",
+      "note": "specimen lifecycle; analyser interface not reconstructed"
+    },
+    {
+      "module": "radiology",
+      "label": "Radiology",
+      "source": "none",
+      "code": "no",
+      "backend": "no",
+      "interface": "radiology scaffold",
+      "graphical": "none",
+      "hm7_parity": "MISSING",
+      "accepted": "GUI-03",
+      "note": "no imaging module; Imaging_Edit is MISSING in parity"
+    },
+    {
+      "module": "pharmacy",
+      "label": "Pharmacy and dispensing",
+      "source": "server/pharmacy.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "pharmacy",
+      "graphical": "medication",
+      "hm7_parity": "PARTIAL",
+      "accepted": "MED-01/02/03",
+      "note": "units, FEFO allocations, returns, per-dispense billing"
+    },
+    {
+      "module": "stock",
+      "label": "Inventory",
+      "source": "server/stock.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "pharmacy + procurement",
+      "graphical": "procurement",
+      "hm7_parity": "PARTIAL",
+      "accepted": "-",
+      "note": "receipt/adjust/write-off with pack conversion"
+    },
+    {
+      "module": "billing",
+      "label": "Billing and payments",
+      "source": "server/billing.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "billing",
+      "graphical": "deposits",
+      "hm7_parity": "PARTIAL",
+      "accepted": "FIN-01/02",
+      "note": "invoice, payment, deposit link, idempotent retries"
+    },
+    {
+      "module": "insurance",
+      "label": "Insurance and claims",
+      "source": "server/insurance.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "billing partial",
+      "graphical": "none",
+      "hm7_parity": "PARTIAL",
+      "accepted": "-",
+      "note": "policy and claim records; batch export unverified"
+    },
+    {
+      "module": "finance",
+      "label": "Finance and cashier",
+      "source": "server/finance.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "banking",
+      "graphical": "none",
+      "hm7_parity": "PARTIAL",
+      "accepted": "-",
+      "note": "shifts and cash-up; no HM7 general ledger"
+    },
+    {
+      "module": "procurement",
+      "label": "Procurement",
+      "source": "server/procurement.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "procurement",
+      "graphical": "procurement",
+      "hm7_parity": "PARTIAL",
+      "accepted": "-",
+      "note": "supplier, purchase order, receipt with lot and expiry"
+    },
+    {
+      "module": "payables",
+      "label": "Accounts payable",
+      "source": "server/payables.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "payables",
+      "graphical": "payables",
+      "hm7_parity": "MISSING",
+      "accepted": "-",
+      "note": "three-way match and partial payment; approved extension"
+    },
+    {
+      "module": "banking",
+      "label": "Banking",
+      "source": "server/banking.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "banking",
+      "graphical": "banking, deposits",
+      "hm7_parity": "MISSING",
+      "accepted": "FIN-01",
+      "note": "accounts, ledger, transfer, patient deposits; approved extension"
+    },
+    {
+      "module": "optical",
+      "label": "Optical retail",
+      "source": "server/optical.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "optical",
+      "graphical": "none",
+      "hm7_parity": "MISSING",
+      "accepted": "-",
+      "note": "prescriptions, orders, workshop; approved extension"
+    },
+    {
+      "module": "tasks",
+      "label": "Tasks and events",
+      "source": "server/tasks.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "tasks",
+      "graphical": "none",
+      "hm7_parity": "MISSING",
+      "accepted": "-",
+      "note": "work items; approved extension"
+    },
+    {
+      "module": "comms",
+      "label": "Internal communications",
+      "source": "server/comms.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "messages",
+      "graphical": "none",
+      "hm7_parity": "PARTIAL",
+      "accepted": "GUI-06",
+      "note": "threads and read state; graphical transaction unverified"
+    },
+    {
+      "module": "forms",
+      "label": "Forms and templates",
+      "source": "server/forms.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "forms",
+      "graphical": "none",
+      "hm7_parity": "PARTIAL",
+      "accepted": "-",
+      "note": "templates and submissions"
+    },
+    {
+      "module": "catalogue",
+      "label": "Documents and catalogue",
+      "source": "server/catalogue.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "chart tab only",
+      "graphical": "none",
+      "hm7_parity": "PARTIAL",
+      "accepted": "-",
+      "note": "document upload; HM7 document workflow absent"
+    },
+    {
+      "module": "reports",
+      "label": "Reports and printing",
+      "source": "none",
+      "code": "no",
+      "backend": "no",
+      "interface": "reports scaffold",
+      "graphical": "none",
+      "hm7_parity": "MISSING",
+      "accepted": "B07",
+      "note": "one CSV export endpoint; HM7 report designer absent"
+    },
+    {
+      "module": "ai",
+      "label": "AI services",
+      "source": "server/ai.mjs + ai/",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "assistant",
+      "graphical": "none",
+      "hm7_parity": "ENHANCED",
+      "accepted": "-",
+      "note": "never writes clinical data"
+    },
+    {
+      "module": "auth",
+      "label": "Roles and permissions",
+      "source": "server/auth.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "administration",
+      "graphical": "none",
+      "hm7_parity": "MATCHED",
+      "accepted": "-",
+      "note": "permission matrix, sessions, MFA"
+    },
+    {
+      "module": "audit",
+      "label": "Audit history",
+      "source": "server/repo.mjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "administration",
+      "graphical": "none",
+      "hm7_parity": "MATCHED",
+      "accepted": "-",
+      "note": "append-only audit trail"
+    },
+    {
+      "module": "electron",
+      "label": "Electron desktop",
+      "source": "desktop/main.cjs",
+      "code": "yes",
+      "backend": "yes",
+      "interface": "whole application",
+      "graphical": "dashboard, chart, departments",
+      "hm7_parity": "ENHANCED",
+      "accepted": "-",
+      "note": "packaged, CSP, verification harness"
+    }
+  ],
+  "parity_features": [
+    {
+      "module": "Medical",
+      "feature": "Patients",
+      "status": "MATCHED",
+      "vh": "search by name/MRN/phone; patient detail with allergies and encounter list",
+      "gap": "no duplicate-patient detection policy (HM7 has AllowCreationOfDuplicatePatients)"
+    },
+    {
+      "module": "Medical",
+      "feature": "PatientsList",
+      "status": "MATCHED",
+      "vh": "register list with visit counts",
+      "gap": "no column chooser / saved layouts"
+    },
+    {
+      "module": "Medical",
+      "feature": "PatientChart",
+      "status": "PARTIAL",
+      "vh": "encounter header, vitals, notes, diagnoses (catalogue-backed), orders, results, documents",
+      "gap": "no problem list, no imaging viewer, no merged timeline"
+    },
+    {
+      "module": "Medical",
+      "feature": "Consultations",
+      "status": "PARTIAL",
+      "vh": "encounter create/read with triage level and notes",
+      "gap": "no consultation locking, pricing, or treatment-plan linkage"
+    },
+    {
+      "module": "Medical",
+      "feature": "Diagnoses",
+      "status": "MATCHED",
+      "vh": "ICD-10 catalogue search (code/label/chapter), per-encounter recording with certainty and a single primary flag, duplicate refusal, audited",
+      "gap": "starter catalogue is 20 hand-authored codes vs HM7's shipped ICD-10 compilation (~10 MB) \u2014 content, not mechanism; no code hierarchy"
+    },
+    {
+      "module": "Medical",
+      "feature": "PatientDocuments",
+      "status": "PARTIAL",
+      "vh": "attach/list/download/soft-delete, content-addressed on disk (SHA-256 filename), duplicate detection, MIME allowlist, 2 MB cap, read audited",
+      "gap": "no folders, no scanner integration, no OCR, no versioning"
+    },
+    {
+      "module": "Medical",
+      "feature": "MedicalRecords",
+      "status": "PARTIAL",
+      "vh": "append-only notes with AI-sourced marker",
+      "gap": "no structured findings from the form engine"
+    },
+    {
+      "module": "Medical",
+      "feature": "Laboratory",
+      "status": "PARTIAL",
+      "vh": "order \u2192 specimen (accession) \u2192 result with flags and critical banner; unit/reference range come from the test catalogue; HL7 ORU inbound applies results",
+      "gap": "no analyser interface, no specimen worklists, catalogue is 14 starter tests vs HM7's 169"
+    },
+    {
+      "module": "Medical",
+      "feature": "Laboratory_Edit",
+      "status": "PARTIAL",
+      "vh": "lab role enters/amends results",
+      "gap": "no specimen rejection workflow or worklists"
+    },
+    {
+      "module": "Medical",
+      "feature": "Imaging",
+      "status": "PARTIAL",
+      "vh": "imaging orders share the order/result loop",
+      "gap": "no DICOM store/view, no modality worklist"
+    },
+    {
+      "module": "Medical",
+      "feature": "Imaging_Edit",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no imaging management surface"
+    },
+    {
+      "module": "Medical",
+      "feature": "DrugPrescriptions",
+      "status": "MATCHED",
+      "vh": "catalogue-backed prescribing (defaults from the drug entry), allergy screening on name and drug class, major interactions refused, moderate interactions allowed + warned + audited, cancel requires a reason, dispense recorded append-only with dispenser identity",
+      "gap": "no weight/renal dose calculation, no e-prescribing transmission, no prescribing templates"
+    },
+    {
+      "module": "Medical",
+      "feature": "Pharmacy",
+      "status": "PARTIAL",
+      "vh": "prescription \u2192 dispense workflow, allergy and interaction blocking, transactional stock deduction with FEFO lots, dispense cannot happen twice",
+      "gap": "no e-prescription transmission, no controlled-drug register, no pharmacist verification step"
+    },
+    {
+      "module": "Medical",
+      "feature": "BillableDrugs",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no billing catalogue"
+    },
+    {
+      "module": "Medical",
+      "feature": "BillableItems",
+      "status": "PARTIAL",
+      "vh": "/api/encounters/:id/billable lists the encounter orders and dispensed drugs available to bill",
+      "gap": "no price list, no automatic invoice from the encounter, no insurance split"
+    },
+    {
+      "module": "Medical",
+      "feature": "NotBillableDrugs",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no billing catalogue"
+    },
+    {
+      "module": "Medical",
+      "feature": "Inpatients",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "encounter.kind supports 'inpatient' but no ward/bed/admission management"
+    },
+    {
+      "module": "Medical",
+      "feature": "Administration",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no medical administration area"
+    },
+    {
+      "module": "Medical",
+      "feature": "Checkins",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no queue/check-in"
+    },
+    {
+      "module": "Medical",
+      "feature": "NurseNotes",
+      "status": "PARTIAL",
+      "vh": "nurses may author notes",
+      "gap": "no nurse-specific note templates or shift handover"
+    },
+    {
+      "module": "Medical",
+      "feature": "NurseInventory",
+      "status": "PARTIAL",
+      "vh": "stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative (guarded UPDATE), receipts/returns/adjustments, expiring report",
+      "gap": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder"
+    },
+    {
+      "module": "Medical",
+      "feature": "NurseInventoryRemoval",
+      "status": "PARTIAL",
+      "vh": "write-offs and returns post ledger entries with a required reason and an audit row",
+      "gap": "no approval workflow for write-offs above a threshold, no wastage report by reason"
+    },
+    {
+      "module": "Medical",
+      "feature": "NursePrescriptions",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no nurse prescribing"
+    },
+    {
+      "module": "Medical",
+      "feature": "NurseTransferRequests",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no bed transfer requests"
+    },
+    {
+      "module": "Medical",
+      "feature": "PatientMaterials",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no materials/stock issue to patient"
+    },
+    {
+      "module": "Medical",
+      "feature": "PatientsBiometrics",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no fingerprint identification (HM7 ships ZKTeco integration)"
+    },
+    {
+      "module": "Medical",
+      "feature": "TreatmentPlanCodesWorkflow",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no treatment-plan templates"
+    },
+    {
+      "module": "ERP",
+      "feature": "CompanyModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no accounting"
+    },
+    {
+      "module": "ERP",
+      "feature": "CompanyModule_Transfer",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no accounting"
+    },
+    {
+      "module": "ERP",
+      "feature": "BankingModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no banking"
+    },
+    {
+      "module": "ERP",
+      "feature": "InitialStock",
+      "status": "PARTIAL",
+      "vh": "opening balances seeded as a receipt movement so the ledger and the balance agree from day one; receipts carry lot and expiry",
+      "gap": "no stock-take/count reconciliation document, no valuation (cost) on lots"
+    },
+    {
+      "module": "ERP",
+      "feature": "PurchasesModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no purchasing"
+    },
+    {
+      "module": "ERP",
+      "feature": "PurchasesModule_Invoices",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no purchasing"
+    },
+    {
+      "module": "ERP",
+      "feature": "PurchasesModule_Orders",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no purchasing"
+    },
+    {
+      "module": "ERP",
+      "feature": "PurchasesModule_Payments",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no purchasing"
+    },
+    {
+      "module": "ERP",
+      "feature": "PurchasesModule_Returns",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no purchasing"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no sales/retail"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule_Copayers",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no insurance copay plans"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule_Invoices",
+      "status": "PARTIAL",
+      "vh": "invoice per patient/encounter with lines, server-computed totals in integer cents, atomic per-day numbering, optimistic version concurrency, audited",
+      "gap": "no price list/tariffs, no tax handling, no multi-currency, no printed invoice layout, no credit notes"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule_Invoices_Change",
+      "status": "PARTIAL",
+      "vh": "add/change/remove lines with a version guard (409 on a stale write), refused below the amount already paid, every change audited, invoices voidable with a reason",
+      "gap": "no line-level credit notes, no adjustments history view, no approval workflow"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule_Payments",
+      "status": "PARTIAL",
+      "vh": "append-only payments (trigger-blocked edits), overpayment impossible under concurrency, partial payments, status moves to paid at balance zero",
+      "gap": "no payment reversal/refund row, no cash drawer or shift reconciliation, no card terminal integration"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule_Receipts",
+      "status": "PARTIAL",
+      "vh": "each payment is attributable to a taker and appears on the invoice with a timestamp",
+      "gap": "no printable receipt, no receipt numbering, no email/SMS delivery"
+    },
+    {
+      "module": "ERP",
+      "feature": "SalesModule_Receipts_Change",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no receipts"
+    },
+    {
+      "module": "Base",
+      "feature": "AdministrationModule",
+      "status": "PARTIAL",
+      "vh": "user list, role policy, admin password reset, CLI account creation",
+      "gap": "no UI for user management or per-entity permission matrix"
+    },
+    {
+      "module": "Base",
+      "feature": "ReportsModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "HM7 ships 86 report templates; VH has none"
+    },
+    {
+      "module": "Base",
+      "feature": "ReportsCompanyModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no company/aggregate reporting"
+    },
+    {
+      "module": "Base",
+      "feature": "HelpModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "HM7 ships pm.chm help"
+    },
+    {
+      "module": "Base",
+      "feature": "ToolsModule",
+      "status": "PARTIAL",
+      "vh": "backup, restore verification, account bootstrap CLI",
+      "gap": "no in-app tools (DB maintenance, reindex, audit export)"
+    },
+    {
+      "module": "Base",
+      "feature": "TouchApp",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no kiosk/touch surface"
+    },
+    {
+      "module": "Office",
+      "feature": "Calendar",
+      "status": "PARTIAL",
+      "vh": "resources (room/chair/bed/bay/equipment), opening hours per weekday, holiday closure, 30-minute slot derivation, booking, reschedule with version guard, cancel/complete/no-show, append-only appointment history (trigger-protected), role-based permissions",
+      "gap": "no calendar UI (API only); no recurrence, reminders or drag-and-drop; no multi-resource day view; slots are fixed at 30 minutes"
+    },
+    {
+      "module": "Office",
+      "feature": "Contacts",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no contact directory beyond staff"
+    },
+    {
+      "module": "Office",
+      "feature": "Checkins",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no check-in"
+    },
+    {
+      "module": "Office",
+      "feature": "OfficeModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "module absent"
+    },
+    {
+      "module": "Communication",
+      "feature": "CommunicationModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no internal messaging / campaigns"
+    },
+    {
+      "module": "Messaging",
+      "feature": "MessagingModule",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "HL7 tables exist in VH schema; no transport yet (planned this phase)"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "AI assistant",
+      "status": "ENHANCED",
+      "vh": "12 providers / 3 wire dialects, encrypted key vault, staged suggestions, clinician acceptance recorded with model identity",
+      "gap": "HM7 is OpenAI-only with plaintext keys and no acceptance audit link"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "AI prompt library",
+      "status": "MATCHED",
+      "vh": "ai_prompt rows with name/context/version; system prompt loaded from DB",
+      "gap": "no prompt authoring UI yet"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Audit trail",
+      "status": "ENHANCED",
+      "vh": "append-only audit_event with DB triggers, actor from session, AI decisions linked",
+      "gap": "no audit export or retention policy"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Permissions model",
+      "status": "ENHANCED",
+      "vh": "6 roles, 21 explicit permissions, server-side enforcement per route, denials audited",
+      "gap": "no per-entity (patient-level) permissions like HM7's LocationDataEntryPermission"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Form engine",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "HM7 has 12 form templates / 177 template fields / 154 form fields; VH has a fixed note model"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Reports/printing",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "86 report templates in HM7, zero in VH"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "HL7 v2",
+      "status": "PARTIAL",
+      "vh": "MLLP listener, v2 parser, inbound ADT^A01/A04/A08, ORM^O01, ORU^R01 with ACKs, MSH-10 duplicate protection, validation rejects, results land in the orders loop",
+      "gap": "inbound only \u2014 no outbound ADT/ORU, no Z-segments, no encoding-character negotiation, no MLLP-over-TLS"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "DICOM",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no imaging store or viewer"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Biometrics",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no device integration"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Multi-currency / FX",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "HM7 ships 216 currency rows"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Offline briefcase / sync",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "VH is offline-first single-file SQLite but has no multi-device sync"
+    },
+    {
+      "module": "Cross-cutting",
+      "feature": "Insurance claims",
+      "status": "MISSING",
+      "vh": null,
+      "gap": "no claims submission engine"
+    }
+  ],
+  "drift": [
+    {
+      "finding": "parity.json declares a 58-surface denominator in methodology but scores 67 surfaces",
+      "impact": "the 27.61% figure is internally inconsistent; 67 is the scoring denominator",
+      "action": "recorded here, not silently rewritten"
+    },
+    {
+      "finding": "three corrective briefs quoted 11 outstanding requirements while the queue held 8",
+      "impact": "stale reporting, not a code defect",
+      "action": "queue is authoritative: 5 accepted, 8 open"
+    },
+    {
+      "finding": "radiology and reports exist as department headings only",
+      "impact": "parity classes Imaging_Edit and the report designer as MISSING",
+      "action": "GUI-03 and B07 track them"
+    },
+    {
+      "finding": "payables, banking, optical and tasks are extensions with no HM7 counterpart",
+      "impact": "they cannot raise original parity and were never counted in 27.61%",
+      "action": "tracked separately as approved extensions"
+    },
+    {
+      "finding": "the dispense permission is held by clinicians, not the pharmacy role",
+      "impact": "the pharmacy workflow needs a clinician session; found while verifying MED",
+      "action": "recorded; permission model deliberately unchanged"
+    }
+  ]
+}

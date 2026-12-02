@@ -1,0 +1,15 @@
+{
+  "name": "@vh/ai-agent",
+  "version": "0.1.0-h.1",
+  "private": true,
+  "type": "module",
+  "description": "VH (Hospital Manager H) — multi-provider AI agent core: keyed provider registry, encrypted key vault, streaming chat and tool loop.",
+  "engines": { "node": ">=22" },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "scripts": {
+    "test": "node test/self-test.mjs",
+    "demo": "node test/demo.mjs"
+  }
+}

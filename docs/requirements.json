@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "project": "VH — Hospital Manager H",
+  "baseline": {
+    "schema": 27,
+    "tables": 89,
+    "suites": "29/29",
+    "assertions": 384,
+    "checkpoint": "P12-BETA-06b-app-20261130-234612",
+    "requirement_count": 13
+  },
+  "rules": {
+    "verified_requires": [
+      "suite_assertion",
+      "packaged_graphical_transaction"
+    ],
+    "waiver_requires": "waived_by",
+    "rc1_blocked_while": [
+      "open",
+      "in_progress"
+    ]
+  },
+  "requirements": [
+    {
+      "id": "FIN-01",
+      "title": "Patient-payment-linked bank deposits",
+      "status": "verified",
+      "evidence": {
+        "suite": "deposits-test.mjs",
+        "harness": "deposits"
+      }
+    },
+    {
+      "id": "FIN-02",
+      "title": "Duplicate financial recognition prevention",
+      "status": "verified",
+      "evidence": {
+        "suite": "revenue-integrity-test.mjs",
+        "harness": "deposits"
+      }
+    },
+    {
+      "id": "MED-01",
+      "title": "Explicit medication dispensing units",
+      "status": "verified",
+      "evidence": {
+        "suite": "medunits-test.mjs",
+        "harness": "medication"
+      }
+    },
+    {
+      "id": "MED-02",
+      "title": "Structured per-dispense batch traceability",
+      "status": "verified",
+      "evidence": {
+        "suite": "medunits-test.mjs",
+        "harness": "medication"
+      }
+    },
+    {
+      "id": "MED-03",
+      "title": "Dispensing and billing reconciliation",
+      "status": "verified",
+      "evidence": {
+        "suite": "medunits-test.mjs",
+        "harness": "medication"
+      }
+    },
+    {
+      "id": "GUI-01",
+      "title": "Wards graphical transaction",
+      "status": "verified",
+      "evidence": {
+        "suite": "wards-test.mjs",
+        "harness": "wards"
+      }
+    },
+    {
+      "id": "GUI-02",
+      "title": "Laboratory graphical transaction",
+      "status": "verified",
+      "evidence": {
+        "suite": "lab-test.mjs",
+        "harness": "laboratory"
+      }
+    },
+    {
+      "id": "GUI-03",
+      "title": "Radiology graphical transaction",
+      "status": "verified",
+      "evidence": {
+        "suite": "lab-test.mjs",
+        "harness": "radiology"
+      }
+    },
+    {
+      "id": "GUI-04",
+      "title": "Appointments graphical transaction",
+      "status": "verified",
+      "evidence": {
+        "suite": "scheduling-test.mjs",
+        "harness": "appointments"
+      }
+    },
+    {
+      "id": "GUI-05",
+      "title": "Billing graphical transaction",
+      "status": "verified",
+      "evidence": {
+        "suite": "billing-test.mjs",
+        "harness": "billing-full"
+      }
+    },
+    {
+      "id": "GUI-06",
+      "title": "Messages graphical transaction",
+      "status": "open",
+      "evidence": null
+    },
+    {
+      "id": "B07",
+      "title": "Reporting and printing",
+      "status": "open",
+      "evidence": null
+    },
+    {
+      "id": "B08",
+      "title": "Remaining verified HM7 functionality",
+      "status": "open",
+      "evidence": null
+    }
+  ],
+  "approved_ids": [
+    "FIN-01",
+    "FIN-02",
+    "MED-01",
+    "MED-02",
+    "MED-03",
+    "GUI-01",
+    "GUI-02",
+    "GUI-03",
+    "GUI-04",
+    "GUI-05",
+    "GUI-06",
+    "B07",
+    "B08"
+  ]
+}

@@ -1,0 +1,16 @@
+# VH regression baseline
+
+phase-4 (pre-RECON)  77/77
+phase-5 (A-C2)      104/104
+phase-6 (C3)        125/125
+phase-7 (C4)        139/139
+phase-8 (C5-1)      154/154
+phase-9 (C5-2)      169/169
+phase-10 (P10)      211/211
+phase-10-R1         217/217  fourteen suites: ai19 auth24 mfa18 security9 orders19 hl7 20 c4 14 rx 15 billing 15 finance 18 stock 10 secrets 7 atomicity 13 api 16
+captured: 2026-11-28T22:45:21+03:00
+source hash: 0f9e5fe7e9c41773b8a63a8bdda8aec2dd7531b7eb99175f13785cfa53cab78f
+schema: v12
+parity: 26.9%
+capacity: certified 40 workers (see docs/CERTIFICATION.md); 80/160 degraded; 320 not certified
+backup: P10R1-01-app-20261128-224523 (130 files, manifest verified) + P10R1-01-db.db

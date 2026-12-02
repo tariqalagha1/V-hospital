@@ -1,0 +1,35 @@
+{
+  "backup": {
+    "file": "C:\\Users\\tariq\\Documents\\VH\\data\\backups\\vh-2026-11-28T10-19-54-139Z.db",
+    "bytes": 196608,
+    "sha256": "c66c770a3e6083af359b7bc2f78655d933d45d8da410b543291bba56059ecb4d",
+    "integrity": "ok"
+  },
+  "restoredTo": "C:\\Users\\tariq\\AppData\\Local\\Temp\\vh-restore-19h3JG\\restored.db",
+  "integrity": "ok",
+  "schemaVersion": 3,
+  "counts": {
+    "patients": 6,
+    "encounters": 3,
+    "orders": 4,
+    "results": 2,
+    "notes": 4,
+    "audit": 4,
+    "users": 6
+  },
+  "login": 200,
+  "patientsRead": 6,
+  "encounterRead": 200,
+  "ordersInRestoredChart": 2,
+  "liveCounts": {
+    "patients": 6,
+    "encounters": 3,
+    "orders": 4,
+    "results": 2,
+    "notes": 4,
+    "audit": 4,
+    "users": 6
+  },
+  "drift": [],
+  "ok": true
+}

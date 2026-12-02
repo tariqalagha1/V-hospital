@@ -1,0 +1,26 @@
+import pathlib
+# only offer Save when there is no draft yet: a second POST would hit the one-draft-per-order rule
+p = pathlib.Path('web/departments.js'); s = p.read_text(encoding='utf-8')
+s = s.replace("""        el('span', { class: 'row' }, write, save, finalise, form)];""",
+"""        el('span', { class: 'row' }, write, draft ? null : save, finalise, form)];""")
+s = s.replace("""      const write = el('button', { class: 'btn ghost sm', type: 'button', text: draft ? 'Edit draft' : 'Write report',""",
+"""      const write = el('button', { class: 'btn ghost sm', type: 'button', text: draft ? 'View draft' : 'Write report',""")
+p.write_text(s, encoding='utf-8')
+
+v = pathlib.Path('desktop/verify.cjs'); src = v.read_text(encoding='utf-8')
+if '  radiology: [' not in src:
+    scen = r'''  // GUI-03 — imaging order, report drafting and authorised finalisation through the radiology workspace
+  radiology: [
+    { name: 'sign-in', script: '(() => { const b=[...document.querySelectorAll(".dev-login")].find(x=>x.textContent.includes("Doctor")); if(!b) return "no-login"; b.click(); return "doctor"; })()', waitMs: 6000 },
+    { name: 'stage-imaging-order', require: true, script: '(async () => { const csrf=()=>decodeURIComponent((document.cookie.match(/(?:^|; )vh_csrf=([^;]*)/)||[])[1]||""); const h=()=>({"content-type":"application/json","x-csrf-token":csrf()}); const pj=await fetch("/api/patients?limit=1").then(r=>r.json()); const pid=(Array.isArray(pj)?pj[0]:(pj.patients||[])[0])?.id; const enc=await fetch("/api/encounters",{method:"POST",headers:h(),body:JSON.stringify({patientId:pid,kind:"outpatient"})}).then(r=>r.json()); const ord=await fetch("/api/encounters/"+enc.id+"/orders",{method:"POST",headers:h(),body:JSON.stringify({code:"CXR",label:"Chest X-ray",kind:"imaging",priority:"urgent"})}); const body=await ord.json().catch(()=>({})); window.__rad={orderId:body.id||body.order?.id}; return ord.status+" order="+(window.__rad.orderId||JSON.stringify(body).slice(0,90)); })()', waitMs: 300 },
+    { name: 'open-radiology', require: true, script: '(async () => { const b=document.querySelector(".dept[data-dept=radiology]"); if(!b) return "no-rail"; for(let i=0;i<3;i++){ b.click(); await new Promise(r=>setTimeout(r,2500)); if(document.getElementById("rad-list")) return "radiology"; } return "no-panel"; })()', waitMs: 300 },
+    { name: 'write-report', require: true, script: '(async () => { const list=await fetch("/api/lab/worklist?kind=imaging").then(r=>r.json()).catch(()=>[]); const idx=(Array.isArray(list)?list:[]).findIndex(o=>String(o.id)===String(window.__rad.orderId)); if(idx<0) return "order-not-on-worklist"; const rows=[...document.querySelectorAll("#rad-list tbody tr")]; if(rows.length<idx+1) return "no-row"; const row=rows[idx]; const w=[...row.querySelectorAll("button")].find(x=>/Write report|View draft/.test(x.textContent)); if(!w) return "no-write-button"; w.click(); await new Promise(r=>setTimeout(r,400)); const ta=row.querySelector("textarea"); const txt=row.querySelector("input[type=text]"); if(ta) ta.value="No focal consolidation."; if(txt) txt.value="Normal chest radiograph."; const save=[...row.querySelectorAll("button")].find(x=>x.textContent==="Save draft"); if(!save) return "no-save-button"; save.click(); await new Promise(r=>setTimeout(r,3000)); return document.getElementById("rad-msg")?.textContent || "no-status"; })()', waitMs: 300 },
+    { name: 'finalise-report', require: true, script: '(async () => { const list=await fetch("/api/lab/worklist?kind=imaging").then(r=>r.json()).catch(()=>[]); const idx=(Array.isArray(list)?list:[]).findIndex(o=>String(o.id)===String(window.__rad.orderId)); const rows=[...document.querySelectorAll("#rad-list tbody tr")]; const row=rows[idx]; if(!row) return "no-row"; const f=[...row.querySelectorAll("button")].find(x=>x.textContent==="Finalise"); if(!f) return "no-finalise-button"; f.click(); await new Promise(r=>setTimeout(r,3000)); return document.getElementById("rad-msg")?.textContent || "no-status"; })()', waitMs: 300 },
+    { name: 'verify-and-immutability', require: true, script: '(async () => { const reps=await fetch("/api/orders/"+window.__rad.orderId+"/radiology-reports").then(r=>r.json()).catch(()=>[]); const fin=(Array.isArray(reps)?reps:[]).find(r=>r.status==="final"); if(!fin) return "FAIL no final report"; const csrf=decodeURIComponent((document.cookie.match(/(?:^|; )vh_csrf=([^;]*)/)||[])[1]||""); const again=await fetch("/api/radiology-reports/"+fin.id+"/finalize",{method:"POST",headers:{"content-type":"application/json","x-csrf-token":csrf},body:"{}"}); const body=await again.json().catch(()=>({})); const ok=again.status===409 && body.error==="already_final"; return (ok?"PASS":"FAIL")+" report="+fin.id+" status="+fin.status+" impression="+String(fin.impression).slice(0,40)+" refinalize="+again.status+" "+(body.error||""); })()', waitMs: 300 },
+  ],
+'''
+    src = src.replace("  // the full payables cycle driven through the graphical interface", scen + "  // the full payables cycle driven through the graphical interface", 1)
+    v.write_text(src, encoding='utf-8')
+    print('radiology scenario added')
+else:
+    print('radiology scenario already present')

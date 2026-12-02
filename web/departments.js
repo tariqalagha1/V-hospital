@@ -1,0 +1,1298 @@
+/**
+ * Hospital-level departments.
+ *
+ * Each department reads the services directly and never requires a patient to be selected: a ward
+ * sister needs the bed board, the laboratory needs its worklist, whoever runs purchasing needs orders.
+ *
+ * This module is deliberately standalone — plain DOM and fetch against the same origin, so it does not
+ * depend on app.js internals. Read-only lists and hints are scaffolding; they are not operational
+ * workspaces and are labelled as such in the interface.
+ */
+
+const $ = (sel) => document.querySelector(sel);
+const chart = () => document.getElementById('chart');
+
+const el = (tag, props = {}, ...kids) => {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    // a function under on* is a listener, not an attribute: setAttribute('onclick', fn) writes
+    // "[object Function]" and CSP blocks inline handlers anyway, so the click would silently do nothing
+    else if (typeof v === 'function' && k.startsWith('on')) node.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (v !== null && v !== undefined) node.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined) continue;
+    node.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return node;
+};
+
+async function getJSON(path) {
+  const res = await fetch(path, { credentials: 'same-origin' });
+  if (!res.ok) throw new Error(path + ' → HTTP ' + res.status);
+  return res.json();
+}
+
+/** Writes echo the CSRF token the server issued with the session cookie. */
+async function postJSON(path, body) {
+  const token = (document.cookie.split(';').map((c) => c.trim())
+    .find((c) => c.startsWith('vh_csrf=')) ?? '').split('=')[1] ?? '';
+  const res = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', 'x-csrf-token': decodeURIComponent(token) },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || ('HTTP ' + res.status));
+    err.body = data;
+    throw err;
+  }
+  return data;
+}
+
+const money = (c) => '$' + ((c ?? 0) / 100).toFixed(2);
+const head = (title, chip) => el('div', { class: 'chart-head' },
+  el('h1', { text: title }),
+  el('span', { class: 'chip', text: chip || new Date().toLocaleDateString() }));
+
+const table = (headers, rows) => el('table', { class: 'bill-table' },
+  el('thead', {}, el('tr', {}, ...headers.map((h) => el('th', { text: h })))),
+  el('tbody', {}, ...rows.map((r) => el('tr', {}, ...r.map((c) => (c && c.nodeType
+    // a cell may carry a control (input, button) rather than text — stringifying it would render
+    // "[object HTMLSpanElement]" and silently lose the action
+    ? el('td', {}, c)
+    : el('td', { text: String(c ?? '') })))))));
+
+const hint = (text, scaffold) => el('div', {},
+  el('p', { class: 'hint', text }),
+  scaffold ? el('p', { class: 'hint', text: 'Scaffolding — not yet an operational workspace.' }) : null);
+
+/* ---------------------------------------------------------------- departments */
+
+async function dashboard() {
+  const [patients, wards, claims, finance, stock] = await Promise.all([
+    getJSON('/api/patients?q=').catch(() => []),
+    getJSON('/api/wards').catch(() => []),
+    getJSON('/api/claims?status=submitted').catch(() => []),
+    getJSON('/api/reports/finance').catch(() => null),
+    getJSON('/api/stock?low=1').catch(() => []),
+  ]);
+  const list = Array.isArray(patients) ? patients : (patients.patients ?? []);
+  const free = wards.reduce((s, w) => s + (w.free ?? 0), 0);
+  const beds = wards.reduce((s, w) => s + (w.beds?.length ?? 0), 0);
+  const tile = (label, value, sub) => el('div', { class: 'kpi' },
+    el('div', { class: 'kpi-value', text: String(value) }),
+    el('div', { class: 'kpi-label', text: label }),
+    sub ? el('div', { class: 'kpi-hint', text: sub }) : null);
+  chart().replaceChildren(head('Hospital status'),
+    el('div', { class: 'kpi-grid' },
+      tile('Patients registered', list.length, 'in the register'),
+      tile('Beds free', free, beds + ' configured'),
+      tile('Claims awaiting payer', claims.length, 'submitted, undecided'),
+      tile('Net takings', money(finance?.netCents), 'gross ' + money(finance?.grossCents)),
+      tile('Stock at reorder level', stock.length, 'needs replenishment')),
+    el('p', { class: 'hint', text: 'Choose a department on the left, or select a patient for their chart.' }));
+}
+
+async function wards() {
+  let selected = null;           // patient chosen for admission
+  let transferring = null;       // admission being moved to another bed
+  const status = el('p', { class: 'hint', id: 'ward-msg' });
+  const boardWrap = el('div', { id: 'ward-board' });
+
+  const search = el('input', { type: 'search', placeholder: 'Find patient by name or MRN', id: 'ward-q' });
+  const hits = el('div', { class: 'row', id: 'ward-hits' });
+
+  const load = async () => {
+    const list = await getJSON('/api/wards').catch(() => []);
+    if (!list.length) {
+      boardWrap.replaceChildren(hint('No wards are configured yet.'));
+      return;
+    }
+    boardWrap.replaceChildren(...list.map((w) => el('section', { class: 'card' },
+      el('h2', {}, w.ward.name + ' '),
+      el('span', { class: 'chip', text: (w.free ?? 0) + ' free of ' + w.beds.length }),
+      el('div', { class: 'slot-grid' }, ...w.beds.map((b) => {
+        const occupied = Boolean(b.admission_id);
+        const action = occupied
+          ? el('button', { class: 'btn ghost sm', type: 'button', text: 'Discharge',
+            onclick: async (ev) => {
+              ev.target.disabled = true;
+              try {
+                await postJSON('/api/admissions/' + b.admission_id + '/discharge', {});
+                status.textContent = 'Discharged ' + (b.patient_name ?? '') + ' from ' + b.label;
+                await load();
+              } catch (err) { status.textContent = 'Discharge failed: ' + err.message; ev.target.disabled = false; }
+            } })
+          : el('button', { class: 'btn primary sm', type: 'button', text: transferring ? 'Move here' : 'Admit',
+            onclick: async (ev) => {
+              ev.target.disabled = true;
+              try {
+                if (transferring) {
+                  await postJSON('/api/admissions/' + transferring + '/transfer', { bedId: b.id });
+                  status.textContent = 'Transferred to ' + b.label;
+                  transferring = null;
+                } else if (selected) {
+                  await postJSON('/api/admissions', { patientId: selected.id, bedId: b.id });
+                  status.textContent = 'Admitted ' + selected.mrn + ' to ' + b.label;
+                  selected = null;
+                  hits.replaceChildren();
+                  search.value = '';
+                } else {
+                  status.textContent = 'Choose a patient, or press Transfer on an occupied bed.';
+                  ev.target.disabled = false;
+                  return;
+                }
+                await load();
+              } catch (err) {
+                const code = err.body?.error;
+                status.textContent = code === 'bed_occupied' ? 'That bed is already taken'
+                  : code === 'already_admitted' ? 'That patient is already an inpatient'
+                    : 'Failed: ' + (code || err.message);
+                ev.target.disabled = false;
+              }
+            } });
+
+        return el('div', { class: 'slot ' + (occupied ? 'taken' : 'free') },
+          el('span', { class: 'slot-time', text: b.label }),
+          el('span', { class: 'slot-name', text: occupied ? (b.patient_name + ' · ' + b.mrn) : 'free' }),
+          action,
+          occupied ? el('button', { class: 'btn ghost sm', type: 'button', text: 'Transfer',
+            onclick: async () => { transferring = b.admission_id;
+              status.textContent = 'Now choose the bed to move ' + (b.patient_name ?? '') + ' into.';
+              // the board has to be redrawn, otherwise the free beds still offer Admit and the transfer
+              // can never be completed
+              await load(); } }) : null);
+      })))));
+  };
+
+  search.addEventListener('input', async (ev) => {
+    const q = ev.target.value.trim();
+    if (q.length < 2) { hits.replaceChildren(); return; }
+    const found = await getJSON('/api/patients?q=' + encodeURIComponent(q)).catch(() => []);
+    hits.replaceChildren(...found.slice(0, 5).map((p) => el('button', {
+      class: 'btn ghost sm', type: 'button', text: p.given_name + ' ' + p.family_name + ' · ' + p.mrn,
+      onclick: () => { selected = p; transferring = null; status.textContent = 'Patient ' + p.mrn + ' selected — choose a free bed.'; },
+    })));
+  });
+
+  chart().replaceChildren(head('Wards & beds'),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Admit a patient' }), search),
+      el('label', { class: 'field' }, el('span', { text: 'Status' }), status)),
+    hits, boardWrap);
+  await load();
+}
+
+async function worklist(kind, title) {
+  const status = el('p', { class: 'hint', id: 'wl-msg' });
+  const wrap = el('div', { id: 'wl-list' });
+
+  const load = async () => {
+    const rows = await getJSON('/api/lab/worklist?kind=' + kind).catch(() => []);
+    if (!rows.length) { wrap.replaceChildren(hint('Nothing on the worklist.')); return; }
+    wrap.replaceChildren(table(['Order', 'Patient', 'Priority', 'Status', 'Specimen', 'Result'], rows.map((o) => {
+      const ready = o.status === 'collected';
+      const value = el('input', { type: 'text', placeholder: 'value', style: 'width:74px' });
+      // collection is the step the worklist was missing: without it nothing can reach 'collected'
+      // an order with no specimen yet is collected by creating one: that is the step this worklist lacked
+      const collect = (!ready)
+        ? el('button', { class: 'btn ghost sm', type: 'button', text: 'Collect',
+            onclick: async (ev) => {
+              ev.target.disabled = true;
+              try {
+                if (o.specimen_id) await postJSON('/api/specimens/' + o.specimen_id + '/events', { kind: 'collected' });
+                else await postJSON('/api/orders/' + o.id + '/collect', {});
+                status.textContent = 'Collected ' + (o.accession ?? 'specimen') + ' for ' + o.label;
+                await load();
+              } catch (err) {
+                const code = err.body?.error;
+                status.textContent = code === 'forbidden' ? 'Your role cannot collect specimens'
+                  : 'Collect failed: ' + (code || err.message);
+                ev.target.disabled = false;
+              }
+            } })
+        : null;
+      return [o.label, o.patient_name + ' · ' + o.mrn, o.priority, o.status, o.accession ?? '—',
+        ready
+          ? el('span', { class: 'row' }, value,
+            el('button', { class: 'btn primary sm', type: 'button', text: 'Save',
+              onclick: async (ev) => {
+                if (!value.value.trim()) { status.textContent = 'Enter a value first.'; return; }
+                ev.target.disabled = true;
+                try {
+                  const numeric = Number(value.value);
+                  await postJSON('/api/orders/' + o.id + '/results', Number.isFinite(numeric) && value.value.trim() !== ''
+                    ? { valueNum: numeric, finalize: true }
+                    : { valueText: value.value.trim(), finalize: true });
+                  status.textContent = 'Result saved for ' + o.label;
+                  await load();
+                } catch (err) { status.textContent = 'Result refused: ' + (err.body?.error || err.message); ev.target.disabled = false; }
+              } }))
+          : el('span', { class: 'row' }, collect,
+              el('span', { class: 'hint', text: o.results ? o.results + ' resulted' : 'awaiting specimen' }))];
+    })));
+  };
+
+  chart().replaceChildren(head(title), wrap, status);
+  await load();
+}
+
+async function pharmacy() {
+  const status = el('p', { class: 'hint', id: 'pharm-msg' });
+  const worklist = el('div', { id: 'pharm-worklist' });
+  const wrap = el('div', { id: 'pharm-list' });
+  const expiredWrap = el('div', { id: 'pharm-expired' });
+
+  const loadWorklist = async () => {
+    const rows = await getJSON('/api/prescriptions/pending').catch(() => []);
+    if (!rows.length) { worklist.replaceChildren(hint('No prescriptions awaiting dispensing.')); return; }
+    worklist.replaceChildren(table(['Patient', 'Drug', 'Prescribed', 'Dispensed', 'Remaining', 'Dispense'],
+      rows.map((r) => {
+        const units = el('input', { type: 'number', min: '1', max: String(r.remaining), value: String(r.remaining), style: 'width:70px' });
+        return [r.patient_name + ' · ' + r.mrn, r.drug_name + ' ' + (r.strength ?? ''),
+          String(r.quantity_units ?? '—'), String(r.dispensed_units ?? 0), String(r.remaining),
+          el('span', { class: 'row' }, units,
+            el('button', { class: 'btn primary sm', type: 'button', text: 'Dispense',
+              onclick: async (ev) => {
+                ev.target.disabled = true;
+                try {
+                  const out = await postJSON('/api/prescriptions/' + r.id + '/dispense', { units: Number(units.value) });
+                  status.textContent = 'Dispensed ' + units.value + ' × ' + r.drug_name + ' — ' + out.status;
+                  await loadWorklist(); await loadStock();
+                } catch (err) {
+                  const code = err.body?.error;
+                  status.textContent = code === 'expired_batch' ? 'Refused: that stock is expired and must be written off'
+                    : code === 'insufficient_stock' ? 'Refused: not enough stock on the shelf'
+                      : code === 'exceeds_prescribed' ? 'Refused: more than the prescription allows'
+                        : 'Refused: ' + (code || err.message);
+                  ev.target.disabled = false;
+                }
+              } }))];
+      })));
+  };
+
+  const loadExpired = async () => {
+    const rows = await getJSON('/api/stock/expired').catch(() => []);
+    if (!rows.length) { expiredWrap.replaceChildren(hint('No expired batches on hand.')); return; }
+    expiredWrap.replaceChildren(table(['Drug', 'Lot', 'Expired', 'Units', 'Write off'],
+      rows.map((b) => [b.drug_name, b.lot, b.expires_on, b.qty,
+        el('button', { class: 'btn ghost sm', type: 'button', text: 'Write off',
+          onclick: async () => {
+            const reason = window.prompt('Reason for writing off ' + b.qty + ' × ' + b.drug_name + ' (' + b.lot + ')?');
+            if (!reason) return;
+            try {
+              const out = await postJSON('/api/stock/expired/writeoff', { drugCode: b.drug_code, lot: b.lot, reason });
+              status.textContent = 'Wrote off ' + out.units + ' unit(s) of ' + b.drug_name;
+              await loadExpired(); await loadStock();
+            } catch (err) { status.textContent = 'Write-off refused: ' + (err.body?.error || err.message); }
+          } })])));
+  };
+
+  const loadStock = async () => {
+    const rows = await getJSON('/api/stock').catch(() => []);
+    if (!rows.length) { wrap.replaceChildren(hint('No stock items yet.')); return; }
+    wrap.replaceChildren(table(['Drug', 'On hand', 'Reorder at', 'Batches', 'Adjust'],
+      rows.map((r) => [r.name, r.on_hand, r.reorder_level, r.batch_qty,
+        el('button', { class: 'btn ghost sm', type: 'button', text: 'Adjust',
+          onclick: async () => {
+            const units = window.prompt('Units to add (negative removes) for ' + r.name + ':');
+            if (!units) return;
+            const reason = window.prompt('Reason for the adjustment:');
+            if (!reason) return;
+            try {
+              await postJSON('/api/stock/adjustment', { drugCode: r.code, units: Number(units), reason });
+              status.textContent = 'Adjusted ' + r.name + ' by ' + units;
+              await loadStock();
+            } catch (err) { status.textContent = 'Adjustment refused: ' + (err.body?.error || err.message); }
+          } })])));
+  };
+
+  chart().replaceChildren(head('Pharmacy'),
+    el('h2', { text: 'Awaiting dispensing' }), worklist,
+    el('h2', { text: 'Expired batches' }), expiredWrap,
+    el('h2', { text: 'Stock' }), wrap, status);
+  await Promise.all([loadWorklist(), loadExpired(), loadStock()]);
+}
+
+async function billing() {
+  const payStatus = el('p', { class: 'hint', id: 'pay-msg' });
+  const invoiceWrap = el('div', { id: 'bill-invoices' });
+
+  const loadInvoices = async () => {
+    const all = await getJSON('/api/invoices').catch(() => []);
+    const rows = (Array.isArray(all) ? all : all.invoices ?? []).filter((i) => i.status !== 'void');
+    if (!rows.length) { invoiceWrap.replaceChildren(hint('No invoices yet.')); return; }
+
+    const detail = async (id) => getJSON('/api/invoices/' + id).catch(() => null);
+
+    const refund = (i) => el('button', { class: 'btn ghost sm', type: 'button', text: 'Refund',
+      onclick: async (ev) => {
+        // a refund gives money back against a payment that was actually taken; it is not a credit note
+        const info = await detail(i.id);
+        const payments = (info?.payments ?? []).filter((p) => p.kind !== 'refund' && p.kind !== 'reversal');
+        const last = payments[payments.length - 1];
+        if (!last) { payStatus.textContent = 'Nothing to refund on invoice ' + i.id; return; }
+        const asked = window.prompt('Refund amount in cents (max ' + last.amount_cents + ')', String(last.amount_cents));
+        if (asked === null) return;
+        // the service refuses an unexplained reversal, and it is right to: money leaving needs a reason
+        const reason = window.prompt('Reason for the refund');
+        if (!reason) { payStatus.textContent = 'A refund needs a reason.'; return; }
+        ev.target.disabled = true;
+        try {
+          await postJSON('/api/payments/' + last.id + '/refund', { amountCents: Number(asked), method: 'cash', reason });
+          payStatus.textContent = 'Refunded ' + money(Number(asked)) + ' against payment ' + last.id;
+          await loadInvoices();
+        } catch (err) {
+          payStatus.textContent = 'Refund refused: ' + (err.body?.error || err.message);
+          ev.target.disabled = false;
+        }
+      } });
+
+    const credit = (i) => el('button', { class: 'btn ghost sm', type: 'button', text: 'Credit note',
+      onclick: async (ev) => {
+        // a credit note reduces what is owed; no money moves
+        const asked = window.prompt('Credit note amount in cents');
+        if (asked === null || asked === '') return;
+        const reason = window.prompt('Reason for the credit note');
+        if (!reason) { payStatus.textContent = 'A credit note needs a reason.'; return; }
+        ev.target.disabled = true;
+        try {
+          const out = await postJSON('/api/invoices/' + i.id + '/credit-notes', { amountCents: Number(asked), reason });
+          payStatus.textContent = 'Credit note ' + (out.number ?? out.id ?? '') + ' for ' + money(Number(asked)) + ' — no money moved';
+          await loadInvoices();
+        } catch (err) {
+          payStatus.textContent = 'Credit note refused: ' + (err.body?.error || err.message);
+          ev.target.disabled = false;
+        }
+      } });
+
+    invoiceWrap.replaceChildren(table(['Invoice', 'Patient', 'Total', 'Paid', 'Balance', 'Status', 'Actions'],
+      rows.map((i) => {
+        const balance = i.total_cents - (i.paid_cents ?? 0) - (i.credited_cents ?? 0);
+        const pay = (i.status !== 'paid' && balance > 0)
+          ? el('button', { class: 'btn primary sm', type: 'button', text: 'Take payment',
+              onclick: async (ev) => {
+                const asked = window.prompt('Amount in cents (blank = full balance)');
+                const amountCents = asked === null || asked === '' ? balance : Number(asked);
+                ev.target.disabled = true;
+                try {
+                  const out = await postJSON('/api/invoices/' + i.id + '/payments', {
+                    amountCents, method: 'cash', idempotencyKey: 'ui-' + i.id + '-' + Date.now() + '-' + Math.random().toString(36).slice(2) });
+                  payStatus.textContent = out.deposit
+                    ? 'Paid ' + money(out.deposit.amount_cents) + ' — deposited to ' + out.deposit.account_id
+                    : 'Paid ' + money(amountCents) + ' — ' + (out.unbanked_reason ?? 'not deposited');
+                  await loadInvoices();
+                } catch (err) {
+                  payStatus.textContent = 'Refused: ' + (err.body?.error || err.message);
+                  ev.target.disabled = false;
+                }
+              } })
+          : el('span', { class: 'hint', text: 'settled' });
+        return [String(i.id), i.patient_name ?? ('#' + i.patient_id), money(i.total_cents), money(i.paid_cents ?? 0),
+          money(balance), i.status, el('span', { class: 'row' }, pay, refund(i), credit(i))];
+      })));
+  };
+
+  const [reports, claims] = await Promise.all([
+    getJSON('/api/reports/finance').catch(() => null),
+    getJSON('/api/claims').catch(() => []),
+  ]);
+  chart().replaceChildren(head('Billing & insurance'),
+    el('h2', { text: 'Open invoices' }), invoiceWrap, payStatus,
+    table(['Measure', 'Amount'], [
+      ['Gross takings', money(reports?.grossCents)],
+      ['Refunded', money(reports?.refundedCents)],
+      ['Reversed', money(reports?.reversedCents)],
+      ['Credited', money(reports?.creditedCents)],
+      ['Net', money(reports?.netCents)],
+    ]),
+    el('h2', { text: 'Claims' }),
+    claims.length
+      ? table(['Claim', 'Status', 'Claimed', 'Approved', 'Patient share'],
+        claims.map((c) => ['#' + c.id, c.status, money(c.total_claimed_cents), money(c.total_approved_cents), money(c.patient_share_cents)]))
+      : hint('No claims recorded.'),
+    el('p', { class: 'hint' }, el('a', { href: '/api/exports/finance.csv', text: 'Download finance CSV' })));
+  await loadInvoices();
+}
+
+async function procurement() {
+  const status = el('p', { class: 'hint', id: 'po-msg' });
+  const supplierWrap = el('div', { id: 'po-suppliers' });
+  const wrap = el('div', { id: 'po-list' });
+  let suppliers = [];
+
+  const supplierOption = (s) => el('option', { value: String(s.id), text: s.name + ' (' + s.code + ')' });
+
+  const loadSuppliers = async () => {
+    suppliers = await getJSON('/api/suppliers').catch(() => []);
+    if (!suppliers.length) { supplierWrap.replaceChildren(hint('No suppliers yet — add one below.')); }
+    else {
+      supplierWrap.replaceChildren(table(['Code', 'Name', 'Terms (days)'],
+        suppliers.map((s) => [s.code, s.name, String(s.terms_days ?? '')])));
+    }
+    for (const sel of document.querySelectorAll('.po-supplier-select')) {
+      const previous = sel.value;
+      sel.replaceChildren(...suppliers.map(supplierOption));
+      if (previous && [...sel.options].some((o) => o.value === previous)) sel.value = previous;
+    }
+  };
+
+  const loadOrders = async () => {
+    const rows = await getJSON('/api/purchase-orders').catch(() => []);
+    if (!rows.length) { wrap.replaceChildren(hint('No purchase orders yet.')); return; }
+    wrap.replaceChildren(table(['Number', 'Supplier', 'Status', 'Total', 'Actions'],
+      rows.map((r) => {
+        const act = el('span', { class: 'row' });
+        if (r.status === 'draft') act.append(el('button', { class: 'btn ghost sm', type: 'button', text: 'Order',
+          onclick: async () => {
+            try { await postJSON('/api/purchase-orders/' + r.id + '/order', {}); status.textContent = r.number + ' ordered'; await loadOrders(); }
+            catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+          } }));
+        if (r.status === 'ordered') act.append(el('button', { class: 'btn primary sm', type: 'button', text: 'Receive',
+          onclick: async () => {
+            try {
+              const detail = await getJSON('/api/purchase-orders/' + r.id);
+              // receiveGoods expects { poLineId, qty, lot, expiry }: stock.receive cannot book units
+              // without a lot and an expiry, so a receipt must carry both
+              const lot = window.prompt('Lot number for this delivery?');
+              if (!lot) return;
+              const expiry = window.prompt('Expiry date (YYYY-MM-DD)?');
+              if (!expiry) return;
+              const lines = (detail.lines ?? [])
+                .map((l) => ({ poLineId: l.id, qty: l.qty_ordered - (l.qty_received ?? 0), lot, expiry }))
+                .filter((l) => l.qty > 0);
+              if (!lines.length) { status.textContent = 'Nothing outstanding on ' + r.number; return; }
+              await postJSON('/api/purchase-orders/' + r.id + '/receive', { lines });
+              status.textContent = 'Received ' + r.number;
+              await loadOrders();
+            } catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+          } }));
+        return [r.number, r.supplier_name, r.status, money(r.total_cents), act];
+      })));
+  };
+
+  const supplierForm = el('form', { class: 'card' },
+    el('h2', { text: 'Add a supplier' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Code' }), el('input', { name: 'code', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'Name' }), el('input', { name: 'name', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'Terms (days)' }), el('input', { name: 'termsDays', type: 'number', value: '30' }))),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', text: 'Add supplier' })));
+
+  supplierForm.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(supplierForm));
+    try {
+      await postJSON('/api/suppliers', { code: d.code, name: d.name, termsDays: Number(d.termsDays) || 30 });
+      status.textContent = 'Supplier ' + d.name + ' added';
+      supplierForm.reset();
+      await loadSuppliers();
+    } catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+  });
+
+  const orderForm = el('form', { class: 'card' },
+    el('h2', { text: 'Draft a purchase order' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Supplier' }),
+        el('select', { name: 'supplierId', class: 'po-supplier-select' }, ...suppliers.map(supplierOption))),
+      el('label', { class: 'field' }, el('span', { text: 'Drug / item code' }), el('input', { name: 'itemCode', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'Quantity' }), el('input', { name: 'qty', type: 'number', min: '1', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'Unit cost (cents)' }), el('input', { name: 'unitCost', type: 'number', min: '0', value: '0' }))),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', text: 'Create order' })));
+
+  orderForm.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(orderForm));
+    if (!d.supplierId) { status.textContent = 'Add a supplier first.'; return; }
+    try {
+      const po = await postJSON('/api/purchase-orders', { supplierId: Number(d.supplierId),
+        lines: [{ itemCode: d.itemCode, qty: Number(d.qty), unitCostCents: Number(d.unitCost) || 0 }] });
+      status.textContent = 'Drafted ' + po.number;
+      orderForm.reset();
+      await loadOrders();
+    } catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+  });
+
+  chart().replaceChildren(head('Procurement'),
+    el('h2', { text: 'Suppliers' }), supplierWrap, supplierForm,
+    el('h2', { text: 'Purchase orders' }), wrap, orderForm, status);
+  await loadSuppliers();
+  await loadOrders();
+}
+
+async function reports() {
+  const r = await getJSON('/api/reports/finance').catch(() => null);
+  chart().replaceChildren(head('Reports'),
+    table(['Measure', 'Amount'], [
+      ['Gross takings', money(r?.grossCents)],
+      ['Net', money(r?.netCents)],
+      ...Object.entries(r?.byMethod ?? {}).map(([k, v]) => ['Method: ' + k, money(v)]),
+    ]),
+    el('p', { class: 'hint' },
+      el('a', { href: '/api/exports/invoices.csv', text: 'Invoices CSV' }), ' · ',
+      el('a', { href: '/api/exports/payments.csv', text: 'Payments CSV' }), ' · ',
+      el('a', { href: '/api/exports/finance.csv', text: 'Finance CSV' })));
+}
+
+async function administration() {
+  const me = await getJSON('/api/auth/me').catch(() => null);
+  chart().replaceChildren(head('Administration'),
+    table(['Field', 'Value'], [
+      ['Signed in as', me?.user?.username ?? '—'],
+      ['Role', me?.user?.role ?? '—'],
+      ['Permissions', (me?.permissions ?? []).length],
+    ]),
+    hint('Resource, tariff and user administration screens are still to be built.', true));
+}
+
+async function reception() {
+  const field = (label, name, type = 'text', extra = {}) => el('label', { class: 'field' },
+    el('span', { text: label }),
+    el('input', { type, name, ...extra }));
+
+  const form = el('form', { class: 'card', id: 'reg-form' },
+    el('h2', { text: 'Register a patient' }),
+    el('div', { class: 'form-grid' },
+      field('Given name', 'givenName', 'text', { required: 'required' }),
+      field('Family name', 'familyName', 'text', { required: 'required' }),
+      field('Date of birth', 'dateOfBirth', 'date'),
+      el('label', { class: 'field' }, el('span', { text: 'Sex' }),
+        el('select', { name: 'sex' },
+          ...['unknown', 'female', 'male', 'other'].map((v) => el('option', { value: v, text: v })))),
+      field('Phone', 'phone'),
+      field('Blood group', 'bloodGroup')),
+    el('div', { class: 'row' },
+      el('button', { class: 'btn primary', type: 'submit', text: 'Register' })),
+    el('p', { class: 'hint', id: 'reg-msg' }));
+
+  const out = el('div', { id: 'reg-out' });
+  chart().replaceChildren(head('Reception'), form, out);
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const msg = document.getElementById('reg-msg');
+    const btn = form.querySelector('button[type=submit]');
+    const data = Object.fromEntries(new FormData(form));
+    btn.disabled = true;
+    msg.textContent = 'Registering…';
+    try {
+      const patient = await postJSON('/api/patients', {
+        givenName: data.givenName, familyName: data.familyName,
+        dateOfBirth: data.dateOfBirth || null, sex: data.sex,
+        phone: data.phone || null, bloodGroup: data.bloodGroup || null,
+      });
+      msg.textContent = '';
+      form.reset();
+      out.replaceChildren(el('div', { class: 'card' },
+        el('h2', { text: 'Registered · ' + patient.mrn }),
+        el('p', { text: patient.given_name + ' ' + patient.family_name + ' · ' + (patient.sex || 'unknown')
+          + (patient.date_of_birth ? ' · born ' + patient.date_of_birth : '') }),
+        el('div', { class: 'row' },
+          el('button', { class: 'btn primary', type: 'button', text: 'Start an encounter',
+            onclick: async (evt) => {
+              evt.target.disabled = true;
+              try {
+                const enc = await postJSON('/api/encounters', { patientId: patient.id, kind: 'ed' });
+                evt.target.replaceWith(el('span', { class: 'chip', text: 'Encounter #' + enc.id + ' open' }));
+              } catch (err) {
+                evt.target.replaceWith(el('span', { class: 'chip', text: err.message }));
+              }
+            } }))));
+    } catch (err) {
+      const b = err.body || {};
+      msg.textContent = b.error === 'duplicate_patient'
+        ? 'This person is already registered as ' + b.mrn
+        : b.error === 'missing_field' ? 'Missing: ' + b.field
+          : b.error === 'date_in_future' ? 'Date of birth cannot be in the future'
+            : 'Could not register: ' + err.message;
+    } finally { btn.disabled = false; }
+  });
+}
+
+async function appointments() {
+  const facility = await getJSON('/api/facility').catch(() => ({ timezone: undefined }));
+  // times are stored in UTC; they must be shown on the hospital's clock, not sliced out of the ISO string
+  const clock = (iso) => (iso ? new Intl.DateTimeFormat('en-GB', {
+    timeZone: facility.timezone, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)) : '');
+  const dayOf = (iso) => (iso ? new Intl.DateTimeFormat('en-CA', {
+    timeZone: facility.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso)) : '');
+  const today = dayOf(new Date().toISOString());
+  const dayInput = el('input', { type: 'date', value: today, id: 'appt-day' });
+  const listWrap = el('div', { id: 'appt-list' });
+
+  const patientSearch = el('input', { type: 'search', placeholder: 'Find patient by name or MRN', id: 'appt-q' });
+  const results = el('div', { class: 'row', id: 'appt-hits' });
+  const resourceSel = el('select', { id: 'appt-resource' }, el('option', { value: '', text: 'loading…' }));
+  const startInput = el('input', { type: 'datetime-local', id: 'appt-start' });
+  const durInput = el('select', { id: 'appt-dur' },
+    ...[15, 20, 30, 45, 60].map((m) => el('option', { value: String(m), text: m + ' minutes', ...(m === 30 ? { selected: 'selected' } : {}) })));
+  const msg = el('p', { class: 'hint', id: 'appt-msg' });
+  let chosen = null;
+
+  const bookBtn = el('button', { class: 'btn primary', type: 'button', text: 'Book appointment' });
+  bookBtn.addEventListener('click', async () => {
+    if (!chosen) { msg.textContent = 'Choose a patient first.'; return; }
+    if (!resourceSel.value || !startInput.value) { msg.textContent = 'Choose a room and a start time.'; return; }
+    bookBtn.disabled = true;
+    msg.textContent = 'Booking…';
+    try {
+      const appt = await postJSON('/api/appointments', {
+        patientId: chosen.id, resourceId: Number(resourceSel.value),
+        startsAt: new Date(startInput.value).toISOString(), durationMinutes: Number(durInput.value),
+      });
+      msg.textContent = 'Booked ' + clock(appt.starts_at) + ' on ' + dayOf(appt.starts_at) + ' for ' + chosen.mrn;
+      chosen = null; results.replaceChildren();
+      patientSearch.value = '';
+      await loadList();
+    } catch (err) {
+      const b = err.body || {};
+      // the service refusals are slot_taken / slot_conflict_<resource|clinician>: both mean the slot is gone
+      msg.textContent = b.error === 'slot_taken' ? 'That slot is already taken for this room'
+        : b.error && b.error.startsWith('slot_conflict') ? 'That slot is already taken (' + b.error.replace('slot_conflict_', '') + ')'
+        : 'Could not book: ' + (b.error || err.message);
+    } finally { bookBtn.disabled = false; }
+  });
+
+  const loadList = async () => {
+    const rows = await getJSON('/api/appointments?day=' + dayInput.value).catch(() => []);
+    if (!rows.length) { listWrap.replaceChildren(hint('No appointments on ' + dayInput.value + '.')); return; }
+
+    const act = (a) => {
+      const open = a.status === 'booked';
+      const reshuffle = el('button', { class: 'btn ghost sm', type: 'button', text: 'Reschedule',
+        onclick: async (ev) => {
+          if (!startInput.value) { msg.textContent = 'Pick the new date and time in the form first.'; return; }
+          ev.target.disabled = true;
+          try {
+            await postJSON('/api/appointments/' + a.id + '/reschedule', {
+              startsAt: new Date(startInput.value).toISOString(), durationMinutes: Number(durInput.value) });
+            msg.textContent = 'Moved ' + (a.mrn ?? '') + ' to ' + startInput.value.replace('T', ' ');
+            await loadList();
+          } catch (err) {
+            const b = err.body || {};
+            msg.textContent = b.error && b.error.startsWith('slot_conflict')
+              ? 'That slot is already taken (' + b.error.replace('slot_conflict_', '') + ')'
+              : 'Could not reschedule: ' + (b.error || err.message);
+            ev.target.disabled = false;
+          }
+        } });
+      const cancel = el('button', { class: 'btn ghost sm', type: 'button', text: 'Cancel',
+        onclick: async (ev) => {
+          ev.target.disabled = true;
+          try {
+            await postJSON('/api/appointments/' + a.id + '/cancel', { note: 'cancelled at the desk' });
+            msg.textContent = 'Cancelled ' + (a.mrn ?? '') + ' — ' + clock(a.starts_at);
+            await loadList();
+          } catch (err) {
+            msg.textContent = 'Could not cancel: ' + (err.body?.error || err.message);
+            ev.target.disabled = false;
+          }
+        } });
+      return open ? el('span', { class: 'row' }, reshuffle, cancel) : el('span', { class: 'hint', text: a.status });
+    };
+
+    listWrap.replaceChildren(table(['Time', 'Patient', 'Clinician', 'Room', 'Duration', 'Status', 'Actions'],
+      rows.map((a) => [clock(a.starts_at), (a.full_name ?? '') + ' · ' + (a.mrn ?? ''),
+        a.clinician_name ?? '—', a.resource_name ?? '—', (a.duration_min ?? 30) + ' min', a.status, act(a)])));
+  };
+
+  patientSearch.addEventListener('input', async (ev) => {
+    const q = ev.target.value.trim();
+    if (q.length < 2) { results.replaceChildren(); return; }
+    const hits = await getJSON('/api/patients?q=' + encodeURIComponent(q)).catch(() => []);
+    results.replaceChildren(...hits.slice(0, 5).map((p) => el('button', {
+      class: 'btn ghost sm', type: 'button', text: p.given_name + ' ' + p.family_name + ' · ' + p.mrn,
+      onclick: () => { chosen = p; msg.textContent = 'Patient: ' + p.mrn; },
+    })));
+  });
+
+  const resources = await getJSON('/api/resources').catch(() => []);
+  resourceSel.replaceChildren(...(resources.length
+    ? resources.map((r) => el('option', { value: String(r.id), text: r.name + (r.kind ? ' · ' + r.kind : '') }))
+    : [el('option', { value: '', text: 'no rooms configured' })]));
+
+  dayInput.addEventListener('change', loadList);
+
+  chart().replaceChildren(head('Appointments'),
+    el('div', { class: 'row' }, el('span', { class: 'hint', text: 'Day' }), dayInput),
+    listWrap,
+    el('section', { class: 'card' },
+      el('h2', { text: 'Book an appointment' }),
+      el('div', { class: 'form-grid' },
+        el('label', { class: 'field' }, el('span', { text: 'Patient' }), patientSearch),
+        el('label', { class: 'field' }, el('span', { text: 'Room' }), resourceSel),
+        el('label', { class: 'field' }, el('span', { text: 'Starts' }), startInput),
+        el('label', { class: 'field' }, el('span', { text: 'Duration' }), durInput)),
+      results, el('div', { class: 'row' }, bookBtn), msg));
+  await loadList();
+}
+
+async function tasks() {
+  const status = el('p', { class: 'hint', id: 'task-msg' });
+  const wrap = el('div', { id: 'task-list' });
+  const filter = el('select', { id: 'task-filter' },
+    ...[['open', 'Open and in progress'], ['', 'Everything'], ['done', 'Completed'], ['cancelled', 'Cancelled']]
+      .map(([v, label]) => el('option', { value: v, text: label })));
+
+  const load = async () => {
+    const rows = await getJSON('/api/work-items' + (filter.value ? '?status=' + filter.value : '')).catch(() => []);
+    if (!rows.length) { wrap.replaceChildren(hint('Nothing on the list.')); return; }
+    wrap.replaceChildren(table(['When', 'Kind', 'Title', 'Priority', 'Assignee', 'Status', 'Action'],
+      rows.map((w) => {
+        const when = (w.starts_at ?? w.due_at ?? '').slice(0, 16).replace('T', ' ');
+        const actions = el('span', { class: 'row' });
+        if (w.status === 'open') actions.append(el('button', { class: 'btn ghost sm', type: 'button', text: 'Start',
+          onclick: async () => {
+            try { await postJSON('/api/work-items/' + w.id + '/start', {}); status.textContent = 'Started: ' + w.title; await load(); }
+            catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+          } }));
+        if (w.status === 'open' || w.status === 'in_progress') {
+          actions.append(el('button', { class: 'btn primary sm', type: 'button', text: 'Done',
+            onclick: async () => {
+              try { await postJSON('/api/work-items/' + w.id + '/complete', {}); status.textContent = 'Completed: ' + w.title; await load(); }
+              catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+            } }));
+        }
+        if (w.status === 'done') {
+          actions.append(el('button', { class: 'btn ghost sm', type: 'button', text: 'Reopen',
+            onclick: async () => {
+              try { await postJSON('/api/work-items/' + w.id + '/reopen', {}); status.textContent = 'Reopened: ' + w.title; await load(); }
+              catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+            } }));
+        }
+        if (w.status !== 'done' && w.status !== 'cancelled') {
+          actions.append(el('button', { class: 'btn ghost sm', type: 'button', text: 'Cancel',
+            onclick: async () => {
+              const reason = window.prompt('Why is this being cancelled?');
+              if (!reason) return;
+              try { await postJSON('/api/work-items/' + w.id + '/cancel', { reason }); status.textContent = 'Cancelled: ' + w.title; await load(); }
+              catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+            } }));
+        }
+        return [when, w.kind, w.title, w.priority, w.assignee_name ?? '—', w.status, actions];
+      })));
+  };
+
+  const kindSel = el('select', { name: 'kind' },
+    el('option', { value: 'task', text: 'task' }), el('option', { value: 'event', text: 'event' }));
+  const form = el('form', { class: 'card' },
+    el('h2', { text: 'Add a work item' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Title' }), el('input', { name: 'title', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'Kind' }), kindSel),
+      el('label', { class: 'field' }, el('span', { text: 'Priority' }),
+        el('select', { name: 'priority' }, ...['low', 'normal', 'high', 'urgent'].map((p) => el('option', { value: p, text: p })))),
+      el('label', { class: 'field' }, el('span', { text: 'Due (task)' }), el('input', { name: 'dueAt', type: 'datetime-local' })),
+      el('label', { class: 'field' }, el('span', { text: 'Starts (event)' }), el('input', { name: 'startsAt', type: 'datetime-local' })),
+      el('label', { class: 'field' }, el('span', { text: 'Ends (event)' }), el('input', { name: 'endsAt', type: 'datetime-local' }))),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', text: 'Add' })));
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(form));
+    const body = { title: d.title, kind: d.kind, priority: d.priority };
+    if (d.kind === 'task') body.dueAt = d.dueAt ? new Date(d.dueAt).toISOString() : null;
+    else { body.startsAt = d.startsAt ? new Date(d.startsAt).toISOString() : null; body.endsAt = d.endsAt ? new Date(d.endsAt).toISOString() : null; }
+    try {
+      await postJSON('/api/work-items', body);
+      status.textContent = 'Added: ' + d.title;
+      form.reset();
+      await load();
+    } catch (err) {
+      const code = err.body?.error;
+      status.textContent = code === 'due_required' ? 'A task needs a due time'
+        : code === 'window_required' ? 'An event needs a start and an end'
+          : 'Refused: ' + (code || err.message);
+    }
+  });
+
+  filter.addEventListener('change', load);
+  chart().replaceChildren(head('Tasks & events'),
+    el('div', { class: 'row' }, el('span', { class: 'hint', text: 'Show' }), filter),
+    wrap, form, status);
+  await load();
+}
+
+async function messages() {
+  const status = el('p', { class: 'hint', id: 'msg-status' });
+  const listWrap = el('div', { id: 'msg-list' });
+  const view = el('div', { id: 'msg-view' });
+
+  const openThread = async (id) => {
+    const t = await getJSON('/api/threads/' + id).catch((err) => ({ error: err.message }));
+    if (t.error) { view.replaceChildren(hint('Could not open: ' + t.error)); return; }
+    await postJSON('/api/threads/' + id + '/read', {}).catch(() => {});
+    const body = el('textarea', { name: 'body', rows: '3', placeholder: 'Write a reply…' });
+    const send = el('button', { class: 'btn primary', type: 'button', text: 'Send' });
+    send.addEventListener('click', async () => {
+      if (!body.value.trim()) { status.textContent = 'Type a message first.'; return; }
+      send.disabled = true;
+      try {
+        await postJSON('/api/threads/' + id + '/messages', { body: body.value.trim() });
+        body.value = '';
+        status.textContent = 'Sent';
+        await openThread(id);
+        await loadList();
+      } catch (err) {
+        status.textContent = err.body?.error === 'thread_closed' ? 'That thread is closed.' : 'Send failed: ' + (err.body?.error || err.message);
+      } finally { send.disabled = false; }
+    });
+    view.replaceChildren(el('section', { class: 'card' },
+      el('h2', { text: t.subject }),
+      el('p', { class: 'hint', text: t.participants.map((p) => p.display_name).join(' · ') + (t.closed_at ? ' · closed' : '') }),
+      el('div', { class: 'msg-thread' }, ...t.messages.map((m) => el('div', { class: 'msg' },
+        el('div', { class: 'msg-head', text: (m.author_name ?? 'system') + ' · ' + String(m.created_at).slice(0, 16).replace('T', ' ') }),
+        el('div', { class: 'msg-body', text: m.body })))),
+      t.closed_at ? el('p', { class: 'hint', text: 'This thread is closed.' }) : el('div', {}, body, el('div', { class: 'row' }, send))));
+  };
+
+  const loadList = async () => {
+    const rows = await getJSON('/api/threads').catch(() => []);
+    if (!rows.length) { listWrap.replaceChildren(hint('No messages yet.')); return; }
+    listWrap.replaceChildren(table(['Unread', 'Subject', 'Participants', 'Last message', ''],
+      rows.map((t) => [String(t.unread), t.subject, (t.participants ?? '').slice(0, 40),
+        (t.last_body ?? '').slice(0, 60),
+        el('button', { class: 'btn ghost sm', type: 'button', text: 'Open', onclick: () => openThread(t.id) })])));
+  };
+
+  const form = el('form', { class: 'card' },
+    el('h2', { text: 'Start a conversation' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Subject' }), el('input', { name: 'subject', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'To (user id)' }), el('input', { name: 'to', type: 'number', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'Message' }), el('input', { name: 'body' }))),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', text: 'Send' })));
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(form));
+    try {
+      await postJSON('/api/threads', { subject: d.subject, kind: 'direct', participantIds: [Number(d.to)], body: d.body || null });
+      status.textContent = 'Thread started';
+      form.reset();
+      await loadList();
+    } catch (err) {
+      status.textContent = 'Could not start: ' + (err.body?.error || err.message);
+    }
+  });
+
+  chart().replaceChildren(head('Internal communications'), listWrap, view, form, status);
+  await loadList();
+}
+
+async function optical() {
+  const status = el('p', { class: 'hint', id: 'opt-msg' });
+  const wrap = el('div', { id: 'opt-list' });
+  const pending = el('div', { id: 'opt-view' });
+  let chosen = null;
+
+  const load = async () => {
+    const rows = await getJSON('/api/optical/orders?status=open').catch(() => []);
+    if (!rows.length) { wrap.replaceChildren(hint('No open optical orders.')); return; }
+    wrap.replaceChildren(table(['Order', 'Patient', 'Kind', 'Frame', 'Lens', 'Total', 'Status', 'Workshop'],
+      rows.map((o) => {
+        const act = el('span', { class: 'row' });
+        if (o.status === 'ordered') act.append(el('button', { class: 'btn ghost sm', type: 'button', text: 'To workshop',
+          onclick: async () => { try { await postJSON('/api/optical/orders/' + o.id + '/advance', { to: 'in_workshop' }); status.textContent = '#' + o.id + ' in workshop'; await load(); } catch (e) { status.textContent = 'Refused: ' + (e.body?.error || e.message); } } }));
+        if (o.status === 'in_workshop') act.append(el('button', { class: 'btn ghost sm', type: 'button', text: 'Ready',
+          onclick: async () => { try { await postJSON('/api/optical/orders/' + o.id + '/advance', { to: 'ready' }); status.textContent = '#' + o.id + ' ready'; await load(); } catch (e) { status.textContent = 'Refused: ' + (e.body?.error || e.message); } } }));
+        if (o.status === 'ready') act.append(el('button', { class: 'btn primary sm', type: 'button', text: 'Dispense',
+          onclick: async () => { try { await postJSON('/api/optical/orders/' + o.id + '/advance', { to: 'dispensed' }); status.textContent = '#' + o.id + ' dispensed'; await load(); } catch (e) { status.textContent = 'Refused: ' + (e.body?.error || e.message); } } }));
+        if (!o.invoice_id) act.append(el('button', { class: 'btn ghost sm', type: 'button', text: 'Invoice',
+          onclick: async () => { try { const r = await postJSON('/api/optical/orders/' + o.id + '/invoice', {}); status.textContent = 'Invoiced #' + r.invoice_id; await load(); } catch (e) { status.textContent = 'Refused: ' + (e.body?.error || e.message); } } }));
+        return ['#' + o.id, o.patient_name + ' · ' + o.mrn, o.kind, o.frame_code ?? '—', o.lens_code ?? '—', money(o.total_cents), o.status, act];
+      })));
+  };
+
+  const q = el('input', { type: 'search', placeholder: 'Find patient', id: 'opt-q' });
+  const hits = el('div', { class: 'row', id: 'opt-hits' });
+  q.addEventListener('input', async (ev) => {
+    const term = ev.target.value.trim();
+    if (term.length < 2) { hits.replaceChildren(); return; }
+    const found = await getJSON('/api/patients?q=' + encodeURIComponent(term)).catch(() => []);
+    hits.replaceChildren(...found.slice(0, 4).map((p) => el('button', {
+      class: 'btn ghost sm', type: 'button', text: p.given_name + ' ' + p.family_name + ' · ' + p.mrn,
+      onclick: () => { chosen = p; status.textContent = 'Patient ' + p.mrn + ' selected'; },
+    })));
+  });
+
+  const form = el('form', { class: 'card' },
+    el('h2', { text: 'New prescription' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Right sphere' }), el('input', { name: 'rs', type: 'number', step: '0.25' })),
+      el('label', { class: 'field' }, el('span', { text: 'Right cyl' }), el('input', { name: 'rc', type: 'number', step: '0.25' })),
+      el('label', { class: 'field' }, el('span', { text: 'Right axis' }), el('input', { name: 'ra', type: 'number', min: '1', max: '180' })),
+      el('label', { class: 'field' }, el('span', { text: 'Left sphere' }), el('input', { name: 'ls', type: 'number', step: '0.25' })),
+      el('label', { class: 'field' }, el('span', { text: 'Left cyl' }), el('input', { name: 'lc', type: 'number', step: '0.25' })),
+      el('label', { class: 'field' }, el('span', { text: 'Left axis' }), el('input', { name: 'la', type: 'number', min: '1', max: '180' })),
+      el('label', { class: 'field' }, el('span', { text: 'Frame code' }), el('input', { name: 'frameCode', placeholder: 'OPT-FRAME-1' })),
+      el('label', { class: 'field' }, el('span', { text: 'Lens code' }), el('input', { name: 'lensCode', placeholder: 'OPT-LENS-SV' }))),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', text: 'Prescribe and order' })));
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!chosen) { status.textContent = 'Choose a patient first.'; return; }
+    const d = Object.fromEntries(new FormData(form));
+    try {
+      const rx = await postJSON('/api/optical/prescriptions', { patientId: chosen.id, eyes: {
+        right: { sphere: d.rs === '' ? null : Number(d.rs), cylinder: d.rc === '' ? null : Number(d.rc), axis: d.ra === '' ? null : Number(d.ra) },
+        left: { sphere: d.ls === '' ? null : Number(d.ls), cylinder: d.lc === '' ? null : Number(d.lc), axis: d.la === '' ? null : Number(d.la) },
+      } });
+      await postJSON('/api/optical/orders', { patientId: chosen.id, prescriptionId: rx.id,
+        frameCode: d.frameCode || null, lensCode: d.lensCode || null });
+      status.textContent = 'Prescription #' + rx.id + ' and order placed';
+      form.reset(); hits.replaceChildren(); q.value = ''; chosen = null;
+      await load();
+    } catch (err) {
+      const code = err.body?.error;
+      status.textContent = code === 'axis_required' ? 'A cylinder needs an axis'
+        : code === 'invalid_axis' ? 'Axis must be 1–180' : 'Refused: ' + (code || err.message);
+    }
+  });
+
+  chart().replaceChildren(head('Optical retail'),
+    el('div', { class: 'form-grid' }, el('label', { class: 'field' }, el('span', { text: 'Patient' }), q)),
+    hits, wrap, form, status);
+  await load();
+}
+
+async function banking() {
+  const status = el('p', { class: 'hint', id: 'bank-msg' });
+  const accountsWrap = el('div', { id: 'bank-accounts' });
+  const ledgerWrap = el('div', { id: 'bank-ledger' });
+  let accounts = [];
+
+  const loadLedger = async () => {
+    const rows = await getJSON('/api/bank/transactions').catch(() => []);
+    if (!rows.length) { ledgerWrap.replaceChildren(hint('No bank transactions yet.')); return; }
+    ledgerWrap.replaceChildren(table(['When', 'Account', 'Kind', 'Amount', 'Reference', 'Reconciled', ''],
+      rows.map((t) => [String(t.at).slice(0, 16).replace('T', ' '), t.account_name, t.kind,
+        money(t.amount_cents), t.reference ?? '—', t.statement_ref ?? '—',
+        t.statement_ref ? el('span', { class: 'chip', text: 'reconciled' }) : el('button', {
+          class: 'btn ghost sm', type: 'button', text: 'Reconcile',
+          onclick: async () => {
+            const ref = window.prompt('Statement reference for this entry?');
+            if (!ref) return;
+            try {
+              await postJSON('/api/bank/transactions/' + t.id + '/reconcile', { statementRef: ref });
+              status.textContent = 'Reconciled ' + money(t.amount_cents);
+              await loadLedger();
+            } catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+          } })])));
+  };
+
+  const loadAccounts = async () => {
+    accounts = await getJSON('/api/bank/accounts').catch(() => []);
+    if (!accounts.length) { accountsWrap.replaceChildren(hint('No accounts yet — open one below.')); return; }
+    accountsWrap.replaceChildren(table(['Account', 'Kind', 'Currency', 'Balance', 'Entries'],
+      accounts.map((a) => [a.name, a.kind, a.currency, money(a.balance_cents), String(a.entries)])));
+  };
+
+  const accountOption = (a) => el('option', { value: String(a.id), text: a.name + ' · ' + money(a.balance_cents) });
+  const accountSelect = (name, label) => el('label', { class: 'field' }, el('span', { text: label }),
+    el('select', { name, class: 'bank-account-select' }, ...accounts.map(accountOption)));
+
+  // the forms are built before the first fetch resolves, so their account lists are filled in once the
+  // accounts are known — an empty select is what made the first transfer attempt impossible
+  const refillAccountSelects = () => {
+    for (const sel of document.querySelectorAll('.bank-account-select')) {
+      const previous = sel.value;
+      sel.replaceChildren(...accounts.map(accountOption));
+      if (previous && [...sel.options].some((o) => o.value === previous)) sel.value = previous;
+    }
+  };
+
+  const openForm = el('form', { class: 'card' },
+    el('h2', { text: 'Open an account' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Name' }), el('input', { name: 'name', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'Kind' }),
+        el('select', { name: 'kind' }, ...['cash', 'bank', 'card', 'mobile'].map((k) => el('option', { value: k, text: k })))),
+      el('label', { class: 'field' }, el('span', { text: 'Opening balance (cents)' }), el('input', { name: 'opening', type: 'number', value: '0' }))),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', text: 'Open' })));
+
+  openForm.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(openForm));
+    try {
+      await postJSON('/api/bank/accounts', { name: d.name, kind: d.kind, openingBalanceCents: Number(d.opening) || 0 });
+      status.textContent = 'Opened ' + d.name;
+      openForm.reset();
+      await loadAccounts(); refillAccountSelects(); await loadLedger();
+    } catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+  });
+
+  const moveForm = el('form', { class: 'card' },
+    el('h2', { text: 'Post a transaction' }),
+    el('div', { class: 'form-grid' },
+      accountSelect('accountId', 'Account'),
+      el('label', { class: 'field' }, el('span', { text: 'Kind' }),
+        el('select', { name: 'kind' }, ...['deposit', 'withdrawal', 'fee', 'refund'].map((k) => el('option', { value: k, text: k })))),
+      el('label', { class: 'field' }, el('span', { text: 'Amount (cents)' }), el('input', { name: 'amount', type: 'number', min: '1', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'Reference' }), el('input', { name: 'reference' }))),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', text: 'Post' })));
+
+  moveForm.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(moveForm));
+    try {
+      await postJSON('/api/bank/transactions', { accountId: Number(d.accountId), kind: d.kind,
+        amountCents: Number(d.amount), reference: d.reference || null });
+      status.textContent = d.kind + ' posted: ' + money(Number(d.amount));
+      moveForm.reset();
+      await loadAccounts(); await loadLedger();
+    } catch (err) {
+      const code = err.body?.error;
+      status.textContent = code === 'insufficient_funds' ? 'Refused: that account does not hold that much'
+        : 'Refused: ' + (code || err.message);
+    }
+  });
+
+  const transferForm = el('form', { class: 'card' },
+    el('h2', { text: 'Transfer between accounts' }),
+    el('div', { class: 'form-grid' },
+      accountSelect('fromAccountId', 'From'),
+      accountSelect('toAccountId', 'To'),
+      el('label', { class: 'field' }, el('span', { text: 'Amount (cents)' }), el('input', { name: 'amount', type: 'number', min: '1', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'Reference' }), el('input', { name: 'reference' }))),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', text: 'Transfer' })));
+
+  transferForm.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(transferForm));
+    try {
+      await postJSON('/api/bank/transfer', { fromAccountId: Number(d.fromAccountId), toAccountId: Number(d.toAccountId),
+        amountCents: Number(d.amount), reference: d.reference || null });
+      status.textContent = 'Transferred ' + money(Number(d.amount));
+      await loadAccounts(); await loadLedger();
+    } catch (err) {
+      const code = err.body?.error;
+      status.textContent = code === 'same_account' ? 'Refused: choose two different accounts'
+        : code === 'insufficient_funds' ? 'Refused: the source account does not hold that much'
+          : 'Refused: ' + (code || err.message);
+    }
+  });
+
+  chart().replaceChildren(head('Banking'),
+    el('h2', { text: 'Accounts' }), accountsWrap,
+    el('h2', { text: 'Ledger' }), ledgerWrap,
+    openForm, moveForm, transferForm, status);
+  await loadAccounts();
+  refillAccountSelects();
+  await loadLedger();
+}
+
+async function payables() {
+  const status = el('p', { class: 'hint', id: 'ap-msg' });
+  const summaryWrap = el('div', { id: 'ap-summary' });
+  const listWrap = el('div', { id: 'ap-list' });
+  let suppliers = [];
+  let accounts = [];
+
+  const loadSummary = async () => {
+    const s = await getJSON('/api/payables/summary').catch(() => null);
+    if (!s) { summaryWrap.replaceChildren(hint('Could not read the payables summary.')); return; }
+    summaryWrap.replaceChildren(
+      el('p', { class: 'hint', text: 'Outstanding ' + money(s.total_outstanding_cents) + ' · overdue ' + money(s.overdue_total_cents) }),
+      table(['Supplier', 'Invoiced', 'Paid', 'Outstanding'],
+        s.suppliers.map((r) => [r.name, money(r.invoiced_cents), money(r.paid_cents), money(r.outstanding_cents)])));
+  };
+
+  const loadInvoices = async () => {
+    const rows = await getJSON('/api/supplier-invoices?status=open').catch(() => []);
+    if (!rows.length) { listWrap.replaceChildren(hint('No open supplier invoices.')); return; }
+    listWrap.replaceChildren(table(['Number', 'Supplier', 'Date', 'Total', 'Outstanding', 'Status', 'Actions'],
+      rows.map((i) => {
+        const act = el('span', { class: 'row' });
+        if (i.status === 'received') act.append(el('button', { class: 'btn ghost sm', type: 'button', text: 'Match',
+          onclick: async () => {
+            try { const r = await postJSON('/api/supplier-invoices/' + i.id + '/match', {});
+              status.textContent = 'Matched ' + i.number + ': ' + r.match_state + (r.variance_cents ? ' (variance ' + money(r.variance_cents) + ')' : '');
+              await loadInvoices(); await loadSummary(); }
+            catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+          } }));
+        if (i.status === 'matched' || i.status === 'disputed') act.append(el('button', { class: 'btn ghost sm', type: 'button', text: 'Approve',
+          onclick: async () => {
+            try { await postJSON('/api/supplier-invoices/' + i.id + '/approve', {});
+              status.textContent = 'Approved ' + i.number; await loadInvoices(); }
+            catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+          } }));
+        if (i.status === 'approved' && accounts.length) act.append(el('button', { class: 'btn primary sm', type: 'button', text: 'Pay',
+          onclick: async () => {
+            const amount = window.prompt('Amount to pay in cents (blank = ' + i.outstanding_cents + ' outstanding)');
+            try {
+              const out = await postJSON('/api/supplier-payments', { supplierId: i.supplier_id, accountId: accounts[0].id,
+                allocations: [{ invoiceId: i.id, amountCents: amount === null || amount === '' ? null : Number(amount) }] });
+              status.textContent = 'Paid ' + money(out.amount_cents) + ' on ' + i.number;
+              await loadInvoices(); await loadSummary();
+            } catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); }
+          } }));
+        return [i.number, i.supplier_name, i.invoice_date, money(i.total_cents), money(i.outstanding_cents), i.status, act];
+      })));
+  };
+
+  const supplierSel = el('select', { name: 'supplierId', class: 'ap-supplier-select' });
+  const form = el('form', { class: 'card' },
+    el('h2', { text: 'Book a supplier invoice' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Supplier' }), supplierSel),
+      el('label', { class: 'field' }, el('span', { text: 'Invoice number' }), el('input', { name: 'number', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'Invoice date' }), el('input', { name: 'invoiceDate', type: 'date', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'Purchase order id' }), el('input', { name: 'poId', type: 'number' })),
+      el('label', { class: 'field' }, el('span', { text: 'PO line id' }), el('input', { name: 'poLineId', type: 'number' })),
+      el('label', { class: 'field' }, el('span', { text: 'Quantity' }), el('input', { name: 'qty', type: 'number', min: '1', required: 'required' })),
+      el('label', { class: 'field' }, el('span', { text: 'Unit cost (cents)' }), el('input', { name: 'unitCost', type: 'number', min: '0', required: 'required' }))),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', text: 'Book invoice' })));
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(form));
+    try {
+      const inv = await postJSON('/api/supplier-invoices', {
+        supplierId: Number(d.supplierId), poId: d.poId ? Number(d.poId) : null, number: d.number,
+        invoiceDate: d.invoiceDate, lines: [{ poLineId: d.poLineId ? Number(d.poLineId) : null,
+          qtyInvoiced: Number(d.qty), unitCostCents: Number(d.unitCost) }],
+      });
+      status.textContent = 'Booked ' + inv.number + ' for ' + money(inv.total_cents);
+      form.reset();
+      await loadInvoices(); await loadSummary();
+    } catch (err) {
+      const code = err.body?.error;
+      status.textContent = code === 'duplicate_invoice' ? 'Refused: that invoice number is already booked'
+        : 'Refused: ' + (code || err.message);
+    }
+  });
+
+  suppliers = await getJSON('/api/suppliers').catch(() => []);
+  accounts = await getJSON('/api/bank/accounts').catch(() => []);
+  supplierSel.replaceChildren(...suppliers.map((s) => el('option', { value: String(s.id), text: s.name + ' (' + s.code + ')' })));
+
+  chart().replaceChildren(head('Payables'),
+    el('h2', { text: 'Supplier balances' }), summaryWrap,
+    el('h2', { text: 'Open invoices' }), listWrap,
+    form, status);
+  await loadSummary();
+  await loadInvoices();
+}
+
+
+/**
+ * Radiology: imaging orders, report authoring and authorised finalisation.
+ *
+ * A report is a draft until someone holding `result.finalize` signs it off, and after that it is read-only.
+ * The workspace shows the draft state plainly so nobody mistakes an unsigned report for a result.
+ */
+async function radiology() {
+  const status = el('p', { class: 'hint', id: 'rad-msg' });
+  const wrap = el('div', { id: 'rad-list' });
+
+  const load = async () => {
+    const orders = await getJSON('/api/lab/worklist?kind=imaging').catch(() => []);
+    if (!orders.length) { wrap.replaceChildren(hint('No imaging orders on the worklist.')); return; }
+
+    const rows = [];
+    for (const o of orders) {
+      const reports = await getJSON('/api/orders/' + o.id + '/radiology-reports').catch(() => []);
+      const draft = (reports ?? []).find((r) => r.status !== 'final');
+      const final = (reports ?? []).filter((r) => r.status === 'final');
+
+      const findings = el('textarea', { rows: '2', placeholder: 'Findings', style: 'width:100%' });
+      const impression = el('input', { type: 'text', placeholder: 'Impression (required)', style: 'width:100%' });
+      const severity = el('select', {},
+        ...['routine', 'urgent', 'critical'].map((v) => el('option', { value: v, text: v })));
+      const form = el('div', { class: 'stack', style: 'display:none' }, findings, impression, severity);
+
+      const write = el('button', { class: 'btn ghost sm', type: 'button', text: draft ? 'View draft' : 'Write report',
+        onclick: async () => {
+          form.style.display = form.style.display === 'none' ? '' : 'none';
+          if (draft) { findings.value = draft.findings ?? ''; impression.value = draft.impression ?? ''; severity.value = draft.severity ?? 'routine'; }
+        } });
+
+      const save = el('button', { class: 'btn primary sm', type: 'button', text: 'Save draft',
+        onclick: async (ev) => {
+          if (!impression.value.trim()) { status.textContent = 'A report needs an impression.'; return; }
+          ev.target.disabled = true;
+          try {
+            await postJSON('/api/orders/' + o.id + '/radiology-reports', {
+              findings: findings.value.trim() || null, impression: impression.value.trim(), severity: severity.value,
+            });
+            status.textContent = 'Draft saved for ' + o.label;
+            await load();
+          } catch (err) {
+            const code = err.body?.error;
+            status.textContent = code === 'draft_exists' ? 'That order already has a draft — finalise it first'
+              : 'Refused: ' + (code || err.message);
+            ev.target.disabled = false;
+          }
+        } });
+
+      const finalise = draft
+        ? el('button', { class: 'btn primary sm', type: 'button', text: 'Finalise',
+            onclick: async (ev) => {
+              ev.target.disabled = true;
+              try {
+                await postJSON('/api/radiology-reports/' + draft.id + '/finalize', {});
+                status.textContent = 'Finalised report for ' + o.label;
+                await load();
+              } catch (err) { status.textContent = 'Refused: ' + (err.body?.error || err.message); ev.target.disabled = false; }
+            } })
+        : null;
+
+      rows.push([o.label, o.patient_name + ' · ' + o.mrn, o.priority, o.status,
+        draft ? 'draft' : (final.length ? 'final (' + final.length + ')' : 'none'),
+        el('span', { class: 'row' }, write, save, finalise, form)]);
+    }
+
+    wrap.replaceChildren(table(['Order', 'Patient', 'Priority', 'Status', 'Report', 'Actions'], rows));
+  };
+
+  chart().replaceChildren(head('Radiology'),
+    el('p', { class: 'hint', text: 'A report stays a draft until it is finalised; a final report cannot be edited.' }),
+    wrap, status);
+  await load();
+}
+
+const ROUTES = {
+  dashboard,
+  reception,
+  appointments,
+  tasks,
+  messages,
+  optical,
+  wards,
+  laboratory: () => worklist('lab', 'Laboratory worklist'),
+  radiology,
+  pharmacy,
+  billing,
+  procurement,
+  banking,
+  payables,
+  reports,
+  administration,
+};
+
+export async function openDepartment(id) {
+  const fn = ROUTES[id];
+  if (!fn) return;
+  chart().replaceChildren(head('Loading…'), el('div', { class: 'muted', text: 'Loading department…' }));
+  try {
+    await fn();
+    document.querySelectorAll('.dept').forEach((b) => b.classList.toggle('active', b.dataset.dept === id));
+  } catch (err) {
+    chart().replaceChildren(head('Department unavailable'), el('p', { class: 'hint', text: err.message }));
+  }
+}
+
+export function wireDepartments() {
+  const nav = document.getElementById('dept-nav');
+  if (!nav) return;
+  nav.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('.dept');
+    if (btn) openDepartment(btn.dataset.dept);
+  });
+}

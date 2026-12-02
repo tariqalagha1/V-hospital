@@ -1,0 +1,47 @@
+{
+  "budgets": {
+    "read": 150,
+    "write": 250,
+    "login": 2000,
+    "readDuringLogin": 150
+  },
+  "measured": {
+    "scryptMs": {
+      "min": 118,
+      "median": 125,
+      "max": 229
+    },
+    "loginMs": {
+      "min": 258,
+      "max": 361
+    },
+    "patientSearch": {
+      "median": 7,
+      "p95": 120
+    },
+    "readDuringLoginMs": {
+      "median": 4,
+      "max": 16,
+      "loginTook": 323
+    },
+    "encounterRead": {
+      "median": 6,
+      "p95": 9
+    },
+    "noteWrite": {
+      "median": 8,
+      "p95": 14
+    },
+    "orderWrite": {
+      "median": 6,
+      "p95": 8
+    }
+  },
+  "verdict": {
+    "read": "PASS",
+    "write": "PASS",
+    "login": "PASS",
+    "nonBlocking": "PASS"
+  },
+  "note": "Sign-in cost is dominated by scrypt (deliberate). Raising N would exceed the login budget on this CPU."
+}

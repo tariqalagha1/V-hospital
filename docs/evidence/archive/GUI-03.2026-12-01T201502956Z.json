@@ -1,0 +1,34 @@
+{
+  "requirement": "GUI-03",
+  "scenario": "radiology",
+  "build": "8a593c1206df8210",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-01T20:15:02.956Z",
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "doctor"
+    },
+    {
+      "step": "stage-imaging-order",
+      "value": "201 order=11"
+    },
+    {
+      "step": "open-radiology",
+      "value": "radiology"
+    },
+    {
+      "step": "write-report",
+      "value": "Draft saved for Chest X-ray"
+    },
+    {
+      "step": "finalise-report",
+      "value": "Finalised report for Chest X-ray"
+    },
+    {
+      "step": "verify-and-immutability",
+      "value": "PASS report=3 status=final impression=Normal chest radiograph. refinalize=409 already_final"
+    }
+  ]
+}

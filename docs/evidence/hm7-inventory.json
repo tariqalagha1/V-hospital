@@ -1,0 +1,1100 @@
+{
+  "source": {
+    "file": "demo.db.db3",
+    "sha256": "18aa85e8570162b510851a57da0efd7f2924982810de455ada259bbc187899a3"
+  },
+  "tables": 243,
+  "modules": [
+    {
+      "ID": 1,
+      "Name": "Base",
+      "Version": "6.0.8.0"
+    },
+    {
+      "ID": 2,
+      "Name": "Biometrics",
+      "Version": "4.6.0.32371"
+    },
+    {
+      "ID": 3,
+      "Name": "Office",
+      "Version": "7.0.1.0"
+    },
+    {
+      "ID": 4,
+      "Name": "ERP",
+      "Version": "7.0.6.0"
+    },
+    {
+      "ID": 5,
+      "Name": "Imaging",
+      "Version": "6.2.1.0"
+    },
+    {
+      "ID": 6,
+      "Name": "Medical",
+      "Version": "7.0.27.0"
+    },
+    {
+      "ID": 7,
+      "Name": "Communication",
+      "Version": "5.2.0.0"
+    },
+    {
+      "ID": 8,
+      "Name": "Forms",
+      "Version": "4.6.0.0"
+    },
+    {
+      "ID": 9,
+      "Name": "Messaging",
+      "Version": "4.6.0.0"
+    },
+    {
+      "ID": 10,
+      "Name": "AI",
+      "Version": "7.0.3.0"
+    }
+  ],
+  "uiModules": [],
+  "formTemplates": [
+    {
+      "ID": 1,
+      "Name": "Lab Cholesterol"
+    },
+    {
+      "ID": 2,
+      "Name": "Vitals"
+    },
+    {
+      "ID": 3,
+      "Name": "Surgical History"
+    },
+    {
+      "ID": 4,
+      "Name": "Social History"
+    },
+    {
+      "ID": 5,
+      "Name": "Review of Systems"
+    },
+    {
+      "ID": 6,
+      "Name": "Physical Exam"
+    },
+    {
+      "ID": 7,
+      "Name": "Medical History"
+    },
+    {
+      "ID": 8,
+      "Name": "Lab"
+    },
+    {
+      "ID": 9,
+      "Name": "HPI"
+    },
+    {
+      "ID": 10,
+      "Name": "Family History"
+    },
+    {
+      "ID": 11,
+      "Name": "CT Calcium Score"
+    },
+    {
+      "ID": 12,
+      "Name": "BMI"
+    }
+  ],
+  "reportTemplates": [
+    {
+      "ID": 1,
+      "Name": "Contact Letter Sample"
+    },
+    {
+      "ID": 2,
+      "Name": "Assigned Tasks with SubReport"
+    },
+    {
+      "ID": 3,
+      "Name": "Assigned Tasks with Groupping"
+    },
+    {
+      "ID": 4,
+      "Name": "Notes"
+    },
+    {
+      "ID": 5,
+      "Name": "Contacts Envelope"
+    },
+    {
+      "ID": 6,
+      "Name": "Contacts"
+    },
+    {
+      "ID": 7,
+      "Name": "Copayer Income by Type"
+    },
+    {
+      "ID": 8,
+      "Name": "CustomerInvoice.ItemTypes.Summary"
+    },
+    {
+      "ID": 9,
+      "Name": "CustomerInvoice.ItemTypes"
+    },
+    {
+      "ID": 10,
+      "Name": "SupplierInvoice.Reimbursement"
+    },
+    {
+      "ID": 11,
+      "Name": "SupplierInvoice.ExternalClaim"
+    },
+    {
+      "ID": 12,
+      "Name": "PurchaseOrder"
+    },
+    {
+      "ID": 13,
+      "Name": "CustomerEstimate"
+    },
+    {
+      "ID": 14,
+      "Name": "CompanyHeader"
+    },
+    {
+      "ID": 15,
+      "Name": "Transfer Request"
+    },
+    {
+      "ID": 16,
+      "Name": "Transfer"
+    },
+    {
+      "ID": 17,
+      "Name": "CustomerInvoice.CustomFields"
+    },
+    {
+      "ID": 18,
+      "Name": "CustomerInvoice.Payments"
+    },
+    {
+      "ID": 19,
+      "Name": "CustomerInvoice.Categories.Codes"
+    },
+    {
+      "ID": 20,
+      "Name": "CustomerInvoice.Categories"
+    },
+    {
+      "ID": 21,
+      "Name": "4'' Item BarCode39"
+    },
+    {
+      "ID": 22,
+      "Name": "2'' Item Barcode39"
+    },
+    {
+      "ID": 23,
+      "Name": "Receipt"
+    },
+    {
+      "ID": 24,
+      "Name": "Supplier Return"
+    },
+    {
+      "ID": 25,
+      "Name": "PurchasesDetails"
+    },
+    {
+      "ID": 26,
+      "Name": "Purchases"
+    },
+    {
+      "ID": 27,
+      "Name": "UnpaidCustomerInvoices"
+    },
+    {
+      "ID": 28,
+      "Name": "UnpaidSupplierInvoices"
+    },
+    {
+      "ID": 29,
+      "Name": "RetailSales"
+    },
+    {
+      "ID": 30,
+      "Name": "CustomerOrders"
+    },
+    {
+      "ID": 31,
+      "Name": "CustomerOrder"
+    },
+    {
+      "ID": 32,
+      "Name": "SupplierPaymentOrCreditNote"
+    },
+    {
+      "ID": 33,
+      "Name": "SupplierInvoice"
+    },
+    {
+      "ID": 34,
+      "Name": "CustomerPayment"
+    },
+    {
+      "ID": 35,
+      "Name": "CustomerInvoice.CopayerInvoice"
+    },
+    {
+      "ID": 36,
+      "Name": "CustomerInvoice"
+    },
+    {
+      "ID": 37,
+      "Name": "StockLocation"
+    },
+    {
+      "ID": 38,
+      "Name": "Prices"
+    },
+    {
+      "ID": 39,
+      "Name": "CustomerInvoices"
+    },
+    {
+      "ID": 40,
+      "Name": "SupplierInvoices"
+    },
+    {
+      "ID": 41,
+      "Name": "Customers"
+    },
+    {
+      "ID": 42,
+      "Name": "Suppliers"
+    },
+    {
+      "ID": 43,
+      "Name": "Contacts"
+    },
+    {
+      "ID": 44,
+      "Name": "Patient Consultation A4 - Detailed"
+    },
+    {
+      "ID": 45,
+      "Name": "Drug Prescription A6"
+    },
+    {
+      "ID": 46,
+      "Name": "Drug Prescription A5"
+    },
+    {
+      "ID": 47,
+      "Name": "Drug Prescription A4"
+    },
+    {
+      "ID": 48,
+      "Name": "Patient Consultation A4 - Lab Requests"
+    },
+    {
+      "ID": 49,
+      "Name": "Patient Consultation A4 - Imaging Requests"
+    },
+    {
+      "ID": 50,
+      "Name": "Patient Consultation A4"
+    },
+    {
+      "ID": 51,
+      "Name": "Patient Referral Confirmation Letter"
+    },
+    {
+      "ID": 52,
+      "Name": "Patient Profile"
+    },
+    {
+      "ID": 53,
+      "Name": "Patient Form A4"
+    },
+    {
+      "ID": 54,
+      "Name": "Imaging Results A4"
+    },
+    {
+      "ID": 55,
+      "Name": "Laboratory Results A4"
+    },
+    {
+      "ID": 56,
+      "Name": "2'' Specimen BarCode39"
+    },
+    {
+      "ID": 57,
+      "Name": "4'' Specimen BarCode39"
+    },
+    {
+      "ID": 58,
+      "Name": "Patient Discharge Report"
+    },
+    {
+      "ID": 59,
+      "Name": "Patient Medical Report"
+    },
+    {
+      "ID": 60,
+      "Name": "Claims Summary"
+    },
+    {
+      "ID": 61,
+      "Name": "Medic Appointments Export"
+    },
+    {
+      "ID": 62,
+      "Name": "Medic Appointments Details"
+    },
+    {
+      "ID": 63,
+      "Name": "Medic Appointments"
+    },
+    {
+      "ID": 64,
+      "Name": "Patient Test Requests with Groups A4"
+    },
+    {
+      "ID": 65,
+      "Name": "Patient Form A4"
+    },
+    {
+      "ID": 66,
+      "Name": "MedicalAttendance"
+    },
+    {
+      "ID": 67,
+      "Name": "MedicalCertificate.Maternity"
+    },
+    {
+      "ID": 68,
+      "Name": "MedicalCertificate"
+    },
+    {
+      "ID": 69,
+      "Name": "MedicalCertificate.HospitalLeave"
+    },
+    {
+      "ID": 70,
+      "Name": "Drug Label"
+    },
+    {
+      "ID": 71,
+      "Name": "Patient Test Requests A4"
+    },
+    {
+      "ID": 72,
+      "Name": "Patient Consultation A4 - Lab Requests"
+    },
+    {
+      "ID": 73,
+      "Name": "Patient Consultation A4 - Imaging Requests"
+    },
+    {
+      "ID": 74,
+      "Name": "CustomerInvoice.Hospital.CustomTypes"
+    },
+    {
+      "ID": 75,
+      "Name": "CustomerInvoice.Hospital"
+    },
+    {
+      "ID": 76,
+      "Name": "Drug Prescription A5 with Components"
+    },
+    {
+      "ID": 77,
+      "Name": "Patient Label"
+    },
+    {
+      "ID": 78,
+      "Name": "2'' Patient BarCode39"
+    },
+    {
+      "ID": 79,
+      "Name": "4'' Patient BarCode39"
+    },
+    {
+      "ID": 80,
+      "Name": "Drug Prescription A5"
+    },
+    {
+      "ID": 81,
+      "Name": "Drug Prescription A6"
+    },
+    {
+      "ID": 82,
+      "Name": "Patient Consultation A4"
+    },
+    {
+      "ID": 83,
+      "Name": "Patient Referral Confirmation Letter"
+    },
+    {
+      "ID": 84,
+      "Name": "Patient Appointment Letter"
+    },
+    {
+      "ID": 85,
+      "Name": "Patients Envelope"
+    },
+    {
+      "ID": 86,
+      "Name": "Patients"
+    }
+  ],
+  "reportTemplateCount": 86,
+  "permissions": [],
+  "permissionCount": 0,
+  "roles": [
+    {
+      "ID": 1,
+      "Name": "User"
+    },
+    {
+      "ID": 2,
+      "Name": "Administrator"
+    },
+    {
+      "ID": 3,
+      "Name": "Guest"
+    }
+  ],
+  "groups": [
+    {
+      "ID": 1,
+      "Name": "Users"
+    },
+    {
+      "ID": 2,
+      "Name": "Administrators"
+    },
+    {
+      "ID": 3,
+      "Name": "Guests"
+    },
+    {
+      "ID": 4,
+      "Name": "Assistants"
+    },
+    {
+      "ID": 5,
+      "Name": "Nurses"
+    },
+    {
+      "ID": 6,
+      "Name": "Cashiers"
+    },
+    {
+      "ID": 7,
+      "Name": "Financial"
+    },
+    {
+      "ID": 8,
+      "Name": "Front Desk"
+    },
+    {
+      "ID": 9,
+      "Name": "Laboratory"
+    },
+    {
+      "ID": 10,
+      "Name": "Managers"
+    },
+    {
+      "ID": 11,
+      "Name": "Providers"
+    },
+    {
+      "ID": 12,
+      "Name": "Pharmacists"
+    },
+    {
+      "ID": 13,
+      "Name": "Purchases"
+    },
+    {
+      "ID": 14,
+      "Name": "Marketing"
+    },
+    {
+      "ID": 15,
+      "Name": "Imaging"
+    }
+  ],
+  "users": [
+    {
+      "ID": 1,
+      "Name": "Operator"
+    },
+    {
+      "ID": 2,
+      "Name": "Admin"
+    },
+    {
+      "ID": 3,
+      "Name": "Guest"
+    }
+  ],
+  "aiModels": [],
+  "aiPrompts": [],
+  "aiSessions": 0,
+  "drugs": {
+    "names": 14,
+    "groups": 8,
+    "interactions": 0
+  },
+  "tests": {
+    "groups": 5,
+    "tests": 169,
+    "fields": 0
+  },
+  "items": {
+    "items": 1,
+    "categories": 1,
+    "priceLists": 0
+  },
+  "patients": 3,
+  "consultations": 7,
+  "claims": 0,
+  "claimsProcessors": [],
+  "dicomProviders": [],
+  "medicalChannels": [],
+  "rowCounts": {
+    "VS_AIChatSession": 0,
+    "VS_AIModel": 0,
+    "VS_AIPrompt": 0,
+    "VS_Agent": 0,
+    "VS_AgentCommission": 0,
+    "VS_Allergy": 1,
+    "VS_Bank": 0,
+    "VS_BankAccount": 0,
+    "VS_Bed": 10,
+    "VS_BillOfMaterials": 0,
+    "VS_BillOfMaterialsLine": 0,
+    "VS_BiometricDevice": 1,
+    "VS_Briefcase": 0,
+    "VS_BriefcaseFolder": 1,
+    "VS_BriefcaseSyncItem": 0,
+    "VS_Calendar": 1,
+    "VS_CalendarFolder": 0,
+    "VS_Campaign": 0,
+    "VS_CampaignLog": 0,
+    "VS_CampaignLogContact": 0,
+    "VS_ClaimsProcessorConfig": 0,
+    "VS_CommitLog": 0,
+    "VS_CommunicationAccount": 1,
+    "VS_CommunicationTemplate": 8,
+    "VS_CompanyAccount": 1,
+    "VS_CompanyBank": 0,
+    "VS_CompanyBankAccount": 0,
+    "VS_CompanyBankDeposit": 0,
+    "VS_CompanyBankRetrieval": 0,
+    "VS_CompanyBankTransfer": 0,
+    "VS_Contact": 12,
+    "VS_ContactBiometric": 0,
+    "VS_ContactFolder": 0,
+    "VS_ContactLensBlend": 0,
+    "VS_ContactLensColor": 0,
+    "VS_ContactLensManufacturer": 0,
+    "VS_ContactLensName": 0,
+    "VS_ContactList": 0,
+    "VS_ContactListEntry": 0,
+    "VS_ContactPicture": 3,
+    "VS_ContactRelation": 0,
+    "VS_ContactSignature": 0,
+    "VS_Content": 0,
+    "VS_Copayer": 0,
+    "VS_CopayerAffiliate": 0,
+    "VS_CopayerEligibleItem": 0,
+    "VS_CopayerPlan": 0,
+    "VS_CopayerPlanItem": 0,
+    "VS_CopayerPlanMember": 0,
+    "VS_CopayerPlanMemberDependant": 0,
+    "VS_CostCentre": 0,
+    "VS_Currency": 216,
+    "VS_CustomText": 0,
+    "VS_Customer": 3,
+    "VS_CustomerEstimate": 0,
+    "VS_CustomerEstimateLine": 0,
+    "VS_CustomerFolder": 0,
+    "VS_CustomerInvoice": 0,
+    "VS_CustomerInvoiceCustomFieldsSet": 0,
+    "VS_CustomerInvoiceLine": 0,
+    "VS_CustomerInvoicePayment": 0,
+    "VS_CustomerOrder": 0,
+    "VS_CustomerOrderLine": 0,
+    "VS_CustomerPayment": 0,
+    "VS_DataEntryTemplateCategory": 11,
+    "VS_DataEntryTemplateSpecialty": 0,
+    "VS_DbLockEntry": 0,
+    "VS_DicomDocumentPreview": 0,
+    "VS_DicomDocumentThumb": 0,
+    "VS_DicomProvider": 0,
+    "VS_DicomProviderCredential": 0,
+    "VS_DiseaseClassification": 0,
+    "VS_DiseaseGroup": 0,
+    "VS_DistributionContact": 0,
+    "VS_Document": 3,
+    "VS_DocumentFolder": 4,
+    "VS_DrugApplication": 2,
+    "VS_DrugDosage": 5,
+    "VS_DrugFrequency": 2,
+    "VS_DrugGroup": 8,
+    "VS_DrugGroupCategory": 0,
+    "VS_DrugInteraction": 0,
+    "VS_DrugName": 14,
+    "VS_DrugPrescription": 13,
+    "VS_DrugQuantity": 9,
+    "VS_Event": 9,
+    "VS_EventCategory": 21,
+    "VS_EventContact": 3,
+    "VS_EventResource": 0,
+    "VS_ExchangeRate": 0,
+    "VS_ExternalMedic": 0,
+    "VS_FallbackLocation": 0,
+    "VS_FinancialDocAdjustment": 0,
+    "VS_FinancialDocument": 0,
+    "VS_FinancialDocumentScan": 0,
+    "VS_FormField": 154,
+    "VS_FormTemplate": 12,
+    "VS_FormTemplateField": 177,
+    "VS_FormTemplateUIModule": 0,
+    "VS_Group": 15,
+    "VS_GroupRole": 3,
+    "VS_GroupUIPermission": 2475,
+    "VS_HardContactPrescription": 0,
+    "VS_InPatient": 0,
+    "VS_InventoryRemovalDocument": 0,
+    "VS_InventoryRemovalDocumentLine": 0,
+    "VS_InvoiceLineSource": 0,
+    "VS_Item": 1,
+    "VS_ItemCategory": 1,
+    "VS_ItemLocation": 0,
+    "VS_ItemLocationPrice": 0,
+    "VS_ItemMovement": 0,
+    "VS_ItemRecipe": 0,
+    "VS_ItemRecipeLine": 0,
+    "VS_Location": 1,
+    "VS_LocationDataEntryPermission": 0,
+    "VS_MeasurementUnit": 1,
+    "VS_MediaDevice": 0,
+    "VS_Medic": 1,
+    "VS_MedicClaimsField": 0,
+    "VS_MedicItemCatPercent": 0,
+    "VS_MedicItemPercent": 0,
+    "VS_MedicPercent": 0,
+    "VS_MedicUser": 1,
+    "VS_MedicalAccountLine": 0,
+    "VS_MedicalAssistant": 0,
+    "VS_MedicalChannel": 0,
+    "VS_MedicalChannelContentOut": 0,
+    "VS_MedicalDataProvider": 0,
+    "VS_MedicalDataProviderAccount": 0,
+    "VS_MedicalDataProviderDirectory": 0,
+    "VS_MedicalMessage": 0,
+    "VS_MedicalMessageAction": 0,
+    "VS_MedicalMessagePayload": 0,
+    "VS_MedicalMessagePreview": 0,
+    "VS_MedicalMessagingLog": 0,
+    "VS_MedicalRecord": 4,
+    "VS_MedicalRecordPatientDiagnostic": 4,
+    "VS_MedicalTest": 169,
+    "VS_MedicalTestField": 0,
+    "VS_MedicalTestGroup": 5,
+    "VS_MedicalUnit": 1,
+    "VS_MedicalUnitDepartment": 0,
+    "VS_MedicalUnitMember": 0,
+    "VS_Message": 0,
+    "VS_Module": 10,
+    "VS_Note": 0,
+    "VS_NoteFolder": 0,
+    "VS_OtherDisease": 0,
+    "VS_Patient": 3,
+    "VS_PatientAIChatSession": 0,
+    "VS_PatientAdmission": 0,
+    "VS_PatientCanceledTestRequest": 0,
+    "VS_PatientClaim": 0,
+    "VS_PatientClaimLine": 0,
+    "VS_PatientConsultation": 7,
+    "VS_PatientConsultationComplaintLine": 0,
+    "VS_PatientConsultationFinding": 42,
+    "VS_PatientConsultationManagement": 23,
+    "VS_PatientConsultation_Treatment": 1,
+    "VS_PatientDiagnostic": 4,
+    "VS_PatientDicomDocument": 0,
+    "VS_PatientDocument": 8,
+    "VS_PatientFinding": 82,
+    "VS_PatientFindingDocument": 0,
+    "VS_PatientFolder": 0,
+    "VS_PatientForm": 8,
+    "VS_PatientFormValue": 40,
+    "VS_PatientHistory": 20,
+    "VS_PatientHistoryDocument": 10,
+    "VS_PatientHistoryTitle": 0,
+    "VS_PatientManagement": 25,
+    "VS_PatientMedicalAttendance": 0,
+    "VS_PatientMedicalCertificate": 0,
+    "VS_PatientReferrer": 0,
+    "VS_PatientTestCase": 0,
+    "VS_PatientTestRequest": 0,
+    "VS_PatientTestRequestsList": 0,
+    "VS_PatientTestSpecimen": 0,
+    "VS_PatientTreatment": 1,
+    "VS_Permission": 0,
+    "VS_PlanAction": 0,
+    "VS_PlanActionTemplate": 0,
+    "VS_Plugin": 0,
+    "VS_PriceList": 0,
+    "VS_PriceListMember": 0,
+    "VS_ProcedureCode": 0,
+    "VS_PublicHoliday": 0,
+    "VS_PurchaseOrder": 0,
+    "VS_PurchaseOrderLine": 0,
+    "VS_QuestionnaireTemplate": 4,
+    "VS_Reference": 0,
+    "VS_ReportTemplate": 86,
+    "VS_ReportTemplateFolder": 0,
+    "VS_Resource": 0,
+    "VS_RetailSale": 0,
+    "VS_RetailSaleLine": 0,
+    "VS_RetailSaleLineSource": 0,
+    "VS_Role": 3,
+    "VS_Room": 6,
+    "VS_ServiceType": 0,
+    "VS_Setting": 6,
+    "VS_SoftContactPrescription": 0,
+    "VS_SpecialOffer": 0,
+    "VS_SpecialOfferLine": 0,
+    "VS_SpectacleLensMaterial": 0,
+    "VS_SpectacleLensPrescription": 0,
+    "VS_SpectacleLensStyle": 0,
+    "VS_Supplier": 0,
+    "VS_SupplierFolder": 0,
+    "VS_SupplierInvoice": 0,
+    "VS_SupplierInvoiceLine": 0,
+    "VS_SupplierInvoicePayment": 0,
+    "VS_SupplierInvoiceSignature": 0,
+    "VS_SupplierItem": 0,
+    "VS_SupplierPayment": 0,
+    "VS_SupplierReturn": 0,
+    "VS_SupplierReturnLine": 0,
+    "VS_System": 1,
+    "VS_Tag": 0,
+    "VS_TaggedObject": 0,
+    "VS_Task": 3,
+    "VS_TaskContact": 0,
+    "VS_TaskFolder": 4,
+    "VS_TaskResource": 0,
+    "VS_TestSpecimenSource": 7,
+    "VS_Transfer": 0,
+    "VS_TransferLine": 0,
+    "VS_TransferRequest": 0,
+    "VS_TransferRequestLine": 0,
+    "VS_TreatmentPlanEntry": 0,
+    "VS_TreatmentPlanTemplate": 0,
+    "VS_TreatmentPlanTemplateEntry": 0,
+    "VS_UIModule": 0,
+    "VS_User": 3,
+    "VS_UserGroup": 6,
+    "VS_UserMediaDevice": 0,
+    "VS_UserRole": 2,
+    "VS_Ward": 2,
+    "VS_WebSyncLog": 0,
+    "VS_WebSyncSetting": 0,
+    "VS_WebUser": 0,
+    "VS_WorkHour": 0
+  },
+  "nonEmptyTables": [
+    [
+      "VS_GroupUIPermission",
+      2475
+    ],
+    [
+      "VS_Currency",
+      216
+    ],
+    [
+      "VS_FormTemplateField",
+      177
+    ],
+    [
+      "VS_MedicalTest",
+      169
+    ],
+    [
+      "VS_FormField",
+      154
+    ],
+    [
+      "VS_ReportTemplate",
+      86
+    ],
+    [
+      "VS_PatientFinding",
+      82
+    ],
+    [
+      "VS_PatientConsultationFinding",
+      42
+    ],
+    [
+      "VS_PatientFormValue",
+      40
+    ],
+    [
+      "VS_PatientManagement",
+      25
+    ],
+    [
+      "VS_PatientConsultationManagement",
+      23
+    ],
+    [
+      "VS_EventCategory",
+      21
+    ],
+    [
+      "VS_PatientHistory",
+      20
+    ],
+    [
+      "VS_Group",
+      15
+    ],
+    [
+      "VS_DrugName",
+      14
+    ],
+    [
+      "VS_DrugPrescription",
+      13
+    ],
+    [
+      "VS_Contact",
+      12
+    ],
+    [
+      "VS_FormTemplate",
+      12
+    ],
+    [
+      "VS_DataEntryTemplateCategory",
+      11
+    ],
+    [
+      "VS_Bed",
+      10
+    ],
+    [
+      "VS_Module",
+      10
+    ],
+    [
+      "VS_PatientHistoryDocument",
+      10
+    ],
+    [
+      "VS_DrugQuantity",
+      9
+    ],
+    [
+      "VS_Event",
+      9
+    ],
+    [
+      "VS_CommunicationTemplate",
+      8
+    ],
+    [
+      "VS_DrugGroup",
+      8
+    ],
+    [
+      "VS_PatientDocument",
+      8
+    ],
+    [
+      "VS_PatientForm",
+      8
+    ],
+    [
+      "VS_PatientConsultation",
+      7
+    ],
+    [
+      "VS_TestSpecimenSource",
+      7
+    ],
+    [
+      "VS_Room",
+      6
+    ],
+    [
+      "VS_Setting",
+      6
+    ],
+    [
+      "VS_UserGroup",
+      6
+    ],
+    [
+      "VS_DrugDosage",
+      5
+    ],
+    [
+      "VS_MedicalTestGroup",
+      5
+    ],
+    [
+      "VS_DocumentFolder",
+      4
+    ],
+    [
+      "VS_MedicalRecord",
+      4
+    ],
+    [
+      "VS_MedicalRecordPatientDiagnostic",
+      4
+    ],
+    [
+      "VS_PatientDiagnostic",
+      4
+    ],
+    [
+      "VS_QuestionnaireTemplate",
+      4
+    ],
+    [
+      "VS_TaskFolder",
+      4
+    ],
+    [
+      "VS_ContactPicture",
+      3
+    ],
+    [
+      "VS_Customer",
+      3
+    ],
+    [
+      "VS_Document",
+      3
+    ],
+    [
+      "VS_EventContact",
+      3
+    ],
+    [
+      "VS_GroupRole",
+      3
+    ],
+    [
+      "VS_Patient",
+      3
+    ],
+    [
+      "VS_Role",
+      3
+    ],
+    [
+      "VS_Task",
+      3
+    ],
+    [
+      "VS_User",
+      3
+    ],
+    [
+      "VS_DrugApplication",
+      2
+    ],
+    [
+      "VS_DrugFrequency",
+      2
+    ],
+    [
+      "VS_UserRole",
+      2
+    ],
+    [
+      "VS_Ward",
+      2
+    ],
+    [
+      "VS_Allergy",
+      1
+    ],
+    [
+      "VS_BiometricDevice",
+      1
+    ],
+    [
+      "VS_BriefcaseFolder",
+      1
+    ],
+    [
+      "VS_Calendar",
+      1
+    ],
+    [
+      "VS_CommunicationAccount",
+      1
+    ],
+    [
+      "VS_CompanyAccount",
+      1
+    ],
+    [
+      "VS_Item",
+      1
+    ],
+    [
+      "VS_ItemCategory",
+      1
+    ],
+    [
+      "VS_Location",
+      1
+    ],
+    [
+      "VS_MeasurementUnit",
+      1
+    ],
+    [
+      "VS_Medic",
+      1
+    ],
+    [
+      "VS_MedicUser",
+      1
+    ],
+    [
+      "VS_MedicalUnit",
+      1
+    ],
+    [
+      "VS_PatientConsultation_Treatment",
+      1
+    ],
+    [
+      "VS_PatientTreatment",
+      1
+    ],
+    [
+      "VS_System",
+      1
+    ]
+  ]
+}

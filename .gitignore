@@ -1,0 +1,37 @@
+# dependencies
+node_modules/
+
+# live patient database, backups and anything that can hold real data
+data/
+*.db
+*.db-wal
+*.db-shm
+*.db3
+
+# credentials and secrets
+data/dev-credentials.txt
+dev.vault
+*.vault
+.env
+.env.*
+
+# build output and caches
+F:/VH-dist/
+dist/
+build/
+*.log
+tmp-*
+
+# scratch and editor noise
+scripts/__pycache__/
+__pycache__/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# live probe scratch: may hold session cookies and captured transcripts
+scratch/
+
+# dumps taken from the reference installation (proprietary structure)
+docs/evidence/*.demo.db3.csv
+docs/evidence/*.demo.db3.sql

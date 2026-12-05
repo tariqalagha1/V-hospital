@@ -79,7 +79,9 @@ export function reconcile(db) {
   add('Inventory', invGl, Number(lots.v), `${lots.n} costed lots; ${uncosted} uncosted lot(s) excluded by design`);
 
   const trial = trialBalance(db);
+  const changes = preCutoffChanges(db);
   return {
+    alerts: changes.documents,
     ok: items.every((i) => i.differenceCents === 0) && trial.balanced,
     trialBalanced: trial.balanced,
     journalCount: trial.journals,
@@ -133,4 +135,32 @@ export function openingProposal(db) {
     if (derived) lines.push({ account: code, amountCents: derived, what: `balance of ${acc.name}` });
   }
   return { lines, text: lines.map((l) => `${l.account}, ${l.amountCents}`).join('\n') };
+}
+
+/**
+ * Documents that belong to the history the opening balance already covers, but which were changed **after** the
+ * ledger opened.
+ *
+ * The ledger must not post these: their balances are inside the opening, so posting the document would recognise
+ * the same money twice. It must not ignore them either — a change nobody sees is a silent disagreement with the
+ * subledger. So they are listed, with what changed, for an explicit adjusting journal.
+ */
+export function preCutoffChanges(db) {
+  const state = db.prepare('select * from gl_ledger where id = 1').get();
+  if (!state) return { started: false, documents: [] };
+  const since = String(state.started_at).slice(0, 10);
+  const out = [];
+  const push = (kind, id, reference, changedOn, what) => out.push({ kind, id, reference, changedOn, what });
+
+  for (const i of db.prepare(`select * from invoice
+                                where substr(coalesce(created_at,''),1,10) < ?
+                                  and substr(coalesce(updated_at, created_at),1,10) >= ?
+                                order by id`).all(state.cutoff, since)) {
+    push('invoice', i.id, i.number, i.updated_at, `total ${i.total_cents}c, paid ${i.paid_cents}c, status ${i.status}`);
+  }
+  for (const si of db.prepare(`select * from supplier_invoice where invoice_date < ? order by id`).all(state.cutoff)) {
+    const { outstanding } = invoiceTotals(db, si.id);
+    push('supplier_invoice', si.id, si.number, si.invoice_date, `outstanding ${outstanding}c, status ${si.status}`);
+  }
+  return { started: true, cutoff: state.cutoff, since, documents: out };
 }

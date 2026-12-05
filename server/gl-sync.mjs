@@ -217,7 +217,7 @@ export function syncLedger(db, { limit = 500 } = {}) {
     const b = db.prepare('select unit_cost_cents from stock_batch where id = ?').get(Number(batchId));
     return b?.unit_cost_cents == null ? null : Number(b.unit_cost_cents);
   };
-  for (const m of db.prepare("select * from stock_movement where kind in ('receipt','dispense','return') order by id limit ?").all(limit)) {
+  for (const m of db.prepare("select * from stock_movement where kind in ('receipt','dispense','return','adjustment','expiry') order by id limit ?").all(limit)) {
     const date = dateOf(m.at);
     if (!after(state, date)) continue;
     const cost = costOfBatch(m.batch_id);
@@ -236,6 +236,13 @@ export function syncLedger(db, { limit = 500 } = {}) {
       lines = twoLegs(db, 'stock.receipt', value, m.drug_code);
     } else if (m.kind === 'dispense') {
       lines = twoLegs(db, 'stock.dispense', value, m.drug_code);
+    } else if (m.kind === 'adjustment' || m.kind === 'expiry') {
+      // a count correction or a write-off moves value at the lot's own cost, in the direction of the movement;
+      // loose stock with no lot is valuation-neutral and stays out of the ledger for the same reason
+      const m6200 = mappingFor(db, 'stock.adjustment');
+      lines = qty < 0
+        ? [{ account: m6200.debitCode, debitCents: value }, { account: '1200', creditCents: value }]
+        : [{ account: '1200', debitCents: value }, { account: m6200.creditCode, creditCents: value }];
     } else if (qty < 0) {
       const m2 = mappingFor(db, 'supplier_credit.issue');          // out to the supplier: contra-purchase
       lines = [{ account: m2.creditCode, debitCents: value }, { account: '1200', creditCents: value }];

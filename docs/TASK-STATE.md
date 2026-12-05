@@ -436,3 +436,23 @@ Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignor
 - **Parity now 31.34 % (21.0/67)**: `CompanyModule` and `CompanyModule_Transfer` moved MISSING → PARTIAL on that
   evidence; the original company-module screens and printed statements are still absent, so they are not MATCHED and
   the two requirement records stay `in_progress` with their gap stated (backlog 59 = parity outstanding 59).
+
+## Accounting review (2026-12-05) — two defects found in the ledger, reference re-examined
+
+- **The opening journal was reversible.** `reverseJournal` accepted it, leaving `gl_ledger` pointing at a journal
+  marked reversed. Fixed: `409 opening_immutable`, with corrections made by an ordinary journal against the affected
+  accounts. Regression added.
+- **Post-cutoff amendments to pre-cutoff documents were dropped in silence.** They still are not posted (their
+  balances are inside the opening, so posting would double-count), but `preCutoffChanges()` now names them and
+  `/api/gl/reconciliation` returns them as `alerts`, printed on the Accounting screen. Regression added.
+- **Stocktake variances and write-offs never reached the ledger.** `postTake` now sweeps the ledger inside its own
+  transaction; adjustments and expiry post at the cost of the lot they came off, and inventory reconciles to lot
+  valuation. Regression added (`movement N should be posted exactly once`).
+- **Reference finding:** HM7's "accounting" is a company cash book, not a ledger — `VS_CompanyAccount` (company
+  profile with tax id, CR, currency, default tax), `VS_CompanyBankAccount` / `VS_CompanyBankDeposit` /
+  `_Retrieval` / `_Transfer`, and no chart of accounts, journal, period or trial balance anywhere in 244 objects.
+  The v35 ledger is therefore an **enhancement**, and the remaining half of HM7-28/29 is the company profile surface
+  and the per-side transfer amounts. Detail: `docs/REFERENCE-ACCOUNTING.md`.
+- Confirmations with quoted evidence: `docs/REVIEW-CONFIRMATIONS.md`. Methodology review: `docs/INVESTIGATION-001.md`.
+- Checkpoint covering this build: `P12-BETA-22-app-20261205-190231` (414 files, `VACUUM INTO` + SHA-256
+  manifest), taken after the final re-stamp of build `b8acddde49d9aa27`; commit recorded beside it in Git history.

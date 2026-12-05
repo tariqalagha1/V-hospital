@@ -1735,6 +1735,11 @@ async function accounting() {
           : 'Reconciliation differences: ' + rec.items.filter((i) => i.differenceCents !== 0).length }),
         table(['Check', 'Ledger', 'Subledger', 'Difference'],
           rec.items.map((i) => [i.name, money(i.glCents), money(i.subledgerCents), money(i.differenceCents)])),
+        (rec.alerts && rec.alerts.length)
+          ? el('p', { class: 'hint', id: 'gl-alerts',
+            text: 'Changed after the ledger opened, and already inside the opening balance — post an adjusting journal: '
+              + rec.alerts.map((a) => a.reference).join(', ') })
+          : el('span'),
       );
     }
 

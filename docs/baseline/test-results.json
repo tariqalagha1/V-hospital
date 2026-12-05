@@ -1,11 +1,11 @@
 {
-  "startedAt": "2026-12-05T15:01:23.106Z",
-  "finishedAt": "2026-12-05T15:04:03.708Z",
+  "startedAt": "2026-12-05T15:48:16.391Z",
+  "finishedAt": "2026-12-05T15:50:53.049Z",
   "suites": 39,
   "suitesPassed": 39,
   "suitesUnparsed": [],
-  "assertions": 525,
-  "assertionsPassed": 525,
+  "assertions": 528,
+  "assertionsPassed": 528,
   "allGreen": true,
   "results": [
     {
@@ -272,9 +272,9 @@
       "suite": "general ledger",
       "file": "test/gl-test.mjs",
       "exitCode": 0,
-      "passed": 24,
-      "total": 24,
-      "raw": "24/24 passed",
+      "passed": 27,
+      "total": 27,
+      "raw": "27/27 passed",
       "failures": [],
       "verdict": "PASS"
     },

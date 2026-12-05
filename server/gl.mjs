@@ -270,6 +270,13 @@ export function reverseJournal(db, { id, reason, entryDate = null, actorId = nul
   if (!j) throw new HttpError(404, 'journal_not_found', 'No such journal.');
   if (j.status === 'reversed') throw new HttpError(409, 'already_reversed', `${j.number} is already reversed.`);
   if (j.source_kind === 'reversal') throw new HttpError(409, 'cannot_reverse_reversal', 'A reversal cannot itself be reversed.');
+  // The opening is the ledger's floor: reversing it would leave gl_ledger pointing at a journal that no longer
+  // states the balances everything since has been added to. Corrections to an opening are ordinary journals against
+  // the affected accounts, which is auditable and does not pretend history started differently.
+  if (j.source_kind === 'opening') {
+    throw new HttpError(409, 'opening_immutable',
+      'The opening journal cannot be reversed; post a correction journal against the affected accounts.');
+  }
   const why = String(reason ?? '').trim();
   if (!why) throw new HttpError(400, 'reason_required', 'A reversal needs a reason.');
 

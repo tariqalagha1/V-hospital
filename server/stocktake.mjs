@@ -8,6 +8,7 @@
  */
 
 import { withTx } from '../db/tx.mjs';
+import { syncLedger } from './gl-sync.mjs';
 import { HttpError } from './errors.mjs';
 import { adjust } from './stock.mjs';
 
@@ -133,6 +134,8 @@ export function postTake(db, { id, actorId = null }) {
     db.prepare(`insert into audit_event (actor_id, action, entity, entity_id, detail) values (?,?,?,?,?)`)
       .run(actorId ?? null, 'stock_take.post', 'stock_take', Number(id),
         JSON.stringify({ reference: t.reference, adjusted: moved, variance: lines.reduce((s, l) => s + (l.counted_units - l.expected_units), 0) }));
+    // the variances have just moved stock: the ledger recognises them at the lots' cost, in this transaction
+    syncLedger(db);
     return getTake(db, { id });
   });
 }

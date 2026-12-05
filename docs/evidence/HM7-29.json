@@ -1,10 +1,10 @@
 {
   "requirement": "HM7-29",
   "scenario": "accounting",
-  "build": "529940f4eb466e86",
+  "build": "b8acddde49d9aa27",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-05T15:38:39.431Z",
+  "capturedAt": "2026-12-05T16:00:38.613Z",
   "steps": [
     {
       "step": "sign-in",

@@ -412,6 +412,79 @@ await check('a transfer between accounts posts both legs and one cash-in-transit
   return 'transfer 20000c: two legs, transit cleared, reconciles';
 });
 
+await check('the opening journal cannot be reversed', async () => {
+  const opening = db.prepare('select opening_journal_id from gl_ledger where id = 1').get().opening_journal_id;
+  const before = db.prepare('select status from gl_journal where id = ?').get(opening);
+  const r = await billing.post(`/api/gl/journals/${opening}/reverse`, { reason: 'try to undo the opening' });
+  eq(r.status, 409, `opening reversal (${JSON.stringify(r.body)})`);
+  eq(r.body.error, 'opening_immutable', 'error code');
+  eq(db.prepare('select status from gl_journal where id = ?').get(opening).status, before.status, 'the opening is untouched');
+  eq(db.prepare('select opening_journal_id from gl_ledger where id = 1').get().opening_journal_id, opening, 'the ledger still points at it');
+  return 'refused as opening_immutable, ledger record intact';
+});
+
+await check('a pre-cutoff document changed after the ledger opened is named, not posted', async () => {
+  const past = '2026-01-15';
+  const uid = db.prepare("select id from app_user where username = 'bill.sami'").get().id;
+  const oldId = Number(db.prepare(`insert into invoice (number, patient_id, status, currency, total_cents, created_by, created_at, updated_at)
+                                    values (?,?,'open','SAR',?,?,?,?)`)
+    .run('INV-OLD-' + Date.now(), patientId, 10000, uid, past + 'T08:00:00.000Z', past + 'T08:00:00.000Z').lastInsertRowid);
+  db.prepare(`insert into invoice_line (invoice_id, kind, description, qty, unit_cents, amount_cents)
+              values (?, 'service', 'historical charge', 1, 10000, 10000)`).run(oldId);
+  const arBefore = (await billing.get('/api/gl/accounts/1100/ledger')).body.closingCents;
+  db.prepare('update invoice set total_cents = 15000, updated_at = ? where id = ?').run(new Date().toISOString(), oldId);
+  const sync = await billing.post('/api/gl/sync', {});
+  eq(sync.body.posted.filter((x) => String(x.sourceId) === String(oldId)).length, 0, 'nothing posted for the historical document');
+  const arAfter = (await billing.get('/api/gl/accounts/1100/ledger')).body.closingCents;
+  eq(arAfter, arBefore, 'the ledger is unchanged by the amendment');
+  const rec = await billing.get('/api/gl/reconciliation');
+  const named = (rec.body.alerts ?? []).find((a) => a.id === oldId);
+  assert(named, `the amendment should be named (${JSON.stringify(rec.body.alerts)})`);
+  return `alert lists ${named.reference}; ledger holds ${arAfter}c`;
+});
+
+await check('a stocktake variance posts at the cost of the lot it came off', async () => {
+  // the seed's lots carry no cost, and an uncosted write-off is deliberately value-neutral; zero them so the count
+  // has a costed lot to act on and the posting is observable rather than absorbed by uncosted stock
+  db.prepare("update stock_batch set qty = 0 where drug_code = 'AMOX-500' and unit_cost_cents is null").run();
+  db.prepare("update stock_item set on_hand = 0 where drug_code = 'AMOX-500'").run();
+  const receipt = await physician.post('/api/stock/receipt', { drugCode: 'AMOX-500', units: 5,
+    lot: 'COUNT-' + Date.now(), expiresOn: '2028-06-30', unitCostCents: 200 });
+  eq(receipt.status, 201, 'costed receipt');
+  await billing.post('/api/gl/sync', {});
+  const invBefore = (await billing.get('/api/gl/accounts/1200/ledger')).body.closingCents;
+  const lastMovement = db.prepare('select max(id) m from stock_movement').get().m;
+
+  const take = await physician.post('/api/stock-takes', {});
+  const sheet = await physician.get(`/api/stock-takes/${take.body.id}`);
+  for (const l of sheet.body.lines) {
+    const short = l.drugCode === 'AMOX-500' ? 2 : 0;
+    await physician.post(`/api/stock-takes/${take.body.id}/lines`, { drugCode: l.drugCode, countedUnits: l.expectedUnits - short });
+  }
+  const posted = await physician.post(`/api/stock-takes/${take.body.id}/post`, {});
+  eq(posted.status, 200, `post (${JSON.stringify(posted.body)})`);
+  eq(posted.body.varianceUnits, -2, 'the counted shortage');
+
+  // exactly the movements this take created, what they cost, and that each one reached the ledger once
+  const moves = db.prepare("select * from stock_movement where id > ? and kind = 'adjustment' order by id").all(lastMovement);
+  assert(moves.length >= 1, 'the variance should have written an adjustment movement');
+  let expected = 0;
+  for (const m of moves) {
+    const cost = db.prepare('select unit_cost_cents c from stock_batch where id = ?').get(m.batch_id)?.c ?? 0;
+    expected += Math.abs(Number(m.qty)) * Number(cost);
+    const j = db.prepare("select count(*) c from gl_journal where event_key = ?").get(`stock_movement:${m.id}`).c;
+    eq(j, 1, `movement ${m.id} should be posted exactly once`);
+  }
+  const invAfter = (await billing.get('/api/gl/accounts/1200/ledger')).body.closingCents;
+  eq(invAfter, invBefore - expected, `inventory should fall by the cost of the goods written off (${expected}c)`);
+  const lots = db.prepare(`select coalesce(sum(qty * unit_cost_cents),0) v from stock_batch
+                            where qty > 0 and unit_cost_cents is not null`).get().v;
+  eq(invAfter, lots, 'inventory equals the lots after the count');
+  const again = await billing.post('/api/gl/sync', {});
+  eq(again.body.posted.length, 0, 'the sweep has nothing left to post');
+  return `inventory ${invBefore} -> ${invAfter} (${expected}c written off), lots agree, posted once`;
+});
+
 await check('the reports agree with the trial balance', async () => {
   const tb = await billing.get('/api/gl/trial-balance');
   const is = await billing.get('/api/gl/income-statement');

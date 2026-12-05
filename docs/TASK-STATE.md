@@ -454,5 +454,6 @@ Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignor
   The v35 ledger is therefore an **enhancement**, and the remaining half of HM7-28/29 is the company profile surface
   and the per-side transfer amounts. Detail: `docs/REFERENCE-ACCOUNTING.md`.
 - Confirmations with quoted evidence: `docs/REVIEW-CONFIRMATIONS.md`. Methodology review: `docs/INVESTIGATION-001.md`.
-- Checkpoint covering this build: `P12-BETA-22-app-20261205-190231` (414 files, `VACUUM INTO` + SHA-256
-  manifest), taken after the final re-stamp of build `b8acddde49d9aa27`; commit recorded beside it in Git history.
+- Checkpoints covering this build: `P12-BETA-22-app-20261205-190231` (taken at the re-stamped tree) and
+  `P12-BETA-23-app-20261205-1910xx` (taken at commit `dec7025`, the delivery commit; its manifest hashes this file).
+  Both are `VACUUM INTO` + SHA-256. `P12-BETA-22` predates the one-line checkpoint note in this section.

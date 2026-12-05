@@ -14,10 +14,11 @@ import { withTx } from '../db/tx.mjs';
 import { HttpError } from './errors.mjs';
 import { audit } from '../db/lib.mjs';
 import { postTransaction } from './banking.mjs';
+import { syncLedger } from './gl-sync.mjs';
 
 const clean = (v) => (typeof v === 'string' ? v.trim() : v);
 
-function invoiceTotals(db, invoiceId) {
+export function invoiceTotals(db, invoiceId) {
   const lines = db.prepare('select * from supplier_invoice_line where invoice_id = ?').all(Number(invoiceId));
   const total = lines.reduce((s, l) => s + l.amount_cents, 0);
   const paid = db.prepare(`select coalesce(sum(amount_cents),0) p from supplier_payment_allocation where invoice_id = ?`)
@@ -152,6 +153,8 @@ export function approveSupplierInvoice(db, { id, actorId = null }) {
     if (inv.status === 'cancelled') throw new HttpError(409, 'invoice_cancelled', 'a cancelled invoice cannot be approved');
     if (inv.status === 'received') throw new HttpError(409, 'not_matched', 'match the invoice before approving it');
     db.prepare("update supplier_invoice set status = 'approved' where id = ?").run(Number(id));
+    // the liability exists from this moment, so it is recognised here and not whenever someone next opens the ledger
+    syncLedger(db);
     audit(db, { actorId, action: 'supplier_invoice.approve', entity: 'supplier_invoice', entityId: Number(id),
       detail: { variance: inv.variance_cents } });
     return getSupplierInvoice(db, { id });
@@ -239,7 +242,8 @@ export function paySupplier(db, { supplierId, accountId, allocations, reference 
 
     // the money leaves through the bank ledger, tagged to the payment so the statement can be reconciled
     postTransaction(db, { accountId: Number(accountId), kind: 'withdrawal', amountCents: total,
-      reference: 'supplier payment ' + paymentId, paymentId: null, note: 'supplier ' + Number(supplierId), actorId });
+      reference: 'supplier payment ' + paymentId, paymentId: null, note: 'supplier ' + Number(supplierId), actorId,
+      sourceKind: 'supplier_payment', sourceId: paymentId });
 
     audit(db, { actorId, action: 'supplier_payment.create', entity: 'supplier_payment', entityId: paymentId,
       detail: { supplierId: Number(supplierId), total, invoices: prepared.map((p) => p.invoiceId) } });

@@ -1610,6 +1610,166 @@ async function radiology() {
   await load();
 }
 
+
+/**
+ * Accounting — the general ledger as a workspace, not a report.
+ *
+ * The screen is deliberately blunt about the two things that make a ledger trustworthy: whether it has been
+ * started (with an opening, not by drifting into use), and whether the trial balance and the four reconciliations
+ * agree. A refusal (an unbalanced entry, a closed period, a duplicate posting) is shown as the server worded it.
+ */
+async function accounting() {
+  const status = el('p', { class: 'hint', id: 'gl-msg' });
+  const stateWrap = el('div', { id: 'gl-state' });
+  const trialWrap = el('div', { id: 'gl-trial' });
+  const recWrap = el('div', { id: 'gl-recon' });
+  const jWrap = el('div', { id: 'gl-journals' });
+  const mWrap = el('div', { id: 'gl-mappings' });
+  const msg = (t) => { status.textContent = t; };
+
+  const startForm = () => {
+    const cutoff = el('input', { type: 'date', id: 'gl-cutoff', value: new Date().toISOString().slice(0, 10) });
+    const reason = el('input', { type: 'text', id: 'gl-reason', placeholder: 'why the ledger is being opened' });
+    const balances = el('textarea', { id: 'gl-openings', rows: 4,
+      placeholder: 'one account per line: code, amount in cents — e.g. 1005, 250000' });
+    // the opening has to state the hospital's existing positions; deriving them from the subledger is the
+    // difference between an opening that reconciles and one that quietly omits history
+    const suggest = el('button', { class: 'btn ghost', type: 'button', id: 'gl-suggest', text: 'Use current subledger balances',
+      onclick: async () => {
+        try {
+          const p = await getJSON('/api/gl/opening-proposal');
+          balances.value = p.text;
+          msg('Opening proposed from ' + p.lines.length + ' subledger position(s)');
+        } catch (err) { msg('Could not propose an opening: ' + (err.body?.error || err.message)); }
+      } });
+    const btn = el('button', { class: 'btn primary', type: 'button', id: 'gl-start', text: 'Post opening balances',
+      onclick: async () => {
+        const lines = balances.value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+          const [account, amount] = l.split(/[,\s]+/);
+          return { account, amountCents: Number(amount) };
+        });
+        try {
+          const out = await postJSON('/api/gl/start', { cutoff: cutoff.value, reason: reason.value, balances: lines });
+          msg('Ledger opened with ' + out.journal.number + ' (' + money(out.journal.totalCents) + ')');
+          await load();
+        } catch (err) { msg('Refused: ' + (err.body?.error || err.message)); }
+      } });
+    return el('div', { class: 'form' }, cutoff, reason, balances, suggest, btn);
+  };
+
+  const entryForm = () => {
+    const date = el('input', { type: 'date', id: 'gl-entry-date', value: new Date().toISOString().slice(0, 10) });
+    const memo = el('input', { type: 'text', id: 'gl-entry-memo', placeholder: 'what this entry records' });
+    const lines = el('textarea', { id: 'gl-entry-lines', rows: 4,
+      placeholder: 'one line per row: account, debit, credit — e.g. 1005, 25000, 0' });
+    const btn = el('button', { class: 'btn primary', type: 'button', id: 'gl-post', text: 'Post journal',
+      onclick: async () => {
+        const parsed = lines.value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+          const [account, debit, credit] = l.split(/[,\s]+/);
+          return { account, debitCents: Number(debit || 0), creditCents: Number(credit || 0) };
+        });
+        try {
+          const out = await postJSON('/api/gl/journals', { entryDate: date.value, memo: memo.value, lines: parsed });
+          msg('Posted ' + out.journal.number + ' for ' + money(out.journal.totalCents));
+          await load();
+        } catch (err) { msg('Refused: ' + (err.body?.error || err.message)); }
+      } });
+    return el('div', { class: 'form' }, date, memo, lines, btn);
+  };
+
+  const load = async () => {
+    const state = await getJSON('/api/gl').catch((err) => ({ error: err.body?.error || err.message }));
+    if (state.error) { stateWrap.replaceChildren(hint('Could not read the ledger: ' + state.error)); return; }
+    // Recognising the subledger is an act, not a background job: the operator sees how many documents are waiting
+    // and decides when they enter the ledger. That is what keeps historical records from being swept in silently.
+    const pendingTotal = state.pending
+      ? (state.pending.invoice ?? 0) + (state.pending.payment ?? 0) + (state.pending.bank ?? 0)
+        + (state.pending.supplierInvoice ?? 0) + (state.pending.supplierCredit ?? 0)
+      : 0;
+    const sweep = state.started ? el('button', { class: 'btn ghost', type: 'button', id: 'gl-sync',
+      text: 'Recognise pending documents' + (pendingTotal ? ' (' + pendingTotal + ')' : ''),
+      onclick: async () => {
+        try {
+          const out = await postJSON('/api/gl/sync', {});
+          msg(out.posted.length ? 'Recognised ' + out.posted.length + ' document(s)' : 'Nothing was waiting to be recognised');
+          await load();
+        } catch (err) { msg('Refused: ' + (err.body?.error || err.message)); }
+      } }) : el('span');
+
+    stateWrap.replaceChildren(
+      el('p', { class: 'hint', id: 'gl-state-line',
+        text: state.started
+          ? 'Ledger open from ' + state.cutoff + ' · ' + state.accounts + ' accounts · ' + (state.trial?.journals ?? 0) + ' journals'
+          : 'The ledger has not been started. Nothing is posted until an opening is recorded.' }),
+      state.started ? sweep : startForm(),
+    );
+    if (!state.started) {
+      trialWrap.replaceChildren();
+      recWrap.replaceChildren();
+      jWrap.replaceChildren();
+      mWrap.replaceChildren();
+      return;
+    }
+
+    const [trial, rec, journals, mappings] = await Promise.all([
+      getJSON('/api/gl/trial-balance').catch(() => null),
+      getJSON('/api/gl/reconciliation').catch(() => null),
+      getJSON('/api/gl/journals?limit=20').catch(() => []),
+      getJSON('/api/gl/mappings').catch(() => []),
+    ]);
+
+    if (trial) {
+      trialWrap.replaceChildren(
+        el('p', { class: 'hint', id: 'gl-balanced', text: trial.balanced
+          ? 'Trial balance agrees: ' + money(trial.totals.debitCents) + ' debits = ' + money(trial.totals.creditCents) + ' credits'
+          : 'TRIAL BALANCE DOES NOT AGREE' }),
+        table(['Account', 'Name', 'Debit', 'Credit', 'Balance'],
+          trial.accounts.map((a) => [a.code, a.name, money(a.debitCents), money(a.creditCents), money(a.balanceCents)])),
+      );
+    }
+
+    if (rec) {
+      recWrap.replaceChildren(
+        el('p', { class: 'hint', id: 'gl-recon-line', text: rec.ok
+          ? 'Every subledger agrees with the ledger (' + rec.items.length + ' checks)'
+          : 'Reconciliation differences: ' + rec.items.filter((i) => i.differenceCents !== 0).length }),
+        table(['Check', 'Ledger', 'Subledger', 'Difference'],
+          rec.items.map((i) => [i.name, money(i.glCents), money(i.subledgerCents), money(i.differenceCents)])),
+      );
+    }
+
+    jWrap.replaceChildren(
+      table(['Number', 'Date', 'Memo', 'Amount', 'Status', ''],
+        journals.map((j) => [j.number, j.entryDate, j.memo, money(j.totalCents), j.status, el('span', {},
+          j.status === 'posted' ? el('button', { class: 'btn ghost sm', type: 'button', 'data-reverse': String(j.id),
+            text: 'Reverse', onclick: async () => {
+              const reason = window.prompt('Why reverse ' + j.number + '?');
+              if (!reason) return;
+              try {
+                const out = await postJSON('/api/gl/journals/' + j.id + '/reverse', { reason });
+                msg('Reversed ' + out.original.number + ' with ' + out.reversal.number);
+                await load();
+              } catch (err) { msg('Refused: ' + (err.body?.error || err.message)); }
+            } }) : el('span', { class: 'hint', text: 'reversed' }))])),
+      entryForm(),
+    );
+
+    mWrap.replaceChildren(
+      table(['Event', 'Debit', 'Credit', 'Meaning'],
+        mappings.map((m) => [m.kind, m.debit_code ?? '—', m.credit_code ?? '—', m.description ?? ''])),
+    );
+  };
+
+  chart().replaceChildren(head('Accounting'),
+    el('h2', { text: 'Ledger' }), stateWrap,
+    el('h2', { text: 'Trial balance' }), trialWrap,
+    el('h2', { text: 'Reconciliation' }), recWrap,
+    el('h2', { text: 'Journals' }), jWrap,
+    el('h2', { text: 'Mappings' }), mWrap,
+    status);
+  await load();
+}
+
 const ROUTES = {
   dashboard,
   reception,
@@ -1625,6 +1785,7 @@ const ROUTES = {
   procurement,
   banking,
   payables,
+  accounting,
   reports,
   administration,
 };

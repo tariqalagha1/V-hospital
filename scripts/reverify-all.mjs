@@ -1,6 +1,7 @@
 // Re-run every accepted scenario against the packaged build and re-stamp its evidence.
 // Usage: node scripts/reverify-all.mjs   (expects F:\VH-portable-test to be the current build)
 import { spawn, execSync } from 'node:child_process';
+import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -19,6 +20,7 @@ const RUNS = [
   ['stocktake', ['HM7-31']],
   ['supplierreturn', ['HM7-36']],
   ['suppliercredit', ['HM7-36']],
+  ['accounting', ['HM7-28', 'HM7-29']],
 ];
 
 const kill = () => {
@@ -29,8 +31,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function runScenario(kind, port, outFile) {
   fs.rmSync(outFile, { force: true });
   kill(); await sleep(3000);
+  // the ledger scenario opens a ledger once, and a ledger cannot be opened twice: give it its own data
+  // directory so the re-stamp is repeatable instead of depending on what earlier runs left behind
+  const dataDir = kind === 'accounting'
+    ? path.join(os.tmpdir(), 'vh-restamp-' + kind + '-' + Date.now())
+    : null;
   const child = spawn(EXE, [], {
-    env: { ...process.env, VH_PORT: String(port), VH_VERIFY: outFile, VH_VERIFY_SCENARIO: kind },
+    env: { ...process.env, VH_PORT: String(port), VH_VERIFY: outFile, VH_VERIFY_SCENARIO: kind,
+      ...(dataDir ? { VH_DATA_DIR: dataDir } : {}) },
     detached: true, stdio: 'ignore',
   });
   child.unref();

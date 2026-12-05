@@ -49,7 +49,7 @@ flow, and no scenario exercises an inbound or outbound message. Gap corrected, s
 4. Sales cluster (HM7-37…43) after accounting, because receipts and credit notes without a ledger become a second
    book of accounts.
 
-### Supplier credit memos — implemented (AP), GL deliberately absent
+### Supplier credit memos — implemented (AP), now posted by the ledger
 
 The return already recorded its value with `credit_state='open'` because there was no ledger to credit. The owner
 decision was to implement the **AP credit memo** now and not wait for the general ledger. That is what v33 does: the
@@ -60,3 +60,16 @@ ledger can recognise each credit exactly once instead of re-deriving it from ret
 
 Still open here, and recorded as such: the original HM7 credit-note screen and printed credit note, the GL posting
 itself (HM7-28/29 configurable double-entry), and supplier-credit ageing in the original payables reports.
+
+### The general ledger (v35) and what it does not claim
+
+Accounting now exists: a synthetic chart of accounts, monthly periods that close, balanced journals, reversals as
+new journals, a trial balance, an income statement, a balance sheet, editable event mappings, a controlled opening
+with a cutoff, and live reconciliations of A/R, A/P, banking and inventory. Receivables, payables, banking, supplier
+credits and stock all post through one posting service keyed on the document, so nothing is counted twice and a
+failed posting rolls the document back with it.
+
+What is deliberately **not** claimed: the original company-module screens, their printed statements and the reference
+system's own account taxonomy have not been compared, so the parity rows are PARTIAL rather than MATCHED and the two
+requirements stay open with that gap recorded. The chart ships with generic defaults; a hospital's production account
+mapping is owner configuration, and no hospital-specific policy was invented.

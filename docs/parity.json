@@ -223,16 +223,16 @@
     {
       "module": "ERP",
       "feature": "CompanyModule",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no accounting"
+      "status": "PARTIAL",
+      "vh": "General ledger: synthetic chart of accounts (configurable), monthly accounting periods with close and reopen, balanced journals with debit/credit lines, exactly-once posting keyed on the document, reversal as a new journal naming the original, immutable posted journals (triggers), trial balance, income statement, balance sheet, event-to-account mappings, a controlled opening-balance procedure with a cutoff, and four live reconciliations (A/R, A/P, banking, inventory). Verified in the packaged app and by 24 ledger assertions including armed-failure rollback.",
+      "gap": "The original company-module screens and printed financial statements are not reproduced, and the chart ships with generic defaults a hospital must configure \u2014 no production account mapping is asserted."
     },
     {
       "module": "ERP",
       "feature": "CompanyModule_Transfer",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no accounting"
+      "status": "PARTIAL",
+      "vh": "Money moving between accounts posts both legs as journals through a cash-in-transit account that nets to zero, and the accounts still reconcile afterwards; a supplier payment posts its liability and its bank leg once, and a patient payment and the deposit that banks it are one event, not two.",
+      "gap": "The original transfer surface and any company-module data transfer workflow are not identified in the reference evidence, so equivalence cannot be claimed for anything beyond account-to-account movement."
     },
     {
       "module": "ERP",
@@ -503,9 +503,9 @@
     }
   ],
   "score": {
-    "weighted": 20.0,
+    "weighted": 21.0,
     "surfaces": 67,
-    "percent": 29.85
+    "percent": 31.34
   },
   "history": [
     {

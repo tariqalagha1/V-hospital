@@ -595,8 +595,8 @@
       "area": "administrative-financial",
       "original_status": "MISSING",
       "original_behaviour": null,
-      "documented_gap": "no accounting",
-      "current_implementation": null,
+      "documented_gap": "accounting is implemented and verified; the original company-module screens, printed statements and the reference data model for this surface are not yet compared, so the parity row remains PARTIAL",
+      "current_implementation": "v35 general ledger: chart of accounts, periods with close/reopen, balanced journals, reversals, trial balance, income statement, balance sheet, event mappings, opening balances with cutoff, reconciliations, and exactly-once posting from invoices, payments, bank lines, supplier invoices/payments/credits and stock movements.",
       "missing_functionality": "no accounting",
       "dependencies": [],
       "acceptance_criteria": [
@@ -610,8 +610,13 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
-      "waived_by": null
+      "status": "in_progress",
+      "waived_by": null,
+      "evidence": [
+        "test/gl-test.mjs (24 assertions)",
+        "docs/evidence/HM7-28.json",
+        "accounting scenario in the packaged app"
+      ]
     },
     {
       "id": "HM7-29",
@@ -620,8 +625,8 @@
       "area": "administrative-financial",
       "original_status": "MISSING",
       "original_behaviour": null,
-      "documented_gap": "no accounting",
-      "current_implementation": null,
+      "documented_gap": "accounting is implemented and verified; the original company-module screens, printed statements and the reference data model for this surface are not yet compared, so the parity row remains PARTIAL",
+      "current_implementation": "Account-to-account transfers post both legs with a cash-in-transit account that nets to zero; supplier payments, patient payments and their deposits each post once; the ledger reconciles to banking afterwards.",
       "missing_functionality": "no accounting",
       "dependencies": [],
       "acceptance_criteria": [
@@ -635,8 +640,12 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
-      "waived_by": null
+      "status": "in_progress",
+      "waived_by": null,
+      "evidence": [
+        "test/gl-test.mjs (transfer and double-recognition assertions)",
+        "docs/evidence/HM7-29.json"
+      ]
     },
     {
       "id": "HM7-30",

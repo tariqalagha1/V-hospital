@@ -4,14 +4,14 @@ Generated from `docs/parity.json` by `scripts/render-parity.mjs`. Do not hand-ed
 
 ## Score
 
-**29.9% weighted feature parity** — 20.0 of 67 units.
+**31.3% weighted feature parity** — 21.0 of 67 units.
 
 | status | count | weight |
 |---|---|---|
 | MATCHED | 5 | 1 |
 | ENHANCED | 3 | 1 |
-| PARTIAL | 24 | 0.5 |
-| MISSING | 35 | 0 |
+| PARTIAL | 26 | 0.5 |
+| MISSING | 33 | 0 |
 | UNVERIFIED | 0 | 0 |
 | BLOCKED | 0 | 0 |
 
@@ -32,7 +32,7 @@ Evidence:
 | module | features | weighted | parity | breakdown |
 |---|---|---|---|---|
 | Medical | 27 | 10.5 | 39% | matc 4, part 13, miss 10 |
-| ERP | 16 | 3.0 | 19% | miss 10, part 6 |
+| ERP | 16 | 4.0 | 25% | part 8, miss 8 |
 | Base | 6 | 1.0 | 17% | part 2, miss 4 |
 | Office | 4 | 0.5 | 13% | part 1, miss 3 |
 | Communication | 1 | 0.0 | 0% | miss 1 |
@@ -70,8 +70,8 @@ Evidence:
 | Medical | PatientMaterials | **MISSING** | — | no materials/stock issue to patient |
 | Medical | PatientsBiometrics | **MISSING** | — | no fingerprint identification (HM7 ships ZKTeco integration) |
 | Medical | TreatmentPlanCodesWorkflow | **MISSING** | — | no treatment-plan templates |
-| ERP | CompanyModule | **MISSING** | — | no accounting |
-| ERP | CompanyModule_Transfer | **MISSING** | — | no accounting |
+| ERP | CompanyModule | **PARTIAL** | General ledger: synthetic chart of accounts (configurable), monthly accounting periods with close and reopen, balanced journals with debit/credit lines, exactly-once posting keyed on the document, reversal as a new journal naming the original, immutable posted journals (triggers), trial balance, income statement, balance sheet, event-to-account mappings, a controlled opening-balance procedure with a cutoff, and four live reconciliations (A/R, A/P, banking, inventory). Verified in the packaged app and by 24 ledger assertions including armed-failure rollback. | The original company-module screens and printed financial statements are not reproduced, and the chart ships with generic defaults a hospital must configure — no production account mapping is asserted. |
+| ERP | CompanyModule_Transfer | **PARTIAL** | Money moving between accounts posts both legs as journals through a cash-in-transit account that nets to zero, and the accounts still reconcile afterwards; a supplier payment posts its liability and its bank leg once, and a patient payment and the deposit that banks it are one event, not two. | The original transfer surface and any company-module data transfer workflow are not identified in the reference evidence, so equivalence cannot be claimed for anything beyond account-to-account movement. |
 | ERP | BankingModule | **MISSING** | — | no banking |
 | ERP | InitialStock | **PARTIAL** | opening balances seeded as a receipt movement; stock take document (snapshot, counted vs expected, variance, single posting through stock.adjust, immutable once posted, append-only audit) and a valuation view verified in packaged Electron | lot cost is not captured on receipt, so a valuation reports cost only where a cost exists (the seeded lots carry none); no barcode scanning and no per-location counts |
 | ERP | PurchasesModule | **MISSING** | — | no purchasing |
@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-12-05T12:16:06.438Z._
+_Generated 2026-12-05T15:01:08.093Z._

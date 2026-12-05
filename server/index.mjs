@@ -25,6 +25,13 @@ import { createPrescription, getPrescription, listPrescriptions as listOpticalPr
   getOrder as getOpticalOrder, listOrders as listOpticalOrders, advanceOrder, invoiceOrder } from './optical.mjs';
 import { summarizeEncounter, aiConfig } from './ai.mjs';
 import { createOrder, cancelOrder, collectSpecimen, addResult, listOrders } from './orders.mjs';
+import {
+  listAccounts as listGlAccounts, createAccount as createGlAccount, listPeriods, closePeriod, postJournal,
+  reverseJournal, getJournal, listJournals, trialBalance, accountLedger, incomeStatement, balanceSheet,
+  ledgerState, startLedger, listMappings, setMapping,
+} from './gl.mjs';
+import { syncLedger, pendingCounts } from './gl-sync.mjs';
+import { reconcile as reconcileLedger, openingProposal } from './gl-recon.mjs';
 import { searchDiagnoses, searchTests, getTest, addDiagnosis, listDocuments, saveDocument, readDocument, softDeleteDocument } from './catalogue.mjs';
 import { searchDrugs, prescribe, dispense, cancelPrescription, listPrescriptions,
   pendingPrescriptions, returnDispense } from './pharmacy.mjs';
@@ -666,6 +673,142 @@ export async function createServer(options = {}) {
         return send(res, 201, issueCreditForReturn(db, {
           returnId: Number(m[1]), idempotencyKey: body.idempotencyKey ?? null, actorId: actor.id,
         }));
+      }
+
+
+      // ---------------------------------------------------------------- general ledger ---------------
+      if (pathname === '/api/gl' && method === 'GET') {
+        requirePermission(db, req, 'gl.read');
+        const state = ledgerState(db);
+        const trial = state.started ? trialBalance(db) : null;
+        return send(res, 200, {
+          ...state, pending: pendingCounts(db), trial,
+          accounts: listGlAccounts(db).length,
+        });
+      }
+
+      if (pathname === '/api/gl/accounts' && method === 'GET') {
+        requirePermission(db, req, 'gl.read');
+        return send(res, 200, listGlAccounts(db));
+      }
+
+      if (pathname === '/api/gl/accounts' && method === 'POST') {
+        const actor = requirePermission(db, req, 'gl.post');
+        actorId = actor.id;
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 201, createGlAccount(db, { ...body, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/gl\/accounts\/([0-9]+)\/ledger$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/gl\/accounts\/([0-9]+)\/ledger$/);
+        requirePermission(db, req, 'gl.read');
+        return send(res, 200, accountLedger(db, { code: m[1],
+          from: url.searchParams.get('from') ?? null, to: url.searchParams.get('to') ?? null }));
+      }
+
+      if (pathname === '/api/gl/periods' && method === 'GET') {
+        requirePermission(db, req, 'gl.read');
+        return send(res, 200, listPeriods(db));
+      }
+
+      if (pathname.match(/^\/api\/gl\/periods\/(.+)\/close$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/gl\/periods\/(.+)\/close$/);
+        const actor = requirePermission(db, req, 'gl.close');
+        actorId = actor.id;
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 200, closePeriod(db, { code: decodeURIComponent(m[1]),
+          actorId: actor.id, reopen: body.reopen === true }));
+      }
+
+      if (pathname === '/api/gl/journals' && method === 'GET') {
+        requirePermission(db, req, 'gl.read');
+        return send(res, 200, listJournals(db, {
+          from: url.searchParams.get('from') ?? null, to: url.searchParams.get('to') ?? null,
+          account: url.searchParams.get('account') ?? null,
+          limit: Number(url.searchParams.get('limit') ?? 200),
+        }));
+      }
+
+      if (pathname === '/api/gl/journals' && method === 'POST') {
+        const actor = requirePermission(db, req, 'gl.post');
+        actorId = actor.id;
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, postJournal(db, {
+          entryDate: body.entryDate, memo: body.memo, lines: body.lines,
+          sourceKind: 'manual', sourceId: null,
+          eventKey: body.eventKey ?? null, actorId: actor.id,
+        }));
+      }
+
+      if (pathname.match(/^\/api\/gl\/journals\/(\d+)$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/gl\/journals\/(\d+)$/);
+        requirePermission(db, req, 'gl.read');
+        return send(res, 200, getJournal(db, Number(m[1])));
+      }
+
+      if (pathname.match(/^\/api\/gl\/journals\/(\d+)\/reverse$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/gl\/journals\/(\d+)\/reverse$/);
+        const actor = requirePermission(db, req, 'gl.post');
+        actorId = actor.id;
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 201, reverseJournal(db, { id: Number(m[1]),
+          reason: body.reason, entryDate: body.entryDate ?? null, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/gl/trial-balance' && method === 'GET') {
+        requirePermission(db, req, 'gl.read');
+        return send(res, 200, trialBalance(db, {
+          from: url.searchParams.get('from') ?? null, to: url.searchParams.get('to') ?? null,
+          code: url.searchParams.get('period') ?? null,
+        }));
+      }
+
+      if (pathname === '/api/gl/income-statement' && method === 'GET') {
+        requirePermission(db, req, 'gl.read');
+        return send(res, 200, incomeStatement(db, {
+          from: url.searchParams.get('from') ?? null, to: url.searchParams.get('to') ?? null,
+        }));
+      }
+
+      if (pathname === '/api/gl/balance-sheet' && method === 'GET') {
+        requirePermission(db, req, 'gl.read');
+        return send(res, 200, balanceSheet(db, { asOf: url.searchParams.get('asOf') ?? null }));
+      }
+
+      if (pathname === '/api/gl/mappings' && method === 'GET') {
+        requirePermission(db, req, 'gl.read');
+        return send(res, 200, listMappings(db));
+      }
+
+      if (pathname === '/api/gl/mappings' && method === 'POST') {
+        const actor = requirePermission(db, req, 'gl.post');
+        actorId = actor.id;
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 200, setMapping(db, { ...body, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/gl/start' && method === 'POST') {
+        const actor = requirePermission(db, req, 'gl.post');
+        actorId = actor.id;
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 201, startLedger(db, { cutoff: body.cutoff, balances: body.balances ?? [],
+          reason: body.reason, actorId: actor.id, dryRun: body.dryRun === true }));
+      }
+
+      if (pathname === '/api/gl/sync' && method === 'POST') {
+        const actor = requirePermission(db, req, 'gl.post');
+        actorId = actor.id;
+        return send(res, 200, syncLedger(db));
+      }
+
+      if (pathname === '/api/gl/opening-proposal' && method === 'GET') {
+        requirePermission(db, req, 'gl.read');
+        return send(res, 200, openingProposal(db));
+      }
+
+      if (pathname === '/api/gl/reconciliation' && method === 'GET') {
+        requirePermission(db, req, 'gl.read');
+        return send(res, 200, reconcileLedger(db));
       }
 
       if (pathname === '/api/supplier-credits' && method === 'GET') {

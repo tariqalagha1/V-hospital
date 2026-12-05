@@ -9,6 +9,7 @@
 import { audit, now } from '../db/lib.mjs';
 import { HttpError } from './errors.mjs';
 import { withTx } from '../db/tx.mjs';
+import { syncLedger } from './gl-sync.mjs';
 import { hit } from './failpoint.mjs';
 import { depositPatientPayment } from './banking.mjs';
 
@@ -314,6 +315,8 @@ export function takePayment(db, { invoiceId, amountCents, method = 'cash', note 
       actorId, actorLabel: label(db, actorId), action: 'payment.take', entity: 'invoice', entityId: invoiceId,
       detail: { amount: MONEY(amount), method },
     });
+    // the ledger posting is part of taking the money: if it cannot be posted, the payment does not stand
+    syncLedger(db);
     return updated;
    });
    } catch (err) {

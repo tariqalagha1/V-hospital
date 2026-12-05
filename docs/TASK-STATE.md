@@ -404,3 +404,35 @@ Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignor
 - **Parity unchanged**: 29.9 % (20/67) — the credit memo improves `PurchasesModule_Returns`'s behaviour and text, but
   the original return/credit screens, printed documents and the GL posting of a credit are still absent, so the row
   stays PARTIAL rather than being moved on new plumbing.
+
+## General ledger (v35) — HM7-28/29
+
+- **Double entry that refuses to be approximate.** `gl_journal` + `gl_journal_line` are balanced in the service and
+  shaped by CHECK constraints (one side per line, positive integer cents); an unbalanced entry is `422 unbalanced`
+  and writes nothing. Posted journals and lines are immutable by trigger — a correction is a **reversal**: a new
+  journal with the sides swapped, naming the original, carrying a reason, audited, and refusable only once.
+- **Periods close by a person.** A monthly period is created on first use; closing it refuses further postings at
+  both the service and the trigger, and reopening is an explicit, audited act. Closing an unbalanced period is
+  refused.
+- **A document is recognised once.** Every journal carries `event_key` unique in the database. A subledger sweep
+  (`POST /api/gl/sync`) posts each invoice delta, payment, bank line, supplier invoice/payment/credit, stock movement
+  and opening once; re-running it posts nothing, and the same key with different amounts is `409 event_conflict`.
+- **No double recognition of money.** A patient payment posts `Dr undeposited funds / Cr A/R` and the bank line that
+  banks it posts `Dr bank / Cr undeposited funds` — one event, two legs. A supplier payment's withdrawal and a
+  supplier refund's deposit are tagged with `source_kind`/`source_id` on `bank_transaction` and skipped by the bank
+  sync so the document posts the ledger, not the movement it caused.
+- **The ledger starts on purpose.** `POST /api/gl/start` records a cutoff, a reason and an opening journal; anything
+  dated before the cutoff is never swept. The screen offers **Use current subledger balances** (`/api/gl/opening-proposal`)
+  so the opening states A/R, A/P, inventory, undeposited funds and each bank account — verified against the real
+  development database: opening 10000 AR + 5000 undeposited reconciled to the cent.
+- **Reconciliations are the product, not a report.** `/api/gl/reconciliation` compares the ledger with the subledger
+  on A/R, A/P, every bank account, undeposited funds and inventory (lot valuation at cost), and the trial balance must
+  balance. Unapplied supplier credits count against A/P because that is what an unapplied credit is.
+- **Verified**: 24 ledger assertions (balance, refusal, replay, conflict, immutability, reversal, closed period,
+  concurrency with eight racing payments, armed-failure rollback, all four reconciliations, transfer legs through
+  cash-in-transit, reports agreeing with the trial balance) plus the packaged `accounting` scenario — ledger opened
+  `JV-20261205-0001`, an unbalanced entry refused, a balanced journal posted, trial balance agreed at $1,250.00, a
+  reversal posted, and the database read back clean (3 journals, 4 reconciliations agree).
+- **Parity now 31.34 % (21.0/67)**: `CompanyModule` and `CompanyModule_Transfer` moved MISSING → PARTIAL on that
+  evidence; the original company-module screens and printed statements are still absent, so they are not MATCHED and
+  the two requirement records stay `in_progress` with their gap stated (backlog 59 = parity outstanding 59).

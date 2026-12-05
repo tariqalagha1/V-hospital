@@ -17,6 +17,7 @@ import { withTx } from '../db/tx.mjs';
 import { HttpError } from './errors.mjs';
 import { audit } from '../db/lib.mjs';
 import { postTransaction } from './banking.mjs';
+import { syncLedger } from './gl-sync.mjs';
 
 const clean = (v) => (typeof v === 'string' ? v.trim() : v);
 
@@ -95,6 +96,7 @@ export function issueCreditForReturn(db, { returnId, idempotencyKey = null, acto
     db.prepare("update supplier_return set credit_state = 'applied' where id = ?").run(ret.id);
     audit(db, { actorId, action: 'supplier_credit.issue', entity: 'supplier_credit', entityId: id,
       detail: { number, returnId: ret.id, reference: ret.reference, amountCents: ret.credit_cents } });
+    syncLedger(db);
     return shape(db, db.prepare('select * from supplier_credit where id = ?').get(id));
   });
 }
@@ -189,7 +191,8 @@ export function refundCredit(db, { id, accountId, amountCents = null, reference:
                                         values (?,?,?,?,?)`)
       .run(c.id, Number(accountId), amount, clean(ref) || null, actorId ?? null).lastInsertRowid);
     postTransaction(db, { accountId: Number(accountId), kind: 'deposit', amountCents: amount,
-      reference: `supplier credit refund ${refundId}`, note: `credit ${c.number}`, actorId });
+      reference: `supplier credit refund ${refundId}`, note: `credit ${c.number}`, actorId,
+      sourceKind: 'supplier_credit_refund', sourceId: refundId });
     audit(db, { actorId, action: 'supplier_credit.refund', entity: 'supplier_credit', entityId: c.id,
       detail: { refundId, accountId: Number(accountId), amountCents: amount } });
     return { credit: shape(db, c), refundId };

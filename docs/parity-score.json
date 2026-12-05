@@ -1,11 +1,11 @@
 {
-  "pct": 29.9,
-  "score": 20,
+  "pct": 31.3,
+  "score": 21,
   "total": 67,
   "tally": {
     "MATCHED": 5,
-    "PARTIAL": 24,
-    "MISSING": 35,
+    "PARTIAL": 26,
+    "MISSING": 33,
     "ENHANCED": 3,
     "UNVERIFIED": 0,
     "BLOCKED": 0

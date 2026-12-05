@@ -8,6 +8,7 @@
  */
 
 import { withTx } from '../db/tx.mjs';
+import { syncLedger } from './gl-sync.mjs';
 import { HttpError } from './errors.mjs';
 import { audit } from '../db/lib.mjs';
 
@@ -78,7 +79,7 @@ export function listTransactions(db, { accountId = null, from = null, to = null,
 }
 
 export function postTransaction(db, { accountId, kind, amountCents, reference = null, paymentId = null,
-  invoiceId = null, note = null, actorId = null, internal = false }) {
+  invoiceId = null, note = null, actorId = null, internal = false, sourceKind = null, sourceId = null }) {
   const k = clean(kind);
   if (!SIGN[k]) throw new HttpError(400, 'invalid_kind', 'unknown transaction kind');
   // a caller may not post half a transfer through the single-entry route; transfer() itself passes
@@ -102,11 +103,15 @@ export function postTransaction(db, { accountId, kind, amountCents, reference = 
         throw new HttpError(409, 'insufficient_funds', `account balance is ${current} cents; ${amount} requested`);
       }
     }
-    const info = db.prepare(`insert into bank_transaction (account_id, kind, amount_cents, reference, payment_id, invoice_id, note, actor_id)
-                             values (?,?,?,?,?,?,?,?)`)
+    const info = db.prepare(`insert into bank_transaction (account_id, kind, amount_cents, reference, payment_id, invoice_id, note, actor_id, source_kind, source_id)
+                             values (?,?,?,?,?,?,?,?,?,?)`)
       .run(Number(accountId), k, amount, clean(reference) || null,
         paymentId ? Number(paymentId) : null, invoiceId ? Number(invoiceId) : null,
-        clean(note) || null, actorId ?? null);
+        clean(note) || null, actorId ?? null,
+        sourceKind == null ? null : String(sourceKind), sourceId == null ? null : Number(sourceId));
+    // the ledger sees the movement as part of the same transaction: a bank line that exists without its posting
+    // would leave the books disagreeing with the statement for as long as nobody ran the sync
+    syncLedger(db);
     audit(db, { actorId, actorLabel: null, action: 'bank.transaction', entity: 'bank_transaction',
       entityId: Number(info.lastInsertRowid), detail: { kind: k, amount, accountId: Number(accountId) } });
     return db.prepare('select * from bank_transaction where id = ?').get(Number(info.lastInsertRowid));
@@ -181,5 +186,6 @@ export function depositPatientPayment(db, { paymentId, accountId = null, referen
 
   return postTransaction(db, { accountId: account.id, kind: 'deposit', amountCents: payment.amount_cents,
     reference: clean(reference) || 'payment ' + payment.id, paymentId: payment.id, invoiceId: payment.invoice_id,
-    note: 'patient payment (' + payment.method + ')', actorId });
+    note: 'patient payment (' + payment.method + ')', actorId,
+    sourceKind: 'payment_deposit', sourceId: payment.id });
 }

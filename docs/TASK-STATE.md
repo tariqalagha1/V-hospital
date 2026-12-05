@@ -455,5 +455,5 @@ Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignor
   and the per-side transfer amounts. Detail: `docs/REFERENCE-ACCOUNTING.md`.
 - Confirmations with quoted evidence: `docs/REVIEW-CONFIRMATIONS.md`. Methodology review: `docs/INVESTIGATION-001.md`.
 - Checkpoints covering this build: `P12-BETA-22-app-20261205-190231` (taken at the re-stamped tree) and
-  `P12-BETA-23-app-20261205-1910xx` (taken at commit `dec7025`, the delivery commit; its manifest hashes this file).
+  `P12-BETA-23-app-20261205-190259` (taken at commit `9783384`, the delivery commit; its manifest hashes this file).
   Both are `VACUUM INTO` + SHA-256. `P12-BETA-22` predates the one-line checkpoint note in this section.

@@ -1,46 +1,38 @@
 {
   "requirement": "HM7-29",
-  "scenario": "accounting",
-  "build": "b8acddde49d9aa27",
+  "scenario": "company",
+  "build": "7ab3d4c9dcb0a6b1",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-05T16:00:38.613Z",
+  "capturedAt": "2026-12-05T16:53:19.863Z",
   "steps": [
     {
       "step": "sign-in",
       "value": "billing"
     },
     {
-      "step": "open-accounting",
-      "value": "accounting"
+      "step": "stage-two-accounts",
+      "value": "two accounts staged"
     },
     {
-      "step": "start-ledger-if-needed",
-      "value": "PASS Ledger opened with JV-20261205-0001 ($1000.00)"
+      "step": "open-company",
+      "value": "company"
     },
     {
-      "step": "unbalanced-entry-is-refused",
-      "value": "PASS Refused: unbalanced"
+      "step": "save-the-company-record",
+      "value": "PASS Company record saved"
     },
     {
-      "step": "post-a-balanced-journal",
-      "value": "PASS Posted JV-20261205-0002 for $250.00"
+      "step": "add-a-bank",
+      "value": "PASS Bank added"
     },
     {
-      "step": "recognise-pending-documents",
-      "value": "PASS Nothing was waiting to be recognised"
+      "step": "transfer-with-two-sides",
+      "value": "PASS Transferred $1000.00 → $998.00 (difference $2.00)"
     },
     {
-      "step": "trial-balance-and-reconciliation",
-      "value": "PASS Trial balance agrees: $1250.00 debits = $1250.00 credits · Reconciliation differences: 1"
-    },
-    {
-      "step": "reverse-through-the-screen",
-      "value": "PASS Reversed JV-20261205-0002 with JV-20261205-0003"
-    },
-    {
-      "step": "ledger-state-verified-in-the-database",
-      "value": "PASS 3 journals, 4 reconciliations agree"
+      "step": "record-verified-in-the-database",
+      "value": "PASS company saved, bank listed, transfer 100000→99800 by A. Accountant"
     }
   ]
 }

@@ -48,4 +48,37 @@ console.log(`parity outstanding surfaces: ${parityOutstanding} of ${parity.featu
 console.log(`reconciliation: parity outstanding ${parityOutstanding} = original backlog ${outstanding}` +
   `${parityOutstanding === outstanding ? ' ✓' : ' — MISMATCH, investigate'}`);
 
+// ---- discovery triage: an unexamined surface is a discovery task, not a build task -----------------------
+const examined = parity.features.filter((f) => f.examined === true).length;
+const unexaminedFeatures = parity.features.filter((f) => f.examined === false);
+console.log('');
+console.log(`discovery: examined ${examined} · unexamined ${unexaminedFeatures.length}` +
+  ` (of the ${parityOutstanding} outstanding)`);
+if (unexaminedFeatures.length) {
+  console.log('  unexamined (nobody has looked at the original behaviour yet):');
+  const names = unexaminedFeatures.map((f) => f.feature);
+  for (let i = 0; i < names.length; i += 6) console.log('    ' + names.slice(i, i + 6).join(' · '));
+}
+
+// ---- dependency order: what is actually ready to work on ------------------------------------------------
+const done = new Set(items.filter((r) => r.status === 'accepted').map((r) => r.id));
+const ready = [];
+const blocked = [];
+for (const r of items) {
+  if (r.status === 'accepted') continue;
+  const deps = r.dependencies ?? [];
+  const waiting = deps.filter((d) => !done.has(d));
+  // a dependency is satisfied when the requirement is accepted OR when its capability already exists in code
+  // (a PARTIAL row whose foundation shipped); the backlog states the dependency, the reader decides readiness
+  if (waiting.length === 0) ready.push(r); else blocked.push({ ...r, waiting });
+}
+console.log('');
+console.log(`dependency order: ${ready.length} ready (no unaccepted prerequisite) · ${blocked.length} waiting`);
+for (const r of ready.slice(0, 10)) {
+  console.log(`  ready    ${r.id} ${r.parity_feature}${r.examined === false ? ' (needs discovery)' : ''}`);
+}
+for (const r of blocked.slice(0, 6)) {
+  console.log(`  waiting  ${r.id} ${r.parity_feature} ← ${r.waiting.join(', ')}`);
+}
+
 if (parityOutstanding !== outstanding) process.exitCode = 1;

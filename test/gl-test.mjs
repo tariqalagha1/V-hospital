@@ -423,7 +423,7 @@ await check('the opening journal cannot be reversed', async () => {
   return 'refused as opening_immutable, ledger record intact';
 });
 
-await check('a pre-cutoff document changed after the ledger opened is named, not posted', async () => {
+await check('a pre-cutoff amendment posts its delta once, against the opening baseline', async () => {
   const past = '2026-01-15';
   const uid = db.prepare("select id from app_user where username = 'bill.sami'").get().id;
   const oldId = Number(db.prepare(`insert into invoice (number, patient_id, status, currency, total_cents, created_by, created_at, updated_at)
@@ -431,16 +431,59 @@ await check('a pre-cutoff document changed after the ledger opened is named, not
     .run('INV-OLD-' + Date.now(), patientId, 10000, uid, past + 'T08:00:00.000Z', past + 'T08:00:00.000Z').lastInsertRowid);
   db.prepare(`insert into invoice_line (invoice_id, kind, description, qty, unit_cents, amount_cents)
               values (?, 'service', 'historical charge', 1, 10000, 10000)`).run(oldId);
+  // it belongs to the history the opening covers: state a baseline for it as an opening would
+  db.prepare("insert or replace into gl_opening_document (kind, doc_id, amount_cents) values ('invoice', ?, 10000)").run(String(oldId));
+  // carry that balance into the ledger the way a real opening would, so the fixture is coherent
+  const carry = await billing.post('/api/gl/journals', { entryDate: today, memo: 'opening carry of the historical invoice',
+    lines: [{ account: '1100', debitCents: 10000 }, { account: '3900', creditCents: 10000 }] });
+  eq(carry.status, 201, 'carry journal');
   const arBefore = (await billing.get('/api/gl/accounts/1100/ledger')).body.closingCents;
+
   db.prepare('update invoice set total_cents = 15000, updated_at = ? where id = ?').run(new Date().toISOString(), oldId);
   const sync = await billing.post('/api/gl/sync', {});
-  eq(sync.body.posted.filter((x) => String(x.sourceId) === String(oldId)).length, 0, 'nothing posted for the historical document');
+  const postedForIt = sync.body.posted.filter((x) => String(x.sourceId) === `invoice:${oldId}`);
+  eq(postedForIt.length, 1, `one amendment journal (${JSON.stringify(sync.body.posted.map((x) => x.sourceKind))})`);
+  eq(postedForIt[0].sourceKind, 'amendment', 'it is an amendment, not a re-issue of the invoice');
   const arAfter = (await billing.get('/api/gl/accounts/1100/ledger')).body.closingCents;
-  eq(arAfter, arBefore, 'the ledger is unchanged by the amendment');
+  eq(arAfter, arBefore + 5000, 'A/R rises by the difference only');
+  const again = await billing.post('/api/gl/sync', {});
+  eq(again.body.posted.length, 0, 'the amendment is not posted twice');
   const rec = await billing.get('/api/gl/reconciliation');
-  const named = (rec.body.alerts ?? []).find((a) => a.id === oldId);
-  assert(named, `the amendment should be named (${JSON.stringify(rec.body.alerts)})`);
-  return `alert lists ${named.reference}; ledger holds ${arAfter}c`;
+  assert(!(rec.body.alerts ?? []).some((a) => a.id === oldId), 'the alert clears once the change is recognised');
+  return `baseline 10000 → 15000 posted as one 5000c amendment`;
+});
+
+await check('a goods receipt and its supplier invoice capitalise the cost exactly once', async () => {
+  const bal0 = async (code) => (await billing.get(`/api/gl/accounts/${code}/ledger`)).body.closingCents;
+  const before = { inventory: await bal0('1200'), purchases: await bal0('5000'), payable: await bal0('2000') };
+  const supplier = await physician.post('/api/suppliers', { code: 'DUP-' + Date.now(), name: 'Duplication Check' });
+  const po = await physician.post('/api/purchase-orders', { supplierId: supplier.body.id,
+    lines: [{ itemCode: 'IBU-400', description: 'Ibuprofen', qty: 10, unitCostCents: 500 }] });
+  await physician.post(`/api/purchase-orders/${po.body.id}/order`, {});
+  const received = await physician.post(`/api/purchase-orders/${po.body.id}/receive`,
+    { lines: [{ poLineId: po.body.lines[0].id, qty: 10, lot: 'DUP-' + Date.now(), expiry: '2028-09-30' }] });
+  eq(received.status, 201, 'receipt');
+  const inv = await billing.post('/api/supplier-invoices', { supplierId: supplier.body.id, poId: po.body.id,
+    number: 'DUP-INV-' + Date.now(), invoiceDate: today,
+    lines: [{ qtyInvoiced: 10, unitCostCents: 500, description: 'Ibuprofen' }] });
+  await billing.post(`/api/supplier-invoices/${inv.body.id}/match`, {});
+  await billing.post(`/api/supplier-invoices/${inv.body.id}/approve`, {});
+  await billing.post('/api/gl/sync', {});
+
+  const bal = async (code) => (await billing.get(`/api/gl/accounts/${code}/ledger`)).body.closingCents;
+  const inventory = await bal('1200');
+  const purchases = await bal('5000');
+  const payable = await bal('2000');
+  const lots = db.prepare(`select coalesce(sum(qty * unit_cost_cents),0) v from stock_batch
+                            where qty > 0 and unit_cost_cents is not null`).get().v;
+  eq(inventory, lots, 'inventory equals the costed lots: the cost is carried once');
+  eq(inventory - before.inventory, 5000, 'inventory rose by the delivery');
+  eq(payable - before.payable, 5000, 'the liability rose by the invoice, once');
+  // the invoice debits purchases and the receipt credits it: the two cancel, so no expense is recognised twice
+  eq(purchases - before.purchases, 0, `purchases nets to zero after capitalising (moved ${purchases - before.purchases})`);
+  const rec = await billing.get('/api/gl/reconciliation');
+  assert(rec.body.ok, `everything reconciles: ${JSON.stringify(rec.body.items.filter((i) => i.differenceCents !== 0))}`);
+  return `inventory +${lots}c, payable +5000c, purchases net 0`;
 });
 
 await check('a stocktake variance posts at the cost of the lot it came off', async () => {

@@ -9,6 +9,7 @@
 
 import { withTx } from '../db/tx.mjs';
 import { syncLedger } from './gl-sync.mjs';
+import { postJournal, mappingFor } from './gl.mjs';
 import { HttpError } from './errors.mjs';
 import { audit } from '../db/lib.mjs';
 
@@ -79,7 +80,8 @@ export function listTransactions(db, { accountId = null, from = null, to = null,
 }
 
 export function postTransaction(db, { accountId, kind, amountCents, reference = null, paymentId = null,
-  invoiceId = null, note = null, actorId = null, internal = false, sourceKind = null, sourceId = null }) {
+  invoiceId = null, note = null, actorId = null, internal = false, sourceKind = null, sourceId = null,
+  transferGroup = null, amountSrcCents = null, amountDestCents = null, transferredBy = null }) {
   const k = clean(kind);
   if (!SIGN[k]) throw new HttpError(400, 'invalid_kind', 'unknown transaction kind');
   // a caller may not post half a transfer through the single-entry route; transfer() itself passes
@@ -103,12 +105,18 @@ export function postTransaction(db, { accountId, kind, amountCents, reference = 
         throw new HttpError(409, 'insufficient_funds', `account balance is ${current} cents; ${amount} requested`);
       }
     }
-    const info = db.prepare(`insert into bank_transaction (account_id, kind, amount_cents, reference, payment_id, invoice_id, note, actor_id, source_kind, source_id)
-                             values (?,?,?,?,?,?,?,?,?,?)`)
+    const info = db.prepare(`insert into bank_transaction
+        (account_id, kind, amount_cents, reference, payment_id, invoice_id, note, actor_id, source_kind, source_id,
+         transfer_group, amount_src_cents, amount_dest_cents, transferred_by)
+        values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
       .run(Number(accountId), k, amount, clean(reference) || null,
         paymentId ? Number(paymentId) : null, invoiceId ? Number(invoiceId) : null,
         clean(note) || null, actorId ?? null,
-        sourceKind == null ? null : String(sourceKind), sourceId == null ? null : Number(sourceId));
+        sourceKind == null ? null : String(sourceKind), sourceId == null ? null : Number(sourceId),
+        transferGroup == null ? null : String(transferGroup),
+        amountSrcCents == null ? null : Number(amountSrcCents),
+        amountDestCents == null ? null : Number(amountDestCents),
+        transferredBy == null ? null : String(transferredBy));
     // the ledger sees the movement as part of the same transaction: a bank line that exists without its posting
     // would leave the books disagreeing with the statement for as long as nobody ran the sync
     syncLedger(db);
@@ -119,17 +127,54 @@ export function postTransaction(db, { accountId, kind, amountCents, reference = 
 }
 
 /** Move money between two accounts: written as the pair of entries a real statement would show. */
-export function transfer(db, { fromAccountId, toAccountId, amountCents, reference = null, note = null, actorId = null }) {
+/**
+ * Move money between two accounts.
+ *
+ * The reference records the two sides separately (`VS_CompanyBankTransfer.AmountSrc` / `AmountDest`) because a
+ * transfer can leave one account with more than the other receives — a bank charge, a conversion, a rounding. So the
+ * destination amount is its own argument; when it differs, the shortfall is booked to the bank-charge account
+ * against cash-in-transit, which is the only way the transit account can net to zero afterwards.
+ */
+export function transfer(db, { fromAccountId, toAccountId, amountCents, destAmountCents = null,
+  reference = null, note = null, transferredBy = null, actorId = null }) {
   const amount = cents(amountCents);
+  const into = destAmountCents == null ? amount : cents(destAmountCents);
   if (Number(fromAccountId) === Number(toAccountId)) {
     throw new HttpError(400, 'same_account', 'a transfer needs two different accounts');
   }
+  const group = 'TR-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
   return withTx(db, () => {
+    const by = clean(transferredBy) || null;
     const out = postTransaction(db, { accountId: fromAccountId, kind: 'transfer_out', amountCents: amount,
-      reference, note, actorId, internal: true });
-    const into = postTransaction(db, { accountId: toAccountId, kind: 'transfer_in', amountCents: amount,
-      reference, note, actorId, internal: true });
-    return { out, in: into };
+      reference, note, actorId, internal: true, sourceKind: 'transfer', sourceId: null,
+      transferGroup: group, amountSrcCents: amount, amountDestCents: into, transferredBy: by });
+    const inward = postTransaction(db, { accountId: toAccountId, kind: 'transfer_in', amountCents: into,
+      reference, note, actorId, internal: true, sourceKind: 'transfer', sourceId: null,
+      transferGroup: group, amountSrcCents: amount, amountDestCents: into, transferredBy: by });
+    // the difference is a charge on the transfer; without it cash-in-transit would keep a permanent residue
+    const difference = amount - into;
+    let charge = null;
+    // the company module must work on a database that has no ledger at all, so the charge is booked only where
+    // there is one; the two amounts on the transfer rows record it either way
+    const ledgerOpen = !!db.prepare('select 1 as x from gl_ledger where id = 1').get();
+    if (difference !== 0 && ledgerOpen) {
+      charge = postJournal(db, {
+        entryDate: new Date().toISOString().slice(0, 10),
+        memo: `Transfer ${group}: ${Math.abs(difference)}c ${difference > 0 ? 'charge' : 'gain'}`,
+        sourceKind: 'bank', sourceId: group, eventKey: `transfer_diff:${group}`,
+        lines: difference > 0
+          ? [{ account: mappingFor(db, 'bank.fee').debitCode, debitCents: difference },
+            { account: '1020', creditCents: difference }]
+          : [{ account: '1020', debitCents: -difference },
+            { account: mappingFor(db, 'bank.deposit').creditCode, creditCents: -difference }],
+        actorId: actorId ?? null,
+      });
+    }
+    audit(db, { actorId, action: 'bank.transfer', entity: 'bank_transaction', entityId: out.id,
+      detail: { group, from: Number(fromAccountId), to: Number(toAccountId), amountSrc: amount, amountDest: into,
+        transferredBy: by } });
+    return { group, out, in: inward, amountSrcCents: amount, amountDestCents: into,
+      differenceCents: difference, chargeJournal: charge?.journal ?? null };
   });
 }
 

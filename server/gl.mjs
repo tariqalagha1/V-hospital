@@ -28,7 +28,7 @@ const ISO = () => new Date().toISOString();
 
 export const SOURCE_KINDS = ['manual', 'opening', 'reversal', 'invoice', 'invoice_credit', 'payment',
   'patient_refund', 'bank', 'supplier_invoice', 'supplier_payment', 'supplier_credit', 'supplier_refund',
-  'stock'];
+  'stock', 'amendment'];
 
 /** Generic defaults. A hospital's own accountant edits these rows; nothing here is a production policy. */
 const DEFAULT_MAP = [
@@ -223,7 +223,7 @@ function nextNumber(db, isoDate) {
  * the journal that already exists (replay), and a different journal under that key is a conflict.
  */
 export function postJournal(db, { entryDate, memo, lines, sourceKind = 'manual', sourceId = null,
-  eventKey = null, actorId = null, allowClosedPeriod = false }) {
+  eventKey = null, actorId = null, allowClosedPeriod = false, openingEntry = false }) {
   if (!entryDate || !/^\d{4}-\d{2}-\d{2}$/.test(String(entryDate))) {
     throw new HttpError(400, 'bad_date', 'A journal needs an entry date (YYYY-MM-DD).');
   }
@@ -231,6 +231,11 @@ export function postJournal(db, { entryDate, memo, lines, sourceKind = 'manual',
   if (!SOURCE_KINDS.includes(sourceKind)) throw new HttpError(400, 'bad_source', `Unknown source ${sourceKind}.`);
   const key = String(eventKey ?? `manual:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`);
   const prepared = normaliseLines(db, lines);
+  // without an opening there is no ledger to add to, and a journal posted "before" the opening would sit outside
+  // every balance the opening states
+  if (!openingEntry && !db.prepare('select 1 as x from gl_ledger where id = 1').get()) {
+    throw new HttpError(409, 'ledger_not_started', 'The ledger has not been opened; post its opening balances first.');
+  }
 
   return withTx(db, () => {
     const existing = db.prepare('select * from gl_journal where event_key = ?').get(key);
@@ -475,9 +480,23 @@ export function startLedger(db, { cutoff, balances: opening = [], reason, actorI
   }
   return withTx(db, () => {
     const { journal } = postJournal(db, { entryDate: at, memo: `Opening balances at ${at}`,
-      lines, sourceKind: 'opening', sourceId: 'opening', eventKey: 'opening:1', actorId });
+      lines, sourceKind: 'opening', sourceId: 'opening', eventKey: 'opening:1', actorId, openingEntry: true });
     db.prepare('insert into gl_ledger (id, cutoff, opening_journal_id, reason, started_by) values (1,?,?,?,?)')
       .run(at, journal.id, why, actorId ?? null);
+    // what the opening states per document, so a later amendment can be measured against it instead of being
+    // posted whole or dropped
+    const bal = db.prepare(`insert or replace into gl_opening_document (kind, doc_id, amount_cents) values (?,?,?)`);
+    for (const inv of db.prepare("select * from invoice where status <> 'void'").all()) {
+      const paid = db.prepare('select coalesce(sum(amount_cents),0) v from payment where invoice_id = ?').get(inv.id).v;
+      const refunded = db.prepare("select coalesce(sum(amount_cents),0) v from payment_adjustment where invoice_id = ? and kind = 'refund'").get(inv.id).v;
+      const credited = db.prepare('select coalesce(sum(amount_cents),0) v from credit_note where invoice_id = ?').get(inv.id).v;
+      bal.run('invoice', String(inv.id), Number(inv.total_cents) - Number(paid) + Number(refunded) - Number(credited));
+    }
+    for (const si of db.prepare("select * from supplier_invoice where status not in ('cancelled')").all()) {
+      const paid = db.prepare('select coalesce(sum(amount_cents),0) v from supplier_payment_allocation where invoice_id = ?').get(si.id).v;
+      const credited = db.prepare('select coalesce(sum(amount_cents),0) v from supplier_credit_allocation where invoice_id = ?').get(si.id).v;
+      bal.run('supplier_invoice', String(si.id), Number(si.total_cents) - Number(paid) - Number(credited));
+    }
     audit(db, { actorId, action: 'gl.ledger.start', entity: 'gl_ledger', entityId: 1,
       detail: { cutoff: at, journal: journal.number, accounts: lines.length, difference } });
     return { started: true, cutoff: at, journal, differenceCents: difference };

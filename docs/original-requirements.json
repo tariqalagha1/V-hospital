@@ -36,7 +36,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-04",
@@ -48,7 +49,9 @@
       "documented_gap": "no consultation locking, pricing, or treatment-plan linkage",
       "current_implementation": null,
       "missing_functionality": "no consultation locking, pricing, or treatment-plan linkage",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -61,7 +64,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-06",
@@ -73,7 +77,9 @@
       "documented_gap": "no folders, no scanner integration, no OCR, no versioning",
       "current_implementation": null,
       "missing_functionality": "no folders, no scanner integration, no OCR, no versioning",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -86,7 +92,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-07",
@@ -98,7 +105,9 @@
       "documented_gap": "no structured findings from the form engine",
       "current_implementation": null,
       "missing_functionality": "no structured findings from the form engine",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -111,7 +120,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-08",
@@ -123,7 +133,10 @@
       "documented_gap": "no analyser interface, no specimen worklists, catalogue is 14 starter tests vs HM7's 169",
       "current_implementation": null,
       "missing_functionality": "no analyser interface, no specimen worklists, catalogue is 14 starter tests vs HM7's 169",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03",
+        "HM7-04"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -136,7 +149,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-09",
@@ -148,7 +162,9 @@
       "documented_gap": "no specimen rejection workflow or worklists",
       "current_implementation": null,
       "missing_functionality": "no specimen rejection workflow or worklists",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-08"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -161,7 +177,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-10",
@@ -173,7 +190,10 @@
       "documented_gap": "no DICOM store/view, no modality worklist",
       "current_implementation": null,
       "missing_functionality": "no DICOM store/view, no modality worklist",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03",
+        "HM7-04"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -186,7 +206,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-11",
@@ -198,7 +219,9 @@
       "documented_gap": "no imaging management surface",
       "current_implementation": null,
       "missing_functionality": "no imaging management surface",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-10"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -211,7 +234,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-13",
@@ -223,7 +247,9 @@
       "documented_gap": "no e-prescription transmission, no controlled-drug register, no pharmacist verification step",
       "current_implementation": null,
       "missing_functionality": "no e-prescription transmission, no controlled-drug register, no pharmacist verification step",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -236,7 +262,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-14",
@@ -248,7 +275,10 @@
       "documented_gap": "no billing catalogue",
       "current_implementation": null,
       "missing_functionality": "no billing catalogue",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-13",
+        "HM7-31"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -261,7 +291,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-15",
@@ -273,7 +304,9 @@
       "documented_gap": "no price list, no automatic invoice from the encounter, no insurance split",
       "current_implementation": null,
       "missing_functionality": "no price list, no automatic invoice from the encounter, no insurance split",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-13"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -286,7 +319,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-16",
@@ -298,7 +332,9 @@
       "documented_gap": "no billing catalogue",
       "current_implementation": null,
       "missing_functionality": "no billing catalogue",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-13"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -311,7 +347,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-17",
@@ -323,7 +360,9 @@
       "documented_gap": "encounter.kind supports 'inpatient' but no ward/bed/admission management",
       "current_implementation": null,
       "missing_functionality": "encounter.kind supports 'inpatient' but no ward/bed/admission management",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -336,7 +375,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-18",
@@ -348,7 +388,9 @@
       "documented_gap": "no medical administration area",
       "current_implementation": null,
       "missing_functionality": "no medical administration area",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -361,7 +403,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-19",
@@ -373,7 +416,9 @@
       "documented_gap": "no queue/check-in",
       "current_implementation": null,
       "missing_functionality": "no queue/check-in",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -386,7 +431,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-20",
@@ -398,7 +444,9 @@
       "documented_gap": "no nurse-specific note templates or shift handover",
       "current_implementation": null,
       "missing_functionality": "no nurse-specific note templates or shift handover",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-17"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -411,7 +459,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-21",
@@ -423,7 +472,10 @@
       "documented_gap": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder",
       "current_implementation": null,
       "missing_functionality": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-13",
+        "HM7-17"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -436,7 +488,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-22",
@@ -448,7 +501,9 @@
       "documented_gap": "no approval workflow for write-offs above a threshold, no wastage report by reason",
       "current_implementation": null,
       "missing_functionality": "no approval workflow for write-offs above a threshold, no wastage report by reason",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-21"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -461,7 +516,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-23",
@@ -473,7 +529,9 @@
       "documented_gap": "no nurse prescribing",
       "current_implementation": null,
       "missing_functionality": "no nurse prescribing",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-13"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -486,7 +544,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-24",
@@ -498,7 +557,9 @@
       "documented_gap": "no bed transfer requests",
       "current_implementation": null,
       "missing_functionality": "no bed transfer requests",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-17"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -511,7 +572,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-25",
@@ -523,7 +585,10 @@
       "documented_gap": "no materials/stock issue to patient",
       "current_implementation": null,
       "missing_functionality": "no materials/stock issue to patient",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03",
+        "HM7-15"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -536,7 +601,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-26",
@@ -548,7 +614,9 @@
       "documented_gap": "no fingerprint identification (HM7 ships ZKTeco integration)",
       "current_implementation": null,
       "missing_functionality": "no fingerprint identification (HM7 ships ZKTeco integration)",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -561,7 +629,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-27",
@@ -573,7 +642,9 @@
       "documented_gap": "no treatment-plan templates",
       "current_implementation": null,
       "missing_functionality": "no treatment-plan templates",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-04"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -586,7 +657,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-28",
@@ -595,8 +667,8 @@
       "area": "administrative-financial",
       "original_status": "MISSING",
       "original_behaviour": null,
-      "documented_gap": "accounting is implemented and verified; the original company-module screens, printed statements and the reference data model for this surface are not yet compared, so the parity row remains PARTIAL",
-      "current_implementation": "v35 general ledger: chart of accounts, periods with close/reopen, balanced journals, reversals, trial balance, income statement, balance sheet, event mappings, opening balances with cutoff, reconciliations, and exactly-once posting from invoices, payments, bank lines, supplier invoices/payments/credits and stock movements.",
+      "documented_gap": "BOMs and recipes, the initial-stock edit screen and the company reports listed as reference UI permissions are not reproduced",
+      "current_implementation": "v36 company record (identity, tax registrations, contact, currency, default tax), bank master with SWIFT, and account-to-bank assignment; verified by an 11-assertion suite and a packaged scenario. The v35 general ledger remains a separate approved enhancement.",
       "missing_functionality": "no accounting",
       "dependencies": [],
       "acceptance_criteria": [
@@ -613,10 +685,11 @@
       "status": "in_progress",
       "waived_by": null,
       "evidence": [
-        "test/gl-test.mjs (24 assertions)",
+        "test/company-test.mjs",
         "docs/evidence/HM7-28.json",
-        "accounting scenario in the packaged app"
-      ]
+        "company scenario (packaged)"
+      ],
+      "examined": true
     },
     {
       "id": "HM7-29",
@@ -625,10 +698,12 @@
       "area": "administrative-financial",
       "original_status": "MISSING",
       "original_behaviour": null,
-      "documented_gap": "accounting is implemented and verified; the original company-module screens, printed statements and the reference data model for this surface are not yet compared, so the parity row remains PARTIAL",
-      "current_implementation": "Account-to-account transfers post both legs with a cash-in-transit account that nets to zero; supplier payments, patient payments and their deposits each post once; the ledger reconciles to banking afterwards.",
+      "documented_gap": "transfer edit and delete exist in the reference and are deliberately not offered: money movements stay append-only here",
+      "current_implementation": "transfers carry source and destination amounts, a transfer group and the free-text actor; both legs post atomically and the difference is booked as a bank charge where a ledger exists.",
       "missing_functionality": "no accounting",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-28"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -643,9 +718,11 @@
       "status": "in_progress",
       "waived_by": null,
       "evidence": [
-        "test/gl-test.mjs (transfer and double-recognition assertions)",
-        "docs/evidence/HM7-29.json"
-      ]
+        "test/company-test.mjs",
+        "docs/evidence/HM7-29.json",
+        "company scenario (packaged)"
+      ],
+      "examined": true
     },
     {
       "id": "HM7-30",
@@ -657,7 +734,9 @@
       "documented_gap": "no graphical evidence recorded against the original requirement yet (corrective FIN-01/02 only)",
       "current_implementation": "bank_account/bank_transaction/bank_reconciliation (v26), server/banking.mjs, Banking workspace with transfer and reconciliation",
       "missing_functionality": "graphical verification and parity scoring of the existing implementation",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-28"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -670,7 +749,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "in_progress",
-      "waived_by": null
+      "waived_by": null,
+      "examined": true
     },
     {
       "id": "HM7-31",
@@ -695,7 +775,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "in_progress",
-      "waived_by": null
+      "waived_by": null,
+      "examined": true
     },
     {
       "id": "HM7-32",
@@ -707,7 +788,9 @@
       "documented_gap": "no packaged run recorded against the original requirement",
       "current_implementation": "suppliers, purchase orders and goods receipts that move stock through stock.mjs (v20); server/procurement.mjs; Procurement workspace",
       "missing_functionality": "graphical verification and parity scoring of the existing implementation",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-31"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -720,7 +803,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "in_progress",
-      "waived_by": null
+      "waived_by": null,
+      "examined": true
     },
     {
       "id": "HM7-33",
@@ -732,7 +816,10 @@
       "documented_gap": "no packaged run recorded against the original requirement",
       "current_implementation": "supplier_invoice with a per-line three-way match verdict (v27); Payables Match -> Approve -> Pay",
       "missing_functionality": "graphical verification and parity scoring of the existing implementation",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-32",
+        "HM7-34"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -745,7 +832,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "in_progress",
-      "waived_by": null
+      "waived_by": null,
+      "examined": true
     },
     {
       "id": "HM7-34",
@@ -757,7 +845,9 @@
       "documented_gap": "no packaged run recorded against the original requirement",
       "current_implementation": "purchase_order and purchase_order_line (v20) with the receive transition",
       "missing_functionality": "graphical verification and parity scoring of the existing implementation",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-32"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -770,7 +860,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "in_progress",
-      "waived_by": null
+      "waived_by": null,
+      "examined": true
     },
     {
       "id": "HM7-35",
@@ -782,7 +873,9 @@
       "documented_gap": "no packaged run recorded against the original requirement",
       "current_implementation": "supplier_payment with idempotency_key plus supplier_payment_allocation, paid through the bank ledger (v27)",
       "missing_functionality": "graphical verification and parity scoring of the existing implementation",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-33"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -795,7 +888,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "in_progress",
-      "waived_by": null
+      "waived_by": null,
+      "examined": true
     },
     {
       "id": "HM7-36",
@@ -807,7 +901,9 @@
       "documented_gap": "no purchasing",
       "current_implementation": "v32 supplier_return + supplier_return_line linked to goods_receipt_line.batch_id; server/returns.mjs (returnable, createReturn, idempotency comparison); stock.returnToSupplierBatch; Procurement screen Return\u2026 control",
       "missing_functionality": "credit cannot yet be applied to a supplier invoice or the ledger (no GL), no authorisation step, no printed debit note",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-34"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -820,7 +916,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "in_progress",
-      "waived_by": null
+      "waived_by": null,
+      "examined": true
     },
     {
       "id": "HM7-37",
@@ -845,7 +942,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-38",
@@ -857,7 +955,9 @@
       "documented_gap": "no insurance copay plans",
       "current_implementation": null,
       "missing_functionality": "no insurance copay plans",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-39"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -870,7 +970,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-39",
@@ -882,7 +983,9 @@
       "documented_gap": "no price list/tariffs, no tax handling, no multi-currency, no printed invoice layout, no credit notes",
       "current_implementation": null,
       "missing_functionality": "no price list/tariffs, no tax handling, no multi-currency, no printed invoice layout, no credit notes",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-37"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -895,7 +998,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-40",
@@ -907,7 +1011,9 @@
       "documented_gap": "no line-level credit notes, no adjustments history view, no approval workflow",
       "current_implementation": null,
       "missing_functionality": "no line-level credit notes, no adjustments history view, no approval workflow",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-39"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -920,7 +1026,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-41",
@@ -932,7 +1039,9 @@
       "documented_gap": "no payment reversal/refund row, no cash drawer or shift reconciliation, no card terminal integration",
       "current_implementation": null,
       "missing_functionality": "no payment reversal/refund row, no cash drawer or shift reconciliation, no card terminal integration",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-39"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -945,7 +1054,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-42",
@@ -957,7 +1067,9 @@
       "documented_gap": "no printable receipt, no receipt numbering, no email/SMS delivery",
       "current_implementation": null,
       "missing_functionality": "no printable receipt, no receipt numbering, no email/SMS delivery",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-41"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -970,7 +1082,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-43",
@@ -982,7 +1095,9 @@
       "documented_gap": "no receipts",
       "current_implementation": null,
       "missing_functionality": "no receipts",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-42"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -995,7 +1110,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-44",
@@ -1020,7 +1136,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-45",
@@ -1045,7 +1162,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "in_progress",
-      "waived_by": null
+      "waived_by": null,
+      "examined": true
     },
     {
       "id": "HM7-46",
@@ -1057,7 +1175,10 @@
       "documented_gap": "no company/aggregate reporting",
       "current_implementation": null,
       "missing_functionality": "no company/aggregate reporting",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-28",
+        "HM7-45"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1070,7 +1191,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-47",
@@ -1095,7 +1217,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-48",
@@ -1107,7 +1230,9 @@
       "documented_gap": "no in-app tools (DB maintenance, reindex, audit export)",
       "current_implementation": null,
       "missing_functionality": "no in-app tools (DB maintenance, reindex, audit export)",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-44"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1120,7 +1245,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-49",
@@ -1132,7 +1258,9 @@
       "documented_gap": "no kiosk/touch surface",
       "current_implementation": null,
       "missing_functionality": "no kiosk/touch surface",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-44"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1145,7 +1273,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-50",
@@ -1170,7 +1299,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-51",
@@ -1195,7 +1325,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-52",
@@ -1207,7 +1338,10 @@
       "documented_gap": "no check-in",
       "current_implementation": null,
       "missing_functionality": "no check-in",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-50",
+        "HM7-51"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1220,7 +1354,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-53",
@@ -1232,7 +1367,10 @@
       "documented_gap": "module absent",
       "current_implementation": null,
       "missing_functionality": "module absent",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-50",
+        "HM7-51"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1245,7 +1383,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-54",
@@ -1257,7 +1396,9 @@
       "documented_gap": "no internal messaging / campaigns",
       "current_implementation": null,
       "missing_functionality": "no internal messaging / campaigns",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-44"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1270,7 +1411,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-55",
@@ -1282,7 +1424,9 @@
       "documented_gap": "HL7 tables exist in VH schema; no transport yet (planned this phase)",
       "current_implementation": null,
       "missing_functionality": "HL7 v2 parsing scaffolding (server/hl7/) and an MLLP listener (server/mllp.mjs) exist, but no verified inbound or outbound interface flow, no routing rules and no message acknowledgement tracking",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-51"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1295,7 +1439,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-60",
@@ -1320,7 +1465,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-61",
@@ -1332,7 +1478,9 @@
       "documented_gap": "86 report templates in HM7, zero in VH",
       "current_implementation": "server/reports.mjs + web/departments.js: stored report templates over a dataset whitelist (invoices, payments, refunds, appointments, admissions, stock, patients), column/filter/sort selection, layout, preview, print, CSV, run history; role-gated read",
       "missing_functionality": "shipped template library (86), banded/RTF layout, scheduled delivery",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-45"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1345,7 +1493,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-62",
@@ -1357,7 +1506,9 @@
       "documented_gap": "inbound only \u2014 no outbound ADT/ORU, no Z-segments, no encoding-character negotiation, no MLLP-over-TLS",
       "current_implementation": null,
       "missing_functionality": "inbound only \u2014 no outbound ADT/ORU, no Z-segments, no encoding-character negotiation, no MLLP-over-TLS",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1370,7 +1521,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-63",
@@ -1382,7 +1534,9 @@
       "documented_gap": "no imaging store or viewer",
       "current_implementation": null,
       "missing_functionality": "no imaging store or viewer",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-10"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1395,7 +1549,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-64",
@@ -1407,7 +1562,9 @@
       "documented_gap": "no device integration",
       "current_implementation": null,
       "missing_functionality": "no device integration",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-03"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1420,7 +1577,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-65",
@@ -1432,7 +1590,10 @@
       "documented_gap": "HM7 ships 216 currency rows",
       "current_implementation": null,
       "missing_functionality": "HM7 ships 216 currency rows",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-28",
+        "HM7-30"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1445,7 +1606,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-66",
@@ -1457,7 +1619,9 @@
       "documented_gap": "VH is offline-first single-file SQLite but has no multi-device sync",
       "current_implementation": null,
       "missing_functionality": "VH is offline-first single-file SQLite but has no multi-device sync",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-44"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1470,7 +1634,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     },
     {
       "id": "HM7-67",
@@ -1482,7 +1647,10 @@
       "documented_gap": "no claims submission engine",
       "current_implementation": null,
       "missing_functionality": "no claims submission engine",
-      "dependencies": [],
+      "dependencies": [
+        "HM7-37",
+        "HM7-39"
+      ],
       "acceptance_criteria": [
         "the workflow completes end to end in the packaged Electron application on synthetic data",
         "the database state after the workflow is verified directly",
@@ -1495,7 +1663,8 @@
         "docs/evidence/<ID>.json"
       ],
       "status": "open",
-      "waived_by": null
+      "waived_by": null,
+      "examined": false
     }
   ]
 }

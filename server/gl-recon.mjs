@@ -152,11 +152,20 @@ export function preCutoffChanges(db) {
   const out = [];
   const push = (kind, id, reference, changedOn, what) => out.push({ kind, id, reference, changedOn, what });
 
+  const baseline = (kind, id) => db.prepare('select amount_cents v from gl_opening_document where kind = ? and doc_id = ?')
+    .get(kind, String(id))?.v;
   for (const i of db.prepare(`select * from invoice
                                 where substr(coalesce(created_at,''),1,10) < ?
                                   and substr(coalesce(updated_at, created_at),1,10) >= ?
                                 order by id`).all(state.cutoff, since)) {
-    push('invoice', i.id, i.number, i.updated_at, `total ${i.total_cents}c, paid ${i.paid_cents}c, status ${i.status}`);
+    const base = baseline('invoice', i.id);
+    if (base == null) continue;
+    const paid = db.prepare('select coalesce(sum(amount_cents),0) v from payment where invoice_id = ?').get(i.id).v;
+    const refunded = db.prepare("select coalesce(sum(amount_cents),0) v from payment_adjustment where invoice_id = ? and kind = 'refund'").get(i.id).v;
+    const credited = db.prepare('select coalesce(sum(amount_cents),0) v from credit_note where invoice_id = ?').get(i.id).v;
+    const now = Number(i.total_cents) - Number(paid) + Number(refunded) - Number(credited);
+    if (now === Number(base)) continue;                          // already recognised as an amendment
+    push('invoice', i.id, i.number, i.updated_at, `opened at ${base}c, now ${now}c`);
   }
   for (const si of db.prepare(`select * from supplier_invoice where invoice_date < ? order by id`).all(state.cutoff)) {
     const { outstanding } = invoiceTotals(db, si.id);

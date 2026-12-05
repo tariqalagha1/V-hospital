@@ -70,8 +70,8 @@ Evidence:
 | Medical | PatientMaterials | **MISSING** | — | no materials/stock issue to patient |
 | Medical | PatientsBiometrics | **MISSING** | — | no fingerprint identification (HM7 ships ZKTeco integration) |
 | Medical | TreatmentPlanCodesWorkflow | **MISSING** | — | no treatment-plan templates |
-| ERP | CompanyModule | **PARTIAL** | bank accounts with derived balances, company money in/out (deposits, withdrawals, fees), supplier and patient payment flows, and — beyond the original — a verified double-entry general ledger with periods, reversals, trial balance and reconciliations (approved enhancement, not HM7 parity) | the original company record (legal name, tax id, commercial registration, default tax, reporting currency), the bank master with SWIFT, and the per-account cash-book listing are not reproduced; the reference holds a company cash book, not a ledger, so the double entry cannot be scored as parity |
-| ERP | CompanyModule_Transfer | **PARTIAL** | account-to-account transfers write both legs atomically through a cash-in-transit account, net to zero on the ledger, are audited, and leave every bank account reconciling afterwards | the original transfer carries source and destination amounts separately (FX or fee-bearing transfers) and a free-text "transferred by"; ours posts one amount and records the actor by session identity |
+| ERP | CompanyModule | **PARTIAL** | company record (name, legal name, tax id, commercial registration, contact and address, currency, default tax), bank master with SWIFT, the accounts held at those banks, and — as an approved enhancement — a verified double-entry general ledger with periods, reversals, trial balance and reconciliations | not reproduced: BOMs and recipes (`ERP_CompanyModule_BOMs`, `ERP_CompanyModule_Recipes`), the initial-stock edit screen (`CompanyModule_InitialStock_Edit`) and the company reports (`Base_ReportsCompanyModule_Access`), which the reference lists as UI permissions |
+| ERP | CompanyModule_Transfer | **PARTIAL** | transfers between the company's accounts with separate source and destination amounts (a charge or conversion is recorded rather than rounded away), a shared transfer group, the free-text "transferred by", both legs written atomically, and the difference booked against the bank-charge account when a ledger exists | the reference also permits editing and deleting a transfer (`ERP_CompanyModule_Transfer_Edit`/`_Delete`); this system keeps money movements append-only and offers no edit or delete — a deliberate divergence recorded rather than copied |
 | ERP | BankingModule | **MISSING** | — | no banking |
 | ERP | InitialStock | **PARTIAL** | opening balances seeded as a receipt movement; stock take document (snapshot, counted vs expected, variance, single posting through stock.adjust, immutable once posted, append-only audit) and a valuation view verified in packaged Electron | lot cost is not captured on receipt, so a valuation reports cost only where a cost exists (the seeded lots carry none); no barcode scanning and no per-location counts |
 | ERP | PurchasesModule | **MISSING** | — | no purchasing |
@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-12-05T15:54:59.935Z._
+_Generated 2026-12-05T16:25:45.300Z._

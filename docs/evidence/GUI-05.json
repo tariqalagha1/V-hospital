@@ -1,10 +1,10 @@
 {
   "requirement": "GUI-05",
   "scenario": "billing-full",
-  "build": "b8acddde49d9aa27",
+  "build": "7ab3d4c9dcb0a6b1",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-05T15:57:15.547Z",
+  "capturedAt": "2026-12-05T16:49:21.375Z",
   "steps": [
     {
       "step": "sign-in",
@@ -16,11 +16,11 @@
     },
     {
       "step": "stage-invoice",
-      "value": "invoice=84 total=10000"
+      "value": "invoice=1 total=10000"
     },
     {
       "step": "partial-payment",
-      "value": "PASS Paid $30.00 — deposited to 3"
+      "value": "PASS Paid $30.00 — no active cash account to receive this payment"
     },
     {
       "step": "settle-balance",
@@ -36,11 +36,11 @@
     },
     {
       "step": "idempotency-and-conflict",
-      "value": "PASS replay id=85 payments=1 conflict=409 idempotency_conflict"
+      "value": "PASS replay id=2 payments=1 conflict=409 idempotency_conflict"
     },
     {
       "step": "ledger-and-audit",
-      "value": "PASS invoice=84 lines=2 total=10000 adjusted=9000 netRetained=8000 outstanding=1000"
+      "value": "PASS invoice=1 lines=2 total=10000 adjusted=9000 netRetained=8000 outstanding=1000"
     }
   ]
 }

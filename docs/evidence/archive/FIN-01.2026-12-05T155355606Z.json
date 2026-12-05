@@ -1,0 +1,42 @@
+{
+  "requirement": "FIN-01",
+  "scenario": "deposits",
+  "build": "b8acddde49d9aa27",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-05T15:53:55.606Z",
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "billing"
+    },
+    {
+      "step": "prepare-synthetic-data",
+      "value": "mark=SCEN-1796486025696 account=24 invoice=81 number=INV-20261205-00019 invoice2=82"
+    },
+    {
+      "step": "open-billing",
+      "value": "billing"
+    },
+    {
+      "step": "pay-through-interface",
+      "value": "Paid $5.00 — deposited to 3"
+    },
+    {
+      "step": "payment-and-deposit-ids",
+      "value": "invoice=81 payment=75 amount=500 deposits=1 depositAmount=500 linkedInvoice=81"
+    },
+    {
+      "step": "duplicate-deposit-refused",
+      "value": "409 duplicate_deposit depositsStill=1 balanceUnchanged=true"
+    },
+    {
+      "step": "retry-replays-payment",
+      "value": "PASS replay=true payments=1 paid=200 paymentId=76"
+    },
+    {
+      "step": "conflicting-idempotency-rejected",
+      "value": "PASS status=409 error=idempotency_conflict paid=200 payments=1"
+    }
+  ]
+}

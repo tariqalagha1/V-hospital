@@ -95,6 +95,52 @@ export function syncLedger(db, { limit = 500 } = {}) {
         : twoLegs(db, 'invoice.void', -delta, inv.number) });
   }
 
+  // ---- documents the opening already covers, amended since ---------------------------------------------
+  // The opening states each document's balance; a later change is a movement from that figure. Measuring against
+  // the baseline is what makes it possible to recognise the change once without reposting the document (which would
+  // count history twice) and without ignoring it (which leaves the ledger disagreeing with the subledger).
+  const baseline = (kind, id) => db.prepare('select amount_cents v from gl_opening_document where kind = ? and doc_id = ?')
+    .get(kind, String(id))?.v;
+  for (const inv of db.prepare("select * from invoice where status <> 'void'").all()) {
+    const base = baseline('invoice', inv.id);
+    if (base == null) continue;                                    // not in the opening: posted normally above
+    const paid = db.prepare('select coalesce(sum(amount_cents),0) v from payment where invoice_id = ?').get(inv.id).v;
+    const refunded = db.prepare("select coalesce(sum(amount_cents),0) v from payment_adjustment where invoice_id = ? and kind = 'refund'").get(inv.id).v;
+    const credited = db.prepare('select coalesce(sum(amount_cents),0) v from credit_note where invoice_id = ?').get(inv.id).v;
+    const now = Number(inv.total_cents) - Number(paid) + Number(refunded) - Number(credited);
+    const delta = now - Number(base);
+    if (delta === 0) continue;
+    const n = postedCount(db, 'amendment', `invoice:${inv.id}`) + 1;
+    post({ entryDate: today(), memo: `Amendment to ${inv.number} (opened at ${base}c)`,
+      sourceKind: 'amendment', sourceId: `invoice:${inv.id}`, eventKey: `amendment:invoice:${inv.id}:${n}`,
+      lines: delta > 0
+        ? [{ account: '1100', debitCents: delta }, { account: mappingFor(db, 'invoice.issue').creditCode, creditCents: delta }]
+        : [{ account: mappingFor(db, 'invoice.credit_note').debitCode, debitCents: -delta },
+          { account: '1100', creditCents: -delta }] });
+    db.prepare('update gl_opening_document set amount_cents = ? where kind = ? and doc_id = ?')
+      .run(now, 'invoice', String(inv.id));
+  }
+  for (const si of db.prepare("select * from supplier_invoice where status not in ('cancelled')").all()) {
+    const base = baseline('supplier_invoice', si.id);
+    if (base == null) continue;
+    const paid = db.prepare('select coalesce(sum(amount_cents),0) v from supplier_payment_allocation where invoice_id = ?').get(si.id).v;
+    const credited = db.prepare('select coalesce(sum(amount_cents),0) v from supplier_credit_allocation where invoice_id = ?').get(si.id).v;
+    const now = Number(si.total_cents) - Number(paid) - Number(credited);
+    const delta = now - Number(base);
+    if (delta === 0) continue;
+    const n = postedCount(db, 'amendment', `supplier_invoice:${si.id}`) + 1;
+    post({ entryDate: today(), memo: `Amendment to supplier invoice ${si.number} (opened at ${base}c)`,
+      sourceKind: 'amendment', sourceId: `supplier_invoice:${si.id}`,
+      eventKey: `amendment:supplier_invoice:${si.id}:${n}`,
+      lines: delta > 0
+        ? [{ account: mappingFor(db, 'supplier_invoice.approve').debitCode, debitCents: delta },
+          { account: '2000', creditCents: delta }]
+        : [{ account: '2000', debitCents: -delta },
+          { account: mappingFor(db, 'supplier_credit.issue').creditCode, creditCents: -delta }] });
+    db.prepare('update gl_opening_document set amount_cents = ? where kind = ? and doc_id = ?')
+      .run(now, 'supplier_invoice', String(si.id));
+  }
+
   // ---- credit notes ------------------------------------------------------------------------------------
   for (const cn of db.prepare('select * from credit_note order by id limit ?').all(limit)) {
     const date = dateOf(cn.created_at);

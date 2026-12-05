@@ -21,6 +21,7 @@ const RUNS = [
   ['supplierreturn', ['HM7-36']],
   ['suppliercredit', ['HM7-36']],
   ['accounting', ['HM7-28', 'HM7-29']],
+  ['company', ['HM7-28', 'HM7-29']],
 ];
 
 const kill = () => {
@@ -31,18 +32,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function runScenario(kind, port, outFile) {
   fs.rmSync(outFile, { force: true });
   kill(); await sleep(3000);
-  // the ledger scenario opens a ledger once, and a ledger cannot be opened twice: give it its own data
-  // directory so the re-stamp is repeatable instead of depending on what earlier runs left behind
-  const dataDir = kind === 'accounting'
-    ? path.join(os.tmpdir(), 'vh-restamp-' + kind + '-' + Date.now())
-    : null;
+  // Every run gets its own disposable database. A scenario that passes only because an earlier run left rows behind
+  // proves nothing about the build; a scenario that fails because a ledger was already opened or a payment already
+  // banked is a false alarm. One fresh directory per scenario removes both.
+  const dataDir = path.join(os.tmpdir(), 'vh-restamp-' + kind + '-' + Date.now());
   const child = spawn(EXE, [], {
     env: { ...process.env, VH_PORT: String(port), VH_VERIFY: outFile, VH_VERIFY_SCENARIO: kind,
-      ...(dataDir ? { VH_DATA_DIR: dataDir } : {}) },
+      VH_DATA_DIR: dataDir },
     detached: true, stdio: 'ignore',
   });
   child.unref();
-  const deadline = Date.now() + 150000;
+  // a scenario on a cold disposable database pays for seeding as well as its own work: 150s was tight enough that
+  // the medication scenario (two dispenses) timed out while running correctly
+  const deadline = Date.now() + 260000;
   while (Date.now() < deadline) {
     await sleep(3000);
     if (fs.existsSync(outFile)) {

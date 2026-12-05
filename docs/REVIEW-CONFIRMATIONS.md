@@ -60,6 +60,22 @@ The controlled procedure is the adjusting journal in §1; the alert is what make
 Regression: `a pre-cutoff document changed after the ledger opened is named, not posted` (asserts 0 postings, an
 unchanged A/R balance, and that the invoice number appears in `alerts`).
 
+### Update — the amendment is now posted, not just reported
+
+Detection was the first step, not the answer, and it was accepted as incomplete. Since then the ledger records the
+per-document balances its opening states (`gl_opening_document`, v37), so an amendment is measured against the
+baseline and recognised as a **delta**:
+
+- `startLedger` stores each invoice's opening balance (total − payments + refunds − credit notes) and each supplier
+  invoice's outstanding, inside the same transaction as the opening journal;
+- the sweep posts `amendment:invoice:<id>:<n>` (Dr A/R / Cr revenue for an increase, the reverse for a decrease), and
+  the same for supplier invoices against A/P;
+- the baseline is advanced to the new figure in the same transaction, so a second sweep finds a delta of zero, and the
+  reconciliation alert lists only changes that are still unrecognised.
+
+Proved: `a pre-cutoff amendment posts its delta once, against the opening baseline` — baseline 10,000, amended to
+15,000, exactly one 5,000 amendment journal, A/R up by 5,000, second sweep posts nothing, alert cleared.
+
 ## 3. Inventory accounting across procurement, receipt, dispensing, supplier returns and stocktake
 
 The chain, with the account each link posts:

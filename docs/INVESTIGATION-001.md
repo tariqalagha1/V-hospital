@@ -141,3 +141,20 @@ numbers can be trusted.
 - If seam defects stop appearing in the next two modules, the 13-minute re-stamp is buying less than claimed.
 - If the 33 MISSING surfaces turn out to be quick equivalences rather than discovery work, the backlog estimate — not
   the methodology — is the problem, and the plan should be re-based on measured per-surface effort.
+
+## 10. Decisions taken (owner approval, 2026-12-05)
+
+The five recommendations were approved and implemented inside the existing structure — no new framework, no new phase
+document:
+
+1. **Dependencies populated.** All 59 requirement records now carry real prerequisite edges (finance chain, clinical
+   modules, office, cross-cutting). `scripts/original-backlog.mjs` prints readiness: *10 ready · 49 waiting*, and each
+   ready item is marked when it still needs discovery.
+2. **Examined vs unexamined.** Every parity feature carries `examined`; the backlog prints *examined 34 · unexamined
+   33*, so an unexamined surface is listed as discovery work rather than counted as build work.
+3. **Seam checklist** written as `docs/SEAM-CHECKLIST.md` (double recognition, direction/sign, idempotency, cutoff,
+   reversal) and applied to this batch — see the transfer and receipt/invoice tests.
+4. **Isolated databases for every packaged run.** `scripts/reverify-all.mjs` now gives *every* scenario a fresh
+   `VH_DATA_DIR`, not just the ledger one; a scenario that depends on leftovers now fails instead of passing quietly.
+5. **Batched work.** The company module, the two accounting-integrity fixes and the three efficiency changes shipped as
+   one batch with a single build and one re-stamp.

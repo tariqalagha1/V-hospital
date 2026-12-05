@@ -36,378 +36,432 @@
       "feature": "Patients",
       "status": "MATCHED",
       "vh": "search by name/MRN/phone; patient detail with allergies and encounter list",
-      "gap": "no duplicate-patient detection policy (HM7 has AllowCreationOfDuplicatePatients)"
+      "gap": "no duplicate-patient detection policy (HM7 has AllowCreationOfDuplicatePatients)",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "PatientsList",
       "status": "MATCHED",
       "vh": "register list with visit counts",
-      "gap": "no column chooser / saved layouts"
+      "gap": "no column chooser / saved layouts",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "PatientChart",
       "status": "PARTIAL",
       "vh": "encounter header, vitals, notes, diagnoses (catalogue-backed), orders, results, documents",
-      "gap": "no problem list, no imaging viewer, no merged timeline"
+      "gap": "no problem list, no imaging viewer, no merged timeline",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "Consultations",
       "status": "PARTIAL",
       "vh": "encounter create/read with triage level and notes",
-      "gap": "no consultation locking, pricing, or treatment-plan linkage"
+      "gap": "no consultation locking, pricing, or treatment-plan linkage",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "Diagnoses",
       "status": "MATCHED",
       "vh": "ICD-10 catalogue search (code/label/chapter), per-encounter recording with certainty and a single primary flag, duplicate refusal, audited",
-      "gap": "starter catalogue is 20 hand-authored codes vs HM7's shipped ICD-10 compilation (~10 MB) \u2014 content, not mechanism; no code hierarchy"
+      "gap": "starter catalogue is 20 hand-authored codes vs HM7's shipped ICD-10 compilation (~10 MB) \u2014 content, not mechanism; no code hierarchy",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "PatientDocuments",
       "status": "PARTIAL",
       "vh": "attach/list/download/soft-delete, content-addressed on disk (SHA-256 filename), duplicate detection, MIME allowlist, 2 MB cap, read audited",
-      "gap": "no folders, no scanner integration, no OCR, no versioning"
+      "gap": "no folders, no scanner integration, no OCR, no versioning",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "MedicalRecords",
       "status": "PARTIAL",
       "vh": "append-only notes with AI-sourced marker",
-      "gap": "no structured findings from the form engine"
+      "gap": "no structured findings from the form engine",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "Laboratory",
       "status": "PARTIAL",
       "vh": "order \u2192 specimen (accession) \u2192 result with flags and critical banner; unit/reference range come from the test catalogue; HL7 ORU inbound applies results",
-      "gap": "no analyser interface, no specimen worklists, catalogue is 14 starter tests vs HM7's 169"
+      "gap": "no analyser interface, no specimen worklists, catalogue is 14 starter tests vs HM7's 169",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "Laboratory_Edit",
       "status": "PARTIAL",
       "vh": "lab role enters/amends results",
-      "gap": "no specimen rejection workflow or worklists"
+      "gap": "no specimen rejection workflow or worklists",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "Imaging",
       "status": "PARTIAL",
       "vh": "imaging orders share the order/result loop",
-      "gap": "no DICOM store/view, no modality worklist"
+      "gap": "no DICOM store/view, no modality worklist",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "Imaging_Edit",
       "status": "PARTIAL",
       "vh": "radiology workspace: imaging order -> worklist -> findings/impression draft -> authorised finalisation -> immutable final report (verified in packaged Electron)",
-      "gap": "no image storage, no viewer, no measurement/annotation editing of the image itself"
+      "gap": "no image storage, no viewer, no measurement/annotation editing of the image itself",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "DrugPrescriptions",
       "status": "MATCHED",
       "vh": "catalogue-backed prescribing (defaults from the drug entry), allergy screening on name and drug class, major interactions refused, moderate interactions allowed + warned + audited, cancel requires a reason, dispense recorded append-only with dispenser identity",
-      "gap": "no weight/renal dose calculation, no e-prescribing transmission, no prescribing templates"
+      "gap": "no weight/renal dose calculation, no e-prescribing transmission, no prescribing templates",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "Pharmacy",
       "status": "PARTIAL",
       "vh": "prescription \u2192 dispense workflow, allergy and interaction blocking, transactional stock deduction with FEFO lots, dispense cannot happen twice",
-      "gap": "no e-prescription transmission, no controlled-drug register, no pharmacist verification step"
+      "gap": "no e-prescription transmission, no controlled-drug register, no pharmacist verification step",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "BillableDrugs",
       "status": "MISSING",
       "vh": null,
-      "gap": "no billing catalogue"
+      "gap": "no billing catalogue",
+      "examined": false
     },
     {
       "module": "Medical",
       "feature": "BillableItems",
       "status": "PARTIAL",
       "vh": "/api/encounters/:id/billable lists the encounter orders and dispensed drugs available to bill",
-      "gap": "no price list, no automatic invoice from the encounter, no insurance split"
+      "gap": "no price list, no automatic invoice from the encounter, no insurance split",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "NotBillableDrugs",
       "status": "MISSING",
       "vh": null,
-      "gap": "no billing catalogue"
+      "gap": "no billing catalogue",
+      "examined": false
     },
     {
       "module": "Medical",
       "feature": "Inpatients",
       "status": "MISSING",
       "vh": null,
-      "gap": "encounter.kind supports 'inpatient' but no ward/bed/admission management"
+      "gap": "encounter.kind supports 'inpatient' but no ward/bed/admission management",
+      "examined": false
     },
     {
       "module": "Medical",
       "feature": "Administration",
       "status": "MISSING",
       "vh": null,
-      "gap": "no medical administration area"
+      "gap": "no medical administration area",
+      "examined": false
     },
     {
       "module": "Medical",
       "feature": "Checkins",
       "status": "MISSING",
       "vh": null,
-      "gap": "no queue/check-in"
+      "gap": "no queue/check-in",
+      "examined": false
     },
     {
       "module": "Medical",
       "feature": "NurseNotes",
       "status": "PARTIAL",
       "vh": "nurses may author notes",
-      "gap": "no nurse-specific note templates or shift handover"
+      "gap": "no nurse-specific note templates or shift handover",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "NurseInventory",
       "status": "PARTIAL",
       "vh": "stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative (guarded UPDATE), receipts/returns/adjustments, expiring report",
-      "gap": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder"
+      "gap": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "NurseInventoryRemoval",
       "status": "PARTIAL",
       "vh": "write-offs and returns post ledger entries with a required reason and an audit row",
-      "gap": "no approval workflow for write-offs above a threshold, no wastage report by reason"
+      "gap": "no approval workflow for write-offs above a threshold, no wastage report by reason",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "NursePrescriptions",
       "status": "MISSING",
       "vh": null,
-      "gap": "no nurse prescribing"
+      "gap": "no nurse prescribing",
+      "examined": false
     },
     {
       "module": "Medical",
       "feature": "NurseTransferRequests",
       "status": "MISSING",
       "vh": null,
-      "gap": "no bed transfer requests"
+      "gap": "no bed transfer requests",
+      "examined": false
     },
     {
       "module": "Medical",
       "feature": "PatientMaterials",
       "status": "MISSING",
       "vh": null,
-      "gap": "no materials/stock issue to patient"
+      "gap": "no materials/stock issue to patient",
+      "examined": false
     },
     {
       "module": "Medical",
       "feature": "PatientsBiometrics",
       "status": "MISSING",
       "vh": null,
-      "gap": "no fingerprint identification (HM7 ships ZKTeco integration)"
+      "gap": "no fingerprint identification (HM7 ships ZKTeco integration)",
+      "examined": false
     },
     {
       "module": "Medical",
       "feature": "TreatmentPlanCodesWorkflow",
       "status": "MISSING",
       "vh": null,
-      "gap": "no treatment-plan templates"
+      "gap": "no treatment-plan templates",
+      "examined": false
     },
     {
       "module": "ERP",
       "feature": "CompanyModule",
       "status": "PARTIAL",
-      "vh": "bank accounts with derived balances, company money in/out (deposits, withdrawals, fees), supplier and patient payment flows, and \u2014 beyond the original \u2014 a verified double-entry general ledger with periods, reversals, trial balance and reconciliations (approved enhancement, not HM7 parity)",
-      "gap": "the original company record (legal name, tax id, commercial registration, default tax, reporting currency), the bank master with SWIFT, and the per-account cash-book listing are not reproduced; the reference holds a company cash book, not a ledger, so the double entry cannot be scored as parity"
+      "vh": "company record (name, legal name, tax id, commercial registration, contact and address, currency, default tax), bank master with SWIFT, the accounts held at those banks, and \u2014 as an approved enhancement \u2014 a verified double-entry general ledger with periods, reversals, trial balance and reconciliations",
+      "gap": "not reproduced: BOMs and recipes (`ERP_CompanyModule_BOMs`, `ERP_CompanyModule_Recipes`), the initial-stock edit screen (`CompanyModule_InitialStock_Edit`) and the company reports (`Base_ReportsCompanyModule_Access`), which the reference lists as UI permissions",
+      "examined": true
     },
     {
       "module": "ERP",
       "feature": "CompanyModule_Transfer",
       "status": "PARTIAL",
-      "vh": "account-to-account transfers write both legs atomically through a cash-in-transit account, net to zero on the ledger, are audited, and leave every bank account reconciling afterwards",
-      "gap": "the original transfer carries source and destination amounts separately (FX or fee-bearing transfers) and a free-text \"transferred by\"; ours posts one amount and records the actor by session identity"
+      "vh": "transfers between the company's accounts with separate source and destination amounts (a charge or conversion is recorded rather than rounded away), a shared transfer group, the free-text \"transferred by\", both legs written atomically, and the difference booked against the bank-charge account when a ledger exists",
+      "gap": "the reference also permits editing and deleting a transfer (`ERP_CompanyModule_Transfer_Edit`/`_Delete`); this system keeps money movements append-only and offers no edit or delete \u2014 a deliberate divergence recorded rather than copied",
+      "examined": true
     },
     {
       "module": "ERP",
       "feature": "BankingModule",
       "status": "MISSING",
       "vh": null,
-      "gap": "no banking"
+      "gap": "no banking",
+      "examined": false
     },
     {
       "module": "ERP",
       "feature": "InitialStock",
       "status": "PARTIAL",
       "vh": "opening balances seeded as a receipt movement; stock take document (snapshot, counted vs expected, variance, single posting through stock.adjust, immutable once posted, append-only audit) and a valuation view verified in packaged Electron",
-      "gap": "lot cost is not captured on receipt, so a valuation reports cost only where a cost exists (the seeded lots carry none); no barcode scanning and no per-location counts"
+      "gap": "lot cost is not captured on receipt, so a valuation reports cost only where a cost exists (the seeded lots carry none); no barcode scanning and no per-location counts",
+      "examined": true
     },
     {
       "module": "ERP",
       "feature": "PurchasesModule",
       "status": "MISSING",
       "vh": null,
-      "gap": "no purchasing"
+      "gap": "no purchasing",
+      "examined": false
     },
     {
       "module": "ERP",
       "feature": "PurchasesModule_Invoices",
       "status": "MISSING",
       "vh": null,
-      "gap": "no purchasing"
+      "gap": "no purchasing",
+      "examined": false
     },
     {
       "module": "ERP",
       "feature": "PurchasesModule_Orders",
       "status": "MISSING",
       "vh": null,
-      "gap": "no purchasing"
+      "gap": "no purchasing",
+      "examined": false
     },
     {
       "module": "ERP",
       "feature": "PurchasesModule_Payments",
       "status": "MISSING",
       "vh": null,
-      "gap": "no purchasing"
+      "gap": "no purchasing",
+      "examined": false
     },
     {
       "module": "ERP",
       "feature": "PurchasesModule_Returns",
       "status": "PARTIAL",
       "vh": "Supplier returns name the goods-receipt line and batch, cap at received\u2212returned, take units out of that batch, and now become an AP credit memo: supplier_credit per return (one only, append-only), allocations against supplier invoices that reduce outstanding without any cash movement, a separately authorised supplier refund that deposits through the ledger, and invoice balances that count credits alongside payments (v33). Stock-take re-baselining keeps the count as history and forces a recount (v34).",
-      "gap": "The original return and credit-note screens, their printed documents and the GL posting of the credit are not reproduced; the credit is an AP document only until the general ledger exists (HM7-28/29)."
+      "gap": "The original return and credit-note screens, their printed documents and the GL posting of the credit are not reproduced; the credit is an AP document only until the general ledger exists (HM7-28/29).",
+      "examined": true
     },
     {
       "module": "ERP",
       "feature": "SalesModule",
       "status": "MISSING",
       "vh": null,
-      "gap": "no sales/retail"
+      "gap": "no sales/retail",
+      "examined": false
     },
     {
       "module": "ERP",
       "feature": "SalesModule_Copayers",
       "status": "MISSING",
       "vh": null,
-      "gap": "no insurance copay plans"
+      "gap": "no insurance copay plans",
+      "examined": false
     },
     {
       "module": "ERP",
       "feature": "SalesModule_Invoices",
       "status": "PARTIAL",
       "vh": "invoice per patient/encounter with lines, server-computed totals in integer cents, atomic per-day numbering, optimistic version concurrency, audited",
-      "gap": "no price list/tariffs, no tax handling, no multi-currency, no printed invoice layout, no credit notes"
+      "gap": "no price list/tariffs, no tax handling, no multi-currency, no printed invoice layout, no credit notes",
+      "examined": true
     },
     {
       "module": "ERP",
       "feature": "SalesModule_Invoices_Change",
       "status": "PARTIAL",
       "vh": "add/change/remove lines with a version guard (409 on a stale write), refused below the amount already paid, every change audited, invoices voidable with a reason",
-      "gap": "no line-level credit notes, no adjustments history view, no approval workflow"
+      "gap": "no line-level credit notes, no adjustments history view, no approval workflow",
+      "examined": true
     },
     {
       "module": "ERP",
       "feature": "SalesModule_Payments",
       "status": "PARTIAL",
       "vh": "append-only payments (trigger-blocked edits), overpayment impossible under concurrency, partial payments, status moves to paid at balance zero",
-      "gap": "no payment reversal/refund row, no cash drawer or shift reconciliation, no card terminal integration"
+      "gap": "no payment reversal/refund row, no cash drawer or shift reconciliation, no card terminal integration",
+      "examined": true
     },
     {
       "module": "ERP",
       "feature": "SalesModule_Receipts",
       "status": "PARTIAL",
       "vh": "each payment is attributable to a taker and appears on the invoice with a timestamp",
-      "gap": "no printable receipt, no receipt numbering, no email/SMS delivery"
+      "gap": "no printable receipt, no receipt numbering, no email/SMS delivery",
+      "examined": true
     },
     {
       "module": "ERP",
       "feature": "SalesModule_Receipts_Change",
       "status": "MISSING",
       "vh": null,
-      "gap": "no receipts"
+      "gap": "no receipts",
+      "examined": false
     },
     {
       "module": "Base",
       "feature": "AdministrationModule",
       "status": "PARTIAL",
       "vh": "user list, role policy, admin password reset, CLI account creation",
-      "gap": "no UI for user management or per-entity permission matrix"
+      "gap": "no UI for user management or per-entity permission matrix",
+      "examined": true
     },
     {
       "module": "Base",
       "feature": "ReportsModule",
       "status": "MISSING",
       "vh": null,
-      "gap": "86 shipped templates and the RTF/banded designer remain absent; VH now has an authored-template designer over a whitelisted dataset with print and CSV, but no template library to inherit"
+      "gap": "86 shipped templates and the RTF/banded designer remain absent; VH now has an authored-template designer over a whitelisted dataset with print and CSV, but no template library to inherit",
+      "examined": false
     },
     {
       "module": "Base",
       "feature": "ReportsCompanyModule",
       "status": "MISSING",
       "vh": null,
-      "gap": "no company/aggregate reporting"
+      "gap": "no company/aggregate reporting",
+      "examined": false
     },
     {
       "module": "Base",
       "feature": "HelpModule",
       "status": "MISSING",
       "vh": null,
-      "gap": "HM7 ships pm.chm help"
+      "gap": "HM7 ships pm.chm help",
+      "examined": false
     },
     {
       "module": "Base",
       "feature": "ToolsModule",
       "status": "PARTIAL",
       "vh": "backup, restore verification, account bootstrap CLI",
-      "gap": "no in-app tools (DB maintenance, reindex, audit export)"
+      "gap": "no in-app tools (DB maintenance, reindex, audit export)",
+      "examined": true
     },
     {
       "module": "Base",
       "feature": "TouchApp",
       "status": "MISSING",
       "vh": null,
-      "gap": "no kiosk/touch surface"
+      "gap": "no kiosk/touch surface",
+      "examined": false
     },
     {
       "module": "Office",
       "feature": "Calendar",
       "status": "PARTIAL",
       "vh": "resources (room/chair/bed/bay/equipment), opening hours per weekday, holiday closure, 30-minute slot derivation, booking, reschedule with version guard, cancel/complete/no-show, append-only appointment history (trigger-protected), role-based permissions",
-      "gap": "no calendar UI (API only); no recurrence, reminders or drag-and-drop; no multi-resource day view; slots are fixed at 30 minutes"
+      "gap": "no calendar UI (API only); no recurrence, reminders or drag-and-drop; no multi-resource day view; slots are fixed at 30 minutes",
+      "examined": true
     },
     {
       "module": "Office",
       "feature": "Contacts",
       "status": "MISSING",
       "vh": null,
-      "gap": "no contact directory beyond staff"
+      "gap": "no contact directory beyond staff",
+      "examined": false
     },
     {
       "module": "Office",
       "feature": "Checkins",
       "status": "MISSING",
       "vh": null,
-      "gap": "no check-in"
+      "gap": "no check-in",
+      "examined": false
     },
     {
       "module": "Office",
       "feature": "OfficeModule",
       "status": "MISSING",
       "vh": null,
-      "gap": "module absent"
+      "gap": "module absent",
+      "examined": false
     },
     {
       "module": "Communication",
       "feature": "CommunicationModule",
       "status": "MISSING",
       "vh": null,
-      "gap": "no internal messaging / campaigns"
+      "gap": "no internal messaging / campaigns",
+      "examined": false
     },
     {
       "module": "Messaging",
@@ -415,91 +469,104 @@
       "status": "MISSING",
       "vh": null,
       "gap": "HL7 v2 message transport (interface engine) is still absent: VH has the HL7 tables and a parser but no inbound/outbound transport. The internal communications module (threads, participants, unread marks) is an approved enhancement and deliberately NOT counted here.",
-      "note": "GUI-06 verified internal messaging only; parity unchanged because HM7 Messaging is HL7 transport."
+      "note": "GUI-06 verified internal messaging only; parity unchanged because HM7 Messaging is HL7 transport.",
+      "examined": false
     },
     {
       "module": "Cross-cutting",
       "feature": "AI assistant",
       "status": "ENHANCED",
       "vh": "12 providers / 3 wire dialects, encrypted key vault, staged suggestions, clinician acceptance recorded with model identity",
-      "gap": "HM7 is OpenAI-only with plaintext keys and no acceptance audit link"
+      "gap": "HM7 is OpenAI-only with plaintext keys and no acceptance audit link",
+      "examined": true
     },
     {
       "module": "Cross-cutting",
       "feature": "AI prompt library",
       "status": "MATCHED",
       "vh": "ai_prompt rows with name/context/version; system prompt loaded from DB",
-      "gap": "no prompt authoring UI yet"
+      "gap": "no prompt authoring UI yet",
+      "examined": true
     },
     {
       "module": "Cross-cutting",
       "feature": "Audit trail",
       "status": "ENHANCED",
       "vh": "append-only audit_event with DB triggers, actor from session, AI decisions linked",
-      "gap": "no audit export or retention policy"
+      "gap": "no audit export or retention policy",
+      "examined": true
     },
     {
       "module": "Cross-cutting",
       "feature": "Permissions model",
       "status": "ENHANCED",
       "vh": "6 roles, 21 explicit permissions, server-side enforcement per route, denials audited",
-      "gap": "no per-entity (patient-level) permissions like HM7's LocationDataEntryPermission"
+      "gap": "no per-entity (patient-level) permissions like HM7's LocationDataEntryPermission",
+      "examined": true
     },
     {
       "module": "Cross-cutting",
       "feature": "Form engine",
       "status": "MISSING",
       "vh": null,
-      "gap": "HM7 has 12 form templates / 177 template fields / 154 form fields; VH has a fixed note model"
+      "gap": "HM7 has 12 form templates / 177 template fields / 154 form fields; VH has a fixed note model",
+      "examined": false
     },
     {
       "module": "Cross-cutting",
       "feature": "Reports/printing",
       "status": "PARTIAL",
       "vh": "report designer: stored template (name, folder, dataset, columns, filters, sort, layout, read/write roles), dataset-whitelisted rendering with bound parameters, preview, browser print, CSV export, versioned re-editing, append-only run history (verified in packaged Electron)",
-      "gap": "no shipped template library (HM7 carries 86), no RTF/banded layout editor with images or sub-reports, no scheduled or emailed delivery, no company consolidate reporting"
+      "gap": "no shipped template library (HM7 carries 86), no RTF/banded layout editor with images or sub-reports, no scheduled or emailed delivery, no company consolidate reporting",
+      "examined": true
     },
     {
       "module": "Cross-cutting",
       "feature": "HL7 v2",
       "status": "PARTIAL",
       "vh": "MLLP listener, v2 parser, inbound ADT^A01/A04/A08, ORM^O01, ORU^R01 with ACKs, MSH-10 duplicate protection, validation rejects, results land in the orders loop",
-      "gap": "inbound only \u2014 no outbound ADT/ORU, no Z-segments, no encoding-character negotiation, no MLLP-over-TLS"
+      "gap": "inbound only \u2014 no outbound ADT/ORU, no Z-segments, no encoding-character negotiation, no MLLP-over-TLS",
+      "examined": true
     },
     {
       "module": "Cross-cutting",
       "feature": "DICOM",
       "status": "MISSING",
       "vh": null,
-      "gap": "no imaging store or viewer"
+      "gap": "no imaging store or viewer",
+      "examined": false
     },
     {
       "module": "Cross-cutting",
       "feature": "Biometrics",
       "status": "MISSING",
       "vh": null,
-      "gap": "no device integration"
+      "gap": "no device integration",
+      "examined": false
     },
     {
       "module": "Cross-cutting",
       "feature": "Multi-currency / FX",
       "status": "MISSING",
       "vh": null,
-      "gap": "HM7 ships 216 currency rows"
+      "gap": "HM7 ships 216 currency rows",
+      "examined": false
     },
     {
       "module": "Cross-cutting",
       "feature": "Offline briefcase / sync",
       "status": "MISSING",
       "vh": null,
-      "gap": "VH is offline-first single-file SQLite but has no multi-device sync"
+      "gap": "VH is offline-first single-file SQLite but has no multi-device sync",
+      "examined": false
     },
     {
       "module": "Cross-cutting",
       "feature": "Insurance claims",
       "status": "MISSING",
       "vh": null,
-      "gap": "no claims submission engine"
+      "gap": "no claims submission engine",
+      "examined": false
     }
   ],
   "score": {

@@ -457,3 +457,29 @@ Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignor
 - Checkpoints covering this build: `P12-BETA-22-app-20261205-190231` (taken at the re-stamped tree) and
   `P12-BETA-23-app-20261205-190259` (taken at commit `9783384`, the delivery commit; its manifest hashes this file).
   Both are `VACUUM INTO` + SHA-256. `P12-BETA-22` predates the one-line checkpoint note in this section.
+
+## Company module (v36) + accounting integrity (v37) + the approved efficiency changes
+
+- **HM7-28/29 rebuilt against the reference, not against the guess.** The reference's company module is
+  `VS_CompanyAccount` (identity, tax ids, commercial registration, currency, default tax), `VS_CompanyBank`
+  (name/SWIFT), `VS_CompanyBankAccount` and `VS_CompanyBankTransfer` with `AmountSrc`/`AmountDest`/`TransferredByText`.
+  v36 adds `company_profile`, `company_bank`, account→bank assignment, and transfers that carry both sides plus the
+  actor — the difference between sent and received is booked as a bank charge so cash-in-transit still nets to zero.
+  Verified by `test/company-test.mjs` (11 assertions) and the packaged `company` scenario.
+- **What remains of HM7-28** is now explicit from the reference's own UI permissions, not from guesswork: BOMs
+  (`ERP_CompanyModule_BOMs`), recipes (`ERP_CompanyModule_Recipes`), the initial-stock edit and the company reports.
+  **HM7-29 divergence:** the reference allows transfer edit/delete; here money movements stay append-only and neither
+  route exists.
+- **Pre-cutoff amendments now post their delta** (v37 `gl_opening_document`): the opening stores each document's
+  balance, an amendment is measured against it and posted once as `amendment:…:<n>`, the baseline advances, and the
+  reconciliation alert lists only what is still unrecognised. Detection alone was not the answer.
+- **Receipt vs supplier invoice proved not to double-count**: the receipt capitalises (Dr inventory / Cr purchases) and
+  the invoice recognises the liability (Dr purchases / Cr AP), so purchases nets to zero, inventory equals the costed
+  lots, and the payable moves once. Regression added.
+- **Postings require an opening**: `postJournal` refuses with `409 ledger_not_started` (the opening itself is exempt),
+  which is what caught a transfer booking half a foreign-exchange journal on a database with no ledger.
+- **Approved efficiency changes**: dependencies on all 59 requirement records; `examined` on every parity feature
+  (34/33 split printed by the backlog); `docs/SEAM-CHECKLIST.md`; **every** packaged scenario now runs in its own
+  disposable `VH_DATA_DIR`; work batched per module with one build and one re-stamp.
+- Checkpoint covering v37 and the company module: `P12-BETA-24-app-20261205-195821` (435 files, `VACUUM INTO`
+  + SHA-256), at build `7ab3d4c9dcb0a6b1`, 40 suites / 540 assertions, 14 packaged scenarios.

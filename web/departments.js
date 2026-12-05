@@ -1775,6 +1775,131 @@ async function accounting() {
   await load();
 }
 
+
+/**
+ * Company — the hospital's own record, its banks, and transfers between its accounts.
+ *
+ * This is the original company module: the legal identity and tax registrations, a bank master, the accounts held at
+ * those banks, and movements between them. The general ledger is a separate, approved enhancement and is not shown
+ * here; nothing on this screen posts an accounting entry.
+ */
+async function company() {
+  const status = el('p', { class: 'hint', id: 'company-msg' });
+  const profileWrap = el('div', { id: 'company-profile' });
+  const bankWrap = el('div', { id: 'company-banks' });
+  const acctWrap = el('div', { id: 'company-accounts' });
+  const xferWrap = el('div', { id: 'company-transfers' });
+  const msg = (t) => { status.textContent = t; };
+
+  const field = (id, label, value, type = 'text') => el('label', { class: 'field' },
+    el('span', { text: label }), el('input', { id, type, value: value ?? '' }));
+
+  const load = async () => {
+    const data = await getJSON('/api/company').catch((err) => ({ error: err.body?.error || err.message }));
+    if (data.error) { profileWrap.replaceChildren(hint('Could not read the company record: ' + data.error)); return; }
+
+    const p = data;
+    const save = el('button', { class: 'btn primary', type: 'button', id: 'company-save', text: 'Save company record',
+      onclick: async () => {
+        const pick = (id) => document.getElementById(id).value;
+        try {
+          await postJSON('/api/company', {
+            companyName: pick('company-name'), legalName: pick('company-legal'), taxId: pick('company-tax'),
+            commercialRegistration: pick('company-cr'), phone: pick('company-phone'), email: pick('company-email'),
+            address: pick('company-address'), city: pick('company-city'), country: pick('company-country'),
+            currency: pick('company-currency'), defaultTaxBp: Math.round(Number(pick('company-tax-rate') || 0) * 100),
+          });
+          msg('Company record saved');
+          await load();
+        } catch (err) { msg('Refused: ' + (err.body?.error || err.message)); }
+      } });
+    profileWrap.replaceChildren(el('div', { class: 'form grid' },
+      field('company-name', 'Company name', p.companyName),
+      field('company-legal', 'Legal name', p.legalName),
+      field('company-tax', 'Tax / VAT id', p.taxId),
+      field('company-cr', 'Commercial registration', p.commercialRegistration),
+      field('company-phone', 'Phone', p.phone),
+      field('company-email', 'Email', p.email),
+      field('company-address', 'Address', p.address),
+      field('company-city', 'City', p.city),
+      field('company-country', 'Country', p.country),
+      field('company-currency', 'Currency', p.currency),
+      field('company-tax-rate', 'Default tax %', (Number(p.defaultTaxBp ?? 0) / 100).toFixed(2), 'number'),
+      save), el('p', { class: 'hint', id: 'company-updated',
+        text: 'Last saved ' + (p.updatedAt ?? 'never') }));
+
+    const bankName = el('input', { id: 'company-bank-name', type: 'text', placeholder: 'bank name' });
+    const swift = el('input', { id: 'company-bank-swift', type: 'text', placeholder: 'SWIFT / BIC (optional)' });
+    bankWrap.replaceChildren(
+      table(['Bank', 'SWIFT', ''], (data.banks ?? []).map((b) => [b.name, b.swift ?? '—', ''])),
+      el('div', { class: 'form' }, bankName, swift, el('button', { class: 'btn', type: 'button', id: 'company-bank-add',
+        text: 'Add bank', onclick: async () => {
+          try {
+            await postJSON('/api/company/banks', { name: bankName.value, swift: swift.value || null });
+            msg('Bank added');
+            await load();
+          } catch (err) { msg('Refused: ' + (err.body?.error || err.message)); }
+        } })),
+    );
+
+    acctWrap.replaceChildren(table(['Account', 'Kind', 'Bank', 'Number', 'Balance', 'Bank & number', ''],
+      (data.accounts ?? []).map((a) => {
+        const sel = el('select', { 'data-acct-bank': String(a.id) },
+          el('option', { value: '', text: '— bank —' }),
+          ...(data.banks ?? []).map((b) => el('option', { value: String(b.id), text: b.name,
+            selected: a.bankId === b.id ? 'selected' : null })));
+        const num = el('input', { 'data-acct-no': String(a.id), type: 'text', value: a.accountNo ?? '' });
+        return [a.name, a.kind, a.bankName ?? '—', num, money(a.balanceCents), el('button', {
+          class: 'btn ghost sm', type: 'button', 'data-acct-save': String(a.id), text: 'Save',
+          onclick: async () => {
+            try {
+              await postJSON('/api/company/accounts/' + a.id, { bankId: Number(sel.value) || null, accountNo: num.value });
+              msg('Account updated');
+              await load();
+            } catch (err) { msg('Refused: ' + (err.body?.error || err.message)); }
+          },
+        }), sel];
+      })));
+
+    const from = el('select', { id: 'company-xfer-from' },
+      ...(data.accounts ?? []).map((a) => el('option', { value: String(a.id), text: a.name })));
+    const to = el('select', { id: 'company-xfer-to' },
+      ...(data.accounts ?? []).map((a) => el('option', { value: String(a.id), text: a.name })));
+    if (to.options.length > 1) to.value = to.options[1].value;
+    const src = el('input', { id: 'company-xfer-src', type: 'number', placeholder: 'amount sent (cents)' });
+    const dst = el('input', { id: 'company-xfer-dst', type: 'number', placeholder: 'amount received (cents, optional)' });
+    const by = el('input', { id: 'company-xfer-by', type: 'text', placeholder: 'transferred by' });
+    xferWrap.replaceChildren(
+      el('div', { class: 'form' }, from, to, src, dst, by, el('button', {
+        class: 'btn primary', type: 'button', id: 'company-xfer-go', text: 'Transfer',
+        onclick: async () => {
+          try {
+            const out = await postJSON('/api/bank/transfer', {
+              fromAccountId: Number(from.value), toAccountId: Number(to.value),
+              amountCents: Number(src.value), destAmountCents: dst.value === '' ? null : Number(dst.value),
+              transferredBy: by.value,
+            });
+            msg('Transferred ' + money(out.amountSrcCents) + ' → ' + money(out.amountDestCents)
+              + (out.differenceCents ? ' (difference ' + money(out.differenceCents) + ')' : ''));
+            await load();
+          } catch (err) { msg('Refused: ' + (err.body?.error || err.message)); }
+        },
+      })),
+      table(['When', 'From', 'To', 'Sent', 'Received', 'By'],
+        (data.transfers ?? []).map((t) => [t.at, t.from ?? '—', t.to ?? '—', money(t.amountSrcCents),
+          money(t.amountDestCents), t.transferredBy ?? '—'])),
+    );
+  };
+
+  chart().replaceChildren(head('Company'),
+    el('h2', { text: 'Company record' }), profileWrap,
+    el('h2', { text: 'Banks' }), bankWrap,
+    el('h2', { text: 'Bank accounts' }), acctWrap,
+    el('h2', { text: 'Transfers' }), xferWrap,
+    status);
+  await load();
+}
+
 const ROUTES = {
   dashboard,
   reception,
@@ -1791,6 +1916,7 @@ const ROUTES = {
   banking,
   payables,
   accounting,
+  company,
   reports,
   administration,
 };

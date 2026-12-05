@@ -31,6 +31,8 @@ import {
   ledgerState, startLedger, listMappings, setMapping,
 } from './gl.mjs';
 import { syncLedger, pendingCounts } from './gl-sync.mjs';
+import { getCompany, updateCompany, listCompanyBanks, createCompanyBank, listCompanyAccounts,
+  assignCompanyAccount, listCompanyTransfers } from './company.mjs';
 import { reconcile as reconcileLedger, openingProposal } from './gl-recon.mjs';
 import { searchDiagnoses, searchTests, getTest, addDiagnosis, listDocuments, saveDocument, readDocument, softDeleteDocument } from './catalogue.mjs';
 import { searchDrugs, prescribe, dispense, cancelPrescription, listPrescriptions,
@@ -497,7 +499,9 @@ export async function createServer(options = {}) {
         const actor = requirePermission(db, req, 'banking.manage');
         const body = await readBody(req, 16 * 1024);
         return send(res, 201, transferFunds(db, { fromAccountId: body.fromAccountId, toAccountId: body.toAccountId,
-          amountCents: body.amountCents, reference: body.reference ?? null, note: body.note ?? null, actorId: actor.id }));
+          amountCents: body.amountCents, destAmountCents: body.destAmountCents ?? null,
+          reference: body.reference ?? null, transferredBy: body.transferredBy ?? null,
+          actorId: actor.id }));
       }
 
       if (pathname.match(/^\/api\/bank\/transactions\/(\d+)\/reconcile$/) && method === 'POST') {
@@ -675,6 +679,52 @@ export async function createServer(options = {}) {
         }));
       }
 
+
+
+      // ---------------------------------------------------------------- company module -----------------
+      if (pathname === '/api/company' && method === 'GET') {
+        requirePermission(db, req, 'company.read');
+        return send(res, 200, { ...getCompany(db), banks: listCompanyBanks(db),
+          accounts: listCompanyAccounts(db), transfers: listCompanyTransfers(db) });
+      }
+
+      if (pathname === '/api/company' && method === 'POST') {
+        const actor = requirePermission(db, req, 'company.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, updateCompany(db, { ...body, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/company/banks' && method === 'GET') {
+        requirePermission(db, req, 'company.read');
+        return send(res, 200, listCompanyBanks(db));
+      }
+
+      if (pathname === '/api/company/banks' && method === 'POST') {
+        const actor = requirePermission(db, req, 'company.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 201, createCompanyBank(db, { ...body, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/company/accounts' && method === 'GET') {
+        requirePermission(db, req, 'company.read');
+        return send(res, 200, listCompanyAccounts(db));
+      }
+
+      if (pathname.match(/^\/api\/company\/accounts\/(\d+)$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/company\/accounts\/(\d+)$/);
+        const actor = requirePermission(db, req, 'company.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 200, assignCompanyAccount(db, { accountId: Number(m[1]),
+          bankId: body.bankId ?? null, accountNo: body.accountNo ?? null, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/company/transfers' && method === 'GET') {
+        requirePermission(db, req, 'company.read');
+        return send(res, 200, listCompanyTransfers(db, { limit: Number(url.searchParams.get('limit') ?? 50) }));
+      }
 
       // ---------------------------------------------------------------- general ledger ---------------
       if (pathname === '/api/gl' && method === 'GET') {

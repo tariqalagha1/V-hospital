@@ -51,3 +51,24 @@ specific and small rather than vague:
 Before this inspection the two rows described their gap as "no accounting", and the GL was recorded as if it
 partly *were* the original feature. The `vh`/`gap` text now says what is actually true: the enhancement exists and is
 verified, the original surfaces are the company profile and the cash book, and those are what remain.
+
+## UI permission evidence for the same conclusion
+
+`VS_GroupUIPermission` (2,475 rows) is the reference's menu/screen permission matrix. The rows whose keys mention the
+company, banking or transfers are the executable confirmation that this module is a *company cash book*, and they also
+enumerate what the module contains beyond the profile:
+
+| permission key | what it implies |
+|---|---|
+| `ERP_CompanyModule_Access` | the module itself is a screen |
+| `ERP_CompanyModule_BOMs` | bill-of-materials maintenance inside the company module |
+| `ERP_CompanyModule_Recipes` | recipe maintenance (compounded items) |
+| `CompanyModule_InitialStock_Edit` | opening stock is edited from this module, not from purchasing |
+| `ERP_CompanyModule_Transfer_Create` / `_Edit` / `_Delete` | transfers are created, **edited and deleted** — the one place the reference reverses a money movement by deleting it |
+| `Base_ReportsCompanyModule_Access` | company reports are their own permission |
+| `ERP_BankingModule_Access` | banking is a separate module from the company one |
+
+Consequences recorded in the parity matrix: `CompanyModule` stays PARTIAL because BOMs, recipes, the initial-stock edit
+and the company reports are not reproduced; `CompanyModule_Transfer` stays PARTIAL for a deliberate reason — the
+reference edits and deletes transfers, and this system keeps money movements append-only, so the absence is a recorded
+divergence rather than an oversight.

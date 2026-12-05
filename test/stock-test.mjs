@@ -106,6 +106,9 @@ await check('insufficient stock refuses and writes nothing', async () => {
   const doc = await as('physician');
   const encId = await openEncounterFor(doc);
   const rx = await doc.post(`/api/encounters/${encId}/prescriptions`, { drugCode: 'MORPH-10' });
+  // MORPH-10 is controlled: it must be verified before the stock check is even reached, which is the rule under test elsewhere
+  const v = await doc.post(`/api/prescriptions/${rx.body.prescription.id}/verify`, {});
+  eq(v.status, 200, 'verify the controlled prescription first');
   const before = (await level(doc, 'MORPH-10')).on_hand;
   const dispenses = q('select count(*) as n from prescription_dispense').n;
   const d = await doc.post(`/api/prescriptions/${rx.body.prescription.id}/dispense`, { quantity: 'lots', units: before + 1 });

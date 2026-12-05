@@ -184,7 +184,7 @@ async function wards() {
     el('div', { class: 'form-grid' },
       el('label', { class: 'field' }, el('span', { text: 'Admit a patient' }), search),
       el('label', { class: 'field' }, el('span', { text: 'Status' }), status)),
-    hits, boardWrap);
+    hits, boardWrap, nursingCard());
   await load();
 }
 
@@ -195,7 +195,7 @@ async function worklist(kind, title) {
   const load = async () => {
     const rows = await getJSON('/api/lab/worklist?kind=' + kind).catch(() => []);
     if (!rows.length) { wrap.replaceChildren(hint('Nothing on the worklist.')); return; }
-    wrap.replaceChildren(table(['Order', 'Patient', 'Priority', 'Status', 'Specimen', 'Result'], rows.map((o) => {
+    wrap.replaceChildren(table(['Order', 'Patient', 'Priority', 'Status', 'Specimen', 'Specimen check', 'Result'], rows.map((o) => {
       const ready = o.status === 'collected';
       const value = el('input', { type: 'text', placeholder: 'value', style: 'width:74px' });
       // collection is the step the worklist was missing: without it nothing can reach 'collected'
@@ -217,7 +217,22 @@ async function worklist(kind, title) {
               }
             } })
         : null;
-      return [o.label, o.patient_name + ' · ' + o.mrn, o.priority, o.status, o.accession ?? '—',
+      const reject = o.specimen_id && o.specimen_status !== 'rejected'
+        ? el('button', { class: 'btn ghost sm', type: 'button', text: 'Reject', id: 'sp-reject-' + o.specimen_id,
+            onclick: async () => {
+              const reason = window.prompt('Why is specimen ' + (o.accession ?? o.specimen_id) + ' rejected?');
+              if (!reason) { status.textContent = 'A rejection needs a reason.'; return; }
+              try {
+                await postJSON('/api/specimens/' + o.specimen_id + '/events', { kind: 'rejected', note: reason });
+                status.textContent = 'Rejected ' + (o.accession ?? o.specimen_id) + ' — ' + reason;
+                await load();
+              } catch (err) {
+                status.textContent = 'Reject failed: ' + (err.body?.error || err.message);
+              }
+            } })
+        : (o.specimen_status === 'rejected' ? el('span', { class: 'chip', text: 'rejected' }) : null);
+
+      return [o.label, o.patient_name + ' · ' + o.mrn, o.priority, o.status, o.accession ?? '—', reject,
         ready
           ? el('span', { class: 'row' }, value,
             el('button', { class: 'btn primary sm', type: 'button', text: 'Save',
@@ -254,13 +269,31 @@ async function pharmacy() {
   const loadWorklist = async () => {
     const rows = await getJSON('/api/prescriptions/pending').catch(() => []);
     if (!rows.length) { worklist.replaceChildren(hint('No prescriptions awaiting dispensing.')); return; }
-    worklist.replaceChildren(table(['Patient', 'Drug', 'Prescribed', 'Dispensed', 'Remaining', 'Dispense'],
+    worklist.replaceChildren(table(['Patient', 'Drug', 'Prescribed', 'Dispensed', 'Remaining', 'Check', 'Dispense'],
       rows.map((r) => {
         const units = el('input', { type: 'number', min: '1', max: String(r.remaining), value: String(r.remaining), style: 'width:70px' });
-        return [r.patient_name + ' · ' + r.mrn, r.drug_name + ' ' + (r.strength ?? ''),
-          String(r.quantity_units ?? '—'), String(r.dispensed_units ?? 0), String(r.remaining),
+        const verify = r.verified_at
+          ? el('span', { class: 'chip', id: 'rx-verified-' + r.id, text: 'verified' })
+          : el('button', { class: 'btn ghost sm', type: 'button', text: r.is_controlled ? 'Verify' : 'Verify',
+              id: 'rx-verify-' + r.id,
+              onclick: async (ev) => {
+                ev.target.disabled = true;
+                try {
+                  await postJSON('/api/prescriptions/' + r.id + '/verify', {});
+                  status.textContent = 'Verified prescription ' + r.id + ' (' + r.drug_name + ')';
+                  await loadWorklist();
+                } catch (err) {
+                  status.textContent = err.body?.error === 'already_verified'
+                    ? 'Refused: already verified by someone else'
+                    : 'Refused: ' + (err.body?.error || err.message);
+                  ev.target.disabled = false;
+                }
+              } });
+        return [r.patient_name + ' · ' + r.mrn, r.drug_name + ' ' + (r.strength ?? '') +
+            (r.is_controlled ? ' · controlled' : ''),
+          String(r.quantity_units ?? '—'), String(r.dispensed_units ?? 0), String(r.remaining), verify,
           el('span', { class: 'row' }, units,
-            el('button', { class: 'btn primary sm', type: 'button', text: 'Dispense',
+            el('button', { class: 'btn primary sm', type: 'button', text: 'Dispense', id: 'rx-dispense-' + r.id,
               onclick: async (ev) => {
                 ev.target.disabled = true;
                 try {
@@ -269,7 +302,8 @@ async function pharmacy() {
                   await loadWorklist(); await loadStock();
                 } catch (err) {
                   const code = err.body?.error;
-                  status.textContent = code === 'expired_batch' ? 'Refused: that stock is expired and must be written off'
+                  status.textContent = code === 'verification_required' ? 'Refused: verify the prescription before dispensing'
+                    : code === 'expired_batch' ? 'Refused: that stock is expired and must be written off'
                     : code === 'insufficient_stock' ? 'Refused: not enough stock on the shelf'
                       : code === 'exceeds_prescribed' ? 'Refused: more than the prescription allows'
                         : 'Refused: ' + (code || err.message);
@@ -476,7 +510,38 @@ async function billing() {
     getJSON('/api/reports/finance').catch(() => null),
     getJSON('/api/claims').catch(() => []),
   ]);
+  const billEnc = el('input', { type: 'number', min: '1', id: 'bill-enc', placeholder: 'encounter #', style: 'width:120px' });
+  const billPick = el('select', { id: 'bill-item', style: 'min-width:280px' });
+  const billQty = el('input', { type: 'number', min: '1', value: '1', id: 'bill-qty', style: 'width:70px' });
+  const billMsg = el('p', { class: 'hint', id: 'bill-msg' });
+  const billGo = el('button', { class: 'btn primary sm', type: 'button', text: 'Bill encounter', id: 'bill-go',
+    onclick: async (ev) => {
+      ev.target.disabled = true;
+      try {
+        const out = await postJSON('/api/encounters/' + Number(billEnc.value) + '/invoice',
+          { items: [{ code: billPick.value, qty: Number(billQty.value) || 1 }] });
+        billMsg.textContent = 'Billed ' + out.number + ' — ' + money(out.total_cents);
+        await loadInvoices();
+      } catch (err) {
+        const code = err.body?.error;
+        billMsg.textContent = code === 'already_billed' ? 'Refused: that tariff is already on an invoice for this encounter'
+          : code === 'unknown_tariff' ? 'Refused: not on the price list'
+            : 'Refused: ' + (code || err.message);
+      }
+      ev.target.disabled = false;
+    } });
+  getJSON('/api/tariffs').then((rows) => {
+    billPick.replaceChildren(...rows.map((t) => el('option', { value: t.code,
+      text: t.description + ' — ' + money(t.unit_cents) })));
+  }).catch(() => {});
+
   chart().replaceChildren(head('Billing & insurance'),
+    el('h2', { text: 'Bill an encounter from the price list' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Encounter' }), billEnc),
+      el('label', { class: 'field' }, el('span', { text: 'Tariff' }), billPick),
+      el('label', { class: 'field' }, el('span', { text: 'Quantity' }), billQty)),
+    billGo, billMsg,
     el('h2', { text: 'Open invoices' }), invoiceWrap, payStatus,
     table(['Measure', 'Amount'], [
       ['Gross takings', money(reports?.grossCents)],
@@ -1898,6 +1963,118 @@ async function company() {
     el('h2', { text: 'Transfers' }), xferWrap,
     status);
   await load();
+}
+
+
+/* ---------------------------------------------------------------- nursing records (HM7-20) */
+
+function nursingCard() {
+  const noteMsg = el('p', { class: 'hint', id: 'nurse-msg' });
+  const template = el('select', { id: 'nurse-template' });
+  const body = el('textarea', { id: 'nurse-body', rows: '4', style: 'width:100%' });
+  const shift = el('select', { id: 'nurse-shift' },
+    ...['day', 'evening', 'night'].map((x) => el('option', { value: x, text: x })));
+  const enc = el('input', { type: 'number', min: '1', placeholder: 'encounter #', id: 'nurse-enc', style: 'width:110px' });
+  const noteList = el('div', { id: 'nurse-list' });
+
+  const handShift = el('select', { id: 'handover-shift' },
+    ...['day', 'evening', 'night'].map((x) => el('option', { value: x, text: x })));
+  const wardSel = el('select', { id: 'handover-ward' });
+  const summary = el('textarea', { id: 'handover-summary', rows: '3', style: 'width:100%' });
+  const openItems = el('input', { type: 'text', id: 'handover-items', placeholder: 'open items', style: 'width:100%' });
+  const handMsg = el('p', { class: 'hint', id: 'handover-msg' });
+  const handList = el('div', { id: 'handover-list' });
+
+  const loadTemplates = async () => {
+    const rows = await getJSON('/api/nursing/templates').catch(() => []);
+    template.replaceChildren(el('option', { value: '', text: '— no template —' }),
+      ...rows.map((t) => el('option', { value: t.code, text: t.name, dataset: { body: t.body } })));
+    template.addEventListener('change', () => {
+      const chosen = template.options[template.selectedIndex];
+      const text = chosen?.dataset?.body;
+      if (text && !body.value.trim()) body.value = text;
+    });
+  };
+
+  const loadNotes = async () => {
+    const rows = await getJSON('/api/nursing/notes?limit=15').catch(() => []);
+    if (!rows.length) { noteList.replaceChildren(hint('No nursing notes recorded yet.')); return; }
+    noteList.replaceChildren(table(['When', 'Patient', 'Shift', 'By', 'Note'], rows.map((n) => [
+      String(n.created_at).slice(0, 16).replace('T', ' '), n.patient + ' · ' + n.mrn, n.shift, n.author,
+      String(n.body).length > 70 ? String(n.body).slice(0, 70) + '…' : n.body,
+    ])));
+  };
+
+  const loadWards = async () => {
+    const rows = await getJSON('/api/wards').catch(() => []);
+    wardSel.replaceChildren(el('option', { value: '', text: '— whole hospital —' }),
+      ...rows.map((w) => el('option', { value: String(w.ward.id), text: w.ward.name })));
+  };
+
+  const loadHandover = async () => {
+    const rows = await getJSON('/api/nursing/handover').catch(() => []);
+    if (!rows.length) { handList.replaceChildren(hint('No handover recorded yet.')); return; }
+    handList.replaceChildren(table(['When', 'Ward', 'Shift', 'By', 'Summary', 'Open'], rows.map((h) => [
+      String(h.created_at).slice(0, 16).replace('T', ' '), h.ward ?? '—', h.shift, h.author,
+      String(h.summary).length > 60 ? String(h.summary).slice(0, 60) + '…' : h.summary, h.open_items ?? '—',
+    ])));
+  };
+
+  const saveNote = el('button', { class: 'btn primary sm', type: 'button', text: 'Save note', id: 'nurse-save',
+    onclick: async (ev) => {
+      ev.target.disabled = true;
+      try {
+        await postJSON('/api/nursing/notes', {
+          encounterId: Number(enc.value), shift: shift.value,
+          templateCode: template.value || null, body: body.value,
+        });
+        noteMsg.textContent = 'Note recorded for encounter ' + enc.value;
+        body.value = '';
+        await loadNotes();
+      } catch (err) {
+        const code = err.body?.error;
+        noteMsg.textContent = code === 'shift_required' ? 'Choose the shift the note belongs to'
+          : code === 'body_required' ? 'A note needs a body'
+            : code === 'encounter_not_found' ? 'No such encounter'
+              : 'Refused: ' + (code || err.message);
+      }
+      ev.target.disabled = false;
+    } });
+
+  const saveHandover = el('button', { class: 'btn primary sm', type: 'button', text: 'Record handover', id: 'handover-save',
+    onclick: async (ev) => {
+      ev.target.disabled = true;
+      try {
+        await postJSON('/api/nursing/handover', {
+          wardId: wardSel.value ? Number(wardSel.value) : null,
+          shift: handShift.value, summary: summary.value, openItems: openItems.value || null,
+        });
+        handMsg.textContent = 'Handover recorded';
+        summary.value = ''; openItems.value = '';
+        await loadHandover();
+      } catch (err) {
+        handMsg.textContent = 'Refused: ' + (err.body?.error || err.message);
+      }
+      ev.target.disabled = false;
+    } });
+
+  const card = el('section', { class: 'card', id: 'nursing-card' },
+    el('h2', { text: 'Nursing record' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Encounter' }), enc),
+      el('label', { class: 'field' }, el('span', { text: 'Shift' }), shift),
+      el('label', { class: 'field' }, el('span', { text: 'Template' }), template)),
+    body, saveNote, noteMsg,
+    el('h2', { text: 'Shift handover' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Ward' }), wardSel),
+      el('label', { class: 'field' }, el('span', { text: 'Shift' }), handShift)),
+    summary, openItems, saveHandover, handMsg,
+    el('h2', { text: 'Recent notes' }), noteList,
+    el('h2', { text: 'Handover book' }), handList);
+
+  Promise.all([loadTemplates(), loadNotes(), loadWards(), loadHandover()]).catch(() => {});
+  return card;
 }
 
 const ROUTES = {

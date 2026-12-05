@@ -483,3 +483,33 @@ Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignor
   disposable `VH_DATA_DIR`; work batched per module with one build and one re-stamp.
 - Checkpoint covering v37 and the company module: `P12-BETA-24-app-20261205-195821` (435 files, `VACUUM INTO`
   + SHA-256), at build `7ab3d4c9dcb0a6b1`, 40 suites / 540 assertions, 14 packaged scenarios.
+
+## Medical A (v38) — the first batch under the approved Medical priority
+
+Four clinical gaps closed, each inspected against the reference before implementation, each with a suite and a
+packaged scenario:
+
+- **HM7-15 BillableItems** — `price_item` was a table nobody billed from. Now `GET /api/tariffs` is the price list and
+  `POST /api/encounters/:id/invoice` bills an encounter from it: the line keeps the tariff code and its price, quantity
+  multiplies the tariff, an unknown code is refused, and a tariff already invoiced on that encounter is refused
+  (`409 already_billed`). Reference: `VS_PriceList`/`VS_PriceListMember` over `VS_Item.DefaultSalePrice`.
+- **HM7-20 NurseNotes** — the reference keeps nursing writing in its note machinery (`VS_Note`, folders), so what is
+  reproduced is the workflow: templates (`nursing_note_template`), a shift note (`nursing_note`) stamped with shift and
+  author and **append-only**, and a ward handover (`handover`) carrying its open items, also append-only.
+- **HM7-13 Pharmacy** — a pharmacist verification (`prescription.verified_by/at/note`) that is recorded once, is
+  required before any controlled drug is dispensed (`409 verification_required`), and every controlled dispense writes
+  an append-only `controlled_drug_register` row with the balance struck afterwards. Ordinary drugs are unchanged.
+- **HM7-08/09 Laboratory** — the specimen worklist filters by order **and specimen** status; a rejection is an event
+  with a mandatory reason, and the reason is now kept on the specimen itself (`reject_reason`) rather than only in the
+  trail.
+
+Evidence mapped: `MED-01…03` → HM7-13, `GUI-01` → HM7-17, `GUI-02` → HM7-08, `GUI-03` → HM7-10, `GUI-05` → HM7-15.
+New: `test/medical-a-test.mjs` (10 assertions) and two packaged scenarios — `nursing` (note, handover, verify,
+controlled dispense → register balance 96, specimen rejection) and `tariffs` (bill $150.00, duplicate refused, line
+carries `ED-CONSULT`).
+
+Requirement records HM7-08, 09, 13, 15, 20 are `in_progress` with narrowed, written gaps — none is claimed complete.
+The dependency map was corrected where delivery disproved an assumption: `HM7-08` no longer waits on the chart's
+problem list, because the laboratory workflow was built and verified without it.
+- Medical A checkpoint: `P12-BETA-25-app-20261205-212727` (460 files, `VACUUM INTO` + SHA-256), build
+  `d9c1997b4d592c39`, 41 suites / 550 assertions, 16 packaged scenarios green.

@@ -50,19 +50,19 @@ Evidence:
 | Medical | Diagnoses | **MATCHED** | ICD-10 catalogue search (code/label/chapter), per-encounter recording with certainty and a single primary flag, duplicate refusal, audited | starter catalogue is 20 hand-authored codes vs HM7's shipped ICD-10 compilation (~10 MB) — content, not mechanism; no code hierarchy |
 | Medical | PatientDocuments | **PARTIAL** | attach/list/download/soft-delete, content-addressed on disk (SHA-256 filename), duplicate detection, MIME allowlist, 2 MB cap, read audited | no folders, no scanner integration, no OCR, no versioning |
 | Medical | MedicalRecords | **PARTIAL** | append-only notes with AI-sourced marker | no structured findings from the form engine |
-| Medical | Laboratory | **PARTIAL** | order → specimen (accession) → result with flags and critical banner; unit/reference range come from the test catalogue; HL7 ORU inbound applies results | no analyser interface, no specimen worklists, catalogue is 14 starter tests vs HM7's 169 |
-| Medical | Laboratory_Edit | **PARTIAL** | lab role enters/amends results | no specimen rejection workflow or worklists |
+| Medical | Laboratory | **PARTIAL** | order → specimen → result, catalogue-driven flags, critical-list, a worklist filtered by order and specimen status, and rejection recorded with its reason | no analyser interface; starter catalogue rather than the reference 169 tests |
+| Medical | Laboratory_Edit | **PARTIAL** | specimen handling is append-only: received, rejected with a reason (kept on the specimen), processed, cancelled | no reference rejection-reason codes and no re-draw workflow beyond a new order |
 | Medical | Imaging | **PARTIAL** | imaging orders share the order/result loop | no DICOM store/view, no modality worklist |
 | Medical | Imaging_Edit | **PARTIAL** | radiology workspace: imaging order -> worklist -> findings/impression draft -> authorised finalisation -> immutable final report (verified in packaged Electron) | no image storage, no viewer, no measurement/annotation editing of the image itself |
 | Medical | DrugPrescriptions | **MATCHED** | catalogue-backed prescribing (defaults from the drug entry), allergy screening on name and drug class, major interactions refused, moderate interactions allowed + warned + audited, cancel requires a reason, dispense recorded append-only with dispenser identity | no weight/renal dose calculation, no e-prescribing transmission, no prescribing templates |
-| Medical | Pharmacy | **PARTIAL** | prescription → dispense workflow, allergy and interaction blocking, transactional stock deduction with FEFO lots, dispense cannot happen twice | no e-prescription transmission, no controlled-drug register, no pharmacist verification step |
+| Medical | Pharmacy | **PARTIAL** | prescribing with interaction/allergy screening, partial dispensing, returns, a recorded pharmacist verification that binds a controlled dispense to a named person, and an append-only controlled-drug register with the balance struck after each dispense | no e-prescription transmission; interaction coverage is the curated set |
 | Medical | BillableDrugs | **MISSING** | — | no billing catalogue |
-| Medical | BillableItems | **PARTIAL** | /api/encounters/:id/billable lists the encounter orders and dispensed drugs available to bill | no price list, no automatic invoice from the encounter, no insurance split |
+| Medical | BillableItems | **PARTIAL** | a price list, and encounter billing from it: the line keeps the tariff code and price, quantity multiplies the tariff, unknown codes are refused, and one tariff cannot be billed twice on an encounter | no insurance/copayer split on the generated invoice, no automatic invoice at encounter close |
 | Medical | NotBillableDrugs | **MISSING** | — | no billing catalogue |
 | Medical | Inpatients | **MISSING** | — | encounter.kind supports 'inpatient' but no ward/bed/admission management |
 | Medical | Administration | **MISSING** | — | no medical administration area |
 | Medical | Checkins | **MISSING** | — | no queue/check-in |
-| Medical | NurseNotes | **PARTIAL** | nurses may author notes | no nurse-specific note templates or shift handover |
+| Medical | NurseNotes | **PARTIAL** | shift notes from templates, stamped with shift and author and append-only, plus a ward shift handover with open items | no note folders, no search across notes, three starter templates |
 | Medical | NurseInventory | **PARTIAL** | stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative (guarded UPDATE), receipts/returns/adjustments, expiring report | no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder |
 | Medical | NurseInventoryRemoval | **PARTIAL** | write-offs and returns post ledger entries with a required reason and an audit row | no approval workflow for write-offs above a threshold, no wastage report by reason |
 | Medical | NursePrescriptions | **MISSING** | — | no nurse prescribing |
@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-12-05T16:25:45.300Z._
+_Generated 2026-12-05T17:53:54.434Z._

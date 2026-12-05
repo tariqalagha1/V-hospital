@@ -151,3 +151,105 @@ export function nursingTasks(db, { encounterId, status = null }) {
 }
 
 export { band };
+
+/* ---------------------------------------------------------------- nursing records */
+
+const SHIFTS = ['day', 'evening', 'night'];
+
+function shiftOf(v) {
+  const s = String(v ?? '' ).trim().toLowerCase();
+  if (!SHIFTS.includes(s)) {
+    throw new HttpError(400, 'shift_required', 'A nursing record needs a shift: day, evening or night.');
+  }
+  return s;
+}
+
+export function nursingTemplates(db) {
+  return db.prepare('select code, name, body from nursing_note_template where active = 1 order by name').all();
+}
+
+export function nursingNote(db, id) {
+  return db.prepare(`select n.*, u.display_name as author, p.mrn,
+                            p.given_name || ' ' || p.family_name as patient
+                     from nursing_note n
+                     join app_user u on u.id = n.author_id
+                     join patient p on p.id = n.patient_id
+                     where n.id = ?`).get(id) ?? null;
+}
+
+/**
+ * A shift note: written once, against the encounter, from a template. A correction is a new note — the table
+ * refuses updates, so the record cannot be quietly rewritten after the fact.
+ */
+export const addNursingNote = (db, { encounterId, templateCode = null, shift, body, actorId }) => withTx(db, () => {
+  const enc = db.prepare('select id, patient_id from encounter where id = ?').get(encounterId);
+  if (!enc) throw new HttpError(404, 'encounter_not_found', 'No such encounter.');
+  const text = String(body ?? '').trim();
+  if (!text) throw new HttpError(400, 'body_required', 'A nursing note needs a body.');
+  let template = null;
+  if (templateCode) {
+    template = db.prepare('select code from nursing_note_template where code = ? and active = 1').get(templateCode);
+    if (!template) throw new HttpError(400, 'unknown_template', 'No such nursing note template.');
+  }
+  const shiftValue = shiftOf(shift);
+  const info = db.prepare(`insert into nursing_note (encounter_id, patient_id, template_code, shift, body, author_id)
+                           values (?, ?, ?, ?, ?, ?)`)
+    .run(encounterId, enc.patient_id, template ? template.code : null, shiftValue, text, actorId);
+  const id = Number(info.lastInsertRowid);
+  audit(db, { actorId, action: 'nursing.note', entity: 'nursing_note', entityId: id,
+    detail: { encounterId, shift: shiftValue, templateCode: template ? template.code : null } });
+  return nursingNote(db, id);
+});
+
+export function nursingNotes(db, { encounterId = null, wardId = null, limit = 50 } = {}) {
+  const where = [];
+  const params = [];
+  if (encounterId != null) { where.push('n.encounter_id = ?'); params.push(Number(encounterId)); }
+  if (wardId != null) {
+    where.push(`n.encounter_id in (select e.id from encounter e join admission a on a.encounter_id = e.id
+                                    where a.ward_id = ? and a.discharged_at is null)`);
+    params.push(Number(wardId));
+  }
+  params.push(Math.min(Number(limit) || 50, 200));
+  return db.prepare(`select n.*, u.display_name as author, p.mrn,
+                            p.given_name || ' ' || p.family_name as patient
+                     from nursing_note n
+                     join app_user u on u.id = n.author_id
+                     join patient p on p.id = n.patient_id
+                     ${where.length ? 'where ' + where.join(' and ') : ''}
+                     order by n.created_at desc, n.id desc limit ?`).all(...params);
+}
+
+/** Handover: what the outgoing shift tells the incoming one, including what is still open. */
+export const addHandover = (db, { wardId = null, shift, summary, openItems = null, actorId }) => withTx(db, () => {
+  const text = String(summary ?? '').trim();
+  if (!text) throw new HttpError(400, 'summary_required', 'A handover needs a summary.');
+  if (wardId != null) {
+    const w = db.prepare('select id from ward where id = ?').get(wardId);
+    if (!w) throw new HttpError(404, 'ward_not_found', 'No such ward.');
+  }
+  const shiftValue = shiftOf(shift);
+  const info = db.prepare('insert into handover (ward_id, shift, summary, open_items, author_id) values (?, ?, ?, ?, ?)')
+    .run(wardId == null ? null : Number(wardId), shiftValue, text,
+      openItems == null ? null : String(openItems).trim() || null, actorId);
+  const id = Number(info.lastInsertRowid);
+  audit(db, { actorId, action: 'nursing.handover', entity: 'handover', entityId: id,
+    detail: { wardId, shift: shiftValue } });
+  return db.prepare(`select h.*, u.display_name as author, w.name as ward from handover h
+                     join app_user u on u.id = h.author_id
+                     left join ward w on w.id = h.ward_id where h.id = ?`).get(id);
+});
+
+export function handovers(db, { wardId = null, limit = 20 } = {}) {
+  const cap = Math.min(Number(limit) || 20, 100);
+  if (wardId != null) {
+    return db.prepare(`select h.*, u.display_name as author, w.name as ward from handover h
+                       join app_user u on u.id = h.author_id
+                       left join ward w on w.id = h.ward_id
+                       where h.ward_id = ? order by h.created_at desc, h.id desc limit ?`).all(Number(wardId), cap);
+  }
+  return db.prepare(`select h.*, u.display_name as author, w.name as ward from handover h
+                     join app_user u on u.id = h.author_id
+                     left join ward w on w.id = h.ward_id
+                     order by h.created_at desc, h.id desc limit ?`).all(cap);
+}

@@ -25,10 +25,11 @@ export function grade({ value, low, high, criticalLow = null, criticalHigh = nul
   return { flag: 'normal', critical: false };
 }
 
-export function labWorklist(db, { kind = null, status = null } = {}) {
+export function labWorklist(db, { kind = null, status = null, specimenStatus = null } = {}) {
   const where = ["o.kind in ('lab','imaging')"], params = [];
   if (kind) { where.push('o.kind = ?'); params.push(kind); }
   if (status) { where.push('o.status = ?'); params.push(status); }
+  if (specimenStatus) { where.push('s.status = ?'); params.push(specimenStatus); }
   return db.prepare(`select o.id, o.kind, o.code, o.label, o.priority, o.status, o.ordered_at,
                             e.id as encounter_id, p.mrn, p.given_name || ' ' || p.family_name as patient_name,
                             s.id as specimen_id, s.accession, s.status as specimen_status,
@@ -54,7 +55,8 @@ export const recordSpecimenEvent = (db, { specimenId, kind, note = null, actorId
     .run(specimenId, kind, note, now(), actorId);
   const status = kind === 'rejected' ? 'rejected' : kind === 'collected' ? 'collected'
     : kind === 'received' ? 'received' : kind === 'processed' ? 'processed' : sp.status;
-  db.prepare('update specimen set status = ? where id = ?').run(status, specimenId);
+  db.prepare('update specimen set status = ?, reject_reason = ? where id = ?')
+    .run(status, kind === 'rejected' ? String(note).trim() : sp.reject_reason ?? null, specimenId);
   audit(db, { actorId, action: `specimen.${kind}`, entity: 'specimen', entityId: specimenId });
   return { specimenId, status, events: specimenEvents(db, { specimenId }) };
 });

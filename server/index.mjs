@@ -36,14 +36,15 @@ import { getCompany, updateCompany, listCompanyBanks, createCompanyBank, listCom
 import { reconcile as reconcileLedger, openingProposal } from './gl-recon.mjs';
 import { searchDiagnoses, searchTests, getTest, addDiagnosis, listDocuments, saveDocument, readDocument, softDeleteDocument } from './catalogue.mjs';
 import { searchDrugs, prescribe, dispense, cancelPrescription, listPrescriptions,
-  pendingPrescriptions, returnDispense } from './pharmacy.mjs';
+  pendingPrescriptions, returnDispense, verifyPrescription } from './pharmacy.mjs';
 import { stockLevels, movements, receive, adjust, returnStock, expiringSoon,
   writeOffExpired, expiredBatches } from './stock.mjs';
 import { facilityProfile, listResources, createResource, setWorkHours, openSlots, bookAppointment, rescheduleAppointment, closeAppointment, listAppointments, appointmentHistory, setHoliday } from './scheduling.mjs';
 import { createPlan, setPlanItem, addMember, coverageFor, createClaim, getClaim, listClaims,
          submitClaim, adjudicateLine, voidClaim, plans } from './insurance.mjs';
 import { board, createWard, addBed, admit, getAdmission, transfer, discharge, admissions } from './wards.mjs';
-import { recordVitals, latestVitals, recordFluid, fluidSummary, createTask, completeTask, nursingTasks } from './nursing.mjs';
+import { recordVitals, latestVitals, recordFluid, fluidSummary, createTask, completeTask, nursingTasks,
+         nursingTemplates, addNursingNote, nursingNotes, addHandover, handovers } from './nursing.mjs';
 import { depositPatientPayment } from './banking.mjs';
 import { createSupplierInvoice, getSupplierInvoice, listSupplierInvoices, matchSupplierInvoice,
   approveSupplierInvoice, paySupplier, getPayment, payablesSummary } from './payables.mjs';
@@ -58,7 +59,7 @@ import { withTx } from '../db/tx.mjs';
 import { adjustPayment, issueCreditNote, openShift, closeShift, shifts, shiftSummary,
   priceItems, upsertPrice, setPatientInsurance, listPatientInsurance, applyInsurance,
   getInvoiceView, financeReport, invoiceBalance } from './finance.mjs';
-import { createInvoice, getInvoice, listInvoices, addLine, updateLine, removeLine, takePayment, voidInvoice, billableItems, reconcileDispensedItems } from './billing.mjs';
+import { createInvoice, getInvoice, listInvoices, addLine, updateLine, removeLine, takePayment, voidInvoice, billableItems, reconcileDispensedItems, tariffs, invoiceForEncounter } from './billing.mjs';
 import { loadConfig } from './config.mjs';
 import { createLogger } from './log.mjs';
 import {
@@ -845,6 +846,70 @@ export async function createServer(options = {}) {
           reason: body.reason, actorId: actor.id, dryRun: body.dryRun === true }));
       }
 
+      // ---- nursing records (HM7-20) ----------------------------------------------------------------
+      if (pathname === '/api/nursing/templates' && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, nursingTemplates(db));
+      }
+      if (pathname === '/api/nursing/notes' && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        const url = new URL(req.url, 'http://x');
+        return send(res, 200, nursingNotes(db, {
+          encounterId: url.searchParams.get('encounterId'),
+          wardId: url.searchParams.get('wardId'),
+          limit: url.searchParams.get('limit'),
+        }));
+      }
+      if (pathname === '/api/nursing/notes' && method === 'POST') {
+        const actor = requirePermission(db, req, 'nursing.record');
+        const body = await readBody(req);
+        return send(res, 201, addNursingNote(db, { ...body, actorId: actor.id }));
+      }
+      if (pathname === '/api/nursing/handover' && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        const url = new URL(req.url, 'http://x');
+        return send(res, 200, handovers(db, { wardId: url.searchParams.get('wardId') }));
+      }
+      if (pathname === '/api/nursing/handover' && method === 'POST') {
+        const actor = requirePermission(db, req, 'nursing.record');
+        const body = await readBody(req);
+        return send(res, 201, addHandover(db, { ...body, actorId: actor.id }));
+      }
+
+      // ---- pharmacist verification and the controlled-drug register (HM7-13) ----------------------
+      if (pathname.match(/^\/api\/prescriptions\/(\d+)\/verify$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/prescriptions\/(\d+)\/verify$/);
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req).catch(() => ({}));
+        return send(res, 200, verifyPrescription(db, { prescriptionId: Number(m[1]), note: body.note ?? null, actorId: actor.id }));
+      }
+      if (pathname === '/api/controlled-register' && method === 'GET') {
+        requirePermission(db, req, 'audit.read');
+        const url = new URL(req.url, 'http://x');
+        const drug = url.searchParams.get('drug');
+        return send(res, 200, db.prepare(`select r.*, d.name as drug_name, u.display_name as actor,
+                                                 w.display_name as witness
+                                          from controlled_drug_register r
+                                          join drug_catalogue d on d.code = r.drug_code
+                                          join app_user u on u.id = r.actor_id
+                                          left join app_user w on w.id = r.witness_id
+                                          ${drug ? 'where r.drug_code = ?' : ''}
+                                          order by r.at desc, r.id desc limit 200`).all(...(drug ? [drug] : [])));
+      }
+
+      // ---- tariffs and encounter billing (HM7-15) -------------------------------------------------
+      if (pathname === '/api/tariffs' && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        const url = new URL(req.url, 'http://x');
+        return send(res, 200, tariffs(db, { kind: url.searchParams.get('kind'), q: url.searchParams.get('q') }));
+      }
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/invoice$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/invoice$/);
+        const actor = requirePermission(db, req, 'invoice.create');
+        const body = await readBody(req);
+        return send(res, 201, invoiceForEncounter(db, { encounterId: Number(m[1]), items: body.items ?? [], actorId: actor.id }));
+      }
+
       if (pathname === '/api/gl/sync' && method === 'POST') {
         const actor = requirePermission(db, req, 'gl.post');
         actorId = actor.id;
@@ -1561,7 +1626,7 @@ export async function createServer(options = {}) {
       if (pathname === '/api/lab/worklist' && method === 'GET') {
         requirePermission(db, req, 'patient.read');
         return send(res, 200, labWorklist(db, { kind: url.searchParams.get('kind'),
-          status: url.searchParams.get('status') }));
+          status: url.searchParams.get('status') , specimenStatus: url.searchParams.get('specimenStatus'), status: url.searchParams.get('status')}));
       }
 
       if (pathname.match(/^\/api\/specimens\/(\d+)\/events$/) && method === 'GET') {

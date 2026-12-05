@@ -47,6 +47,7 @@ const SUITES = [
   ['credits', 'test/credits-test.mjs'],
   ['general ledger', 'test/gl-test.mjs'],
   ['company', 'test/company-test.mjs'],
+  ['medical A', 'test/medical-a-test.mjs'],
   ['optical', 'test/optical-test.mjs'],
   ['dispensing', 'test/dispensing-test.mjs'],
   ['banking', 'test/banking-test.mjs'],

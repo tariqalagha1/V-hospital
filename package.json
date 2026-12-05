@@ -59,7 +59,8 @@
     "test:deposits": "node test/deposits-test.mjs",
     "test:credits": "node test/credits-test.mjs",
     "test:gl": "node test/gl-test.mjs",
-    "test:company": "node test/company-test.mjs"
+    "test:company": "node test/company-test.mjs",
+    "test:medical-a": "node test/medical-a-test.mjs"
   },
   "main": "desktop/main.cjs",
   "devDependencies": {

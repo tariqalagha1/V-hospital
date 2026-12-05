@@ -1,10 +1,10 @@
 {
   "requirement": "HM7-31",
   "scenario": "stocktake",
-  "build": "7ab3d4c9dcb0a6b1",
+  "build": "d9c1997b4d592c39",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-05T16:51:03.437Z",
+  "capturedAt": "2026-12-05T18:15:03.149Z",
   "steps": [
     {
       "step": "sign-in",

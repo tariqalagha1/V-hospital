@@ -91,16 +91,16 @@
       "module": "Medical",
       "feature": "Laboratory",
       "status": "PARTIAL",
-      "vh": "order \u2192 specimen (accession) \u2192 result with flags and critical banner; unit/reference range come from the test catalogue; HL7 ORU inbound applies results",
-      "gap": "no analyser interface, no specimen worklists, catalogue is 14 starter tests vs HM7's 169",
+      "vh": "order \u2192 specimen \u2192 result, catalogue-driven flags, critical-list, a worklist filtered by order and specimen status, and rejection recorded with its reason",
+      "gap": "no analyser interface; starter catalogue rather than the reference 169 tests",
       "examined": true
     },
     {
       "module": "Medical",
       "feature": "Laboratory_Edit",
       "status": "PARTIAL",
-      "vh": "lab role enters/amends results",
-      "gap": "no specimen rejection workflow or worklists",
+      "vh": "specimen handling is append-only: received, rejected with a reason (kept on the specimen), processed, cancelled",
+      "gap": "no reference rejection-reason codes and no re-draw workflow beyond a new order",
       "examined": true
     },
     {
@@ -131,8 +131,8 @@
       "module": "Medical",
       "feature": "Pharmacy",
       "status": "PARTIAL",
-      "vh": "prescription \u2192 dispense workflow, allergy and interaction blocking, transactional stock deduction with FEFO lots, dispense cannot happen twice",
-      "gap": "no e-prescription transmission, no controlled-drug register, no pharmacist verification step",
+      "vh": "prescribing with interaction/allergy screening, partial dispensing, returns, a recorded pharmacist verification that binds a controlled dispense to a named person, and an append-only controlled-drug register with the balance struck after each dispense",
+      "gap": "no e-prescription transmission; interaction coverage is the curated set",
       "examined": true
     },
     {
@@ -147,8 +147,8 @@
       "module": "Medical",
       "feature": "BillableItems",
       "status": "PARTIAL",
-      "vh": "/api/encounters/:id/billable lists the encounter orders and dispensed drugs available to bill",
-      "gap": "no price list, no automatic invoice from the encounter, no insurance split",
+      "vh": "a price list, and encounter billing from it: the line keeps the tariff code and price, quantity multiplies the tariff, unknown codes are refused, and one tariff cannot be billed twice on an encounter",
+      "gap": "no insurance/copayer split on the generated invoice, no automatic invoice at encounter close",
       "examined": true
     },
     {
@@ -187,8 +187,8 @@
       "module": "Medical",
       "feature": "NurseNotes",
       "status": "PARTIAL",
-      "vh": "nurses may author notes",
-      "gap": "no nurse-specific note templates or shift handover",
+      "vh": "shift notes from templates, stamped with shift and author and append-only, plus a ward shift handover with open items",
+      "gap": "no note folders, no search across notes, three starter templates",
       "examined": true
     },
     {

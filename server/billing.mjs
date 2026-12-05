@@ -458,3 +458,56 @@ export function billableItems(db, encounterId) {
     where p.encounter_id = ? and p.status in ('dispensed','active')
     order by kind, ref_id`).all(encounterId, encounterId);
 }
+
+/* ---------------------------------------------------------------- tariffs */
+
+/**
+ * The price list as a list. The reference keeps `VS_PriceList` / `VS_PriceListMember` over `VS_Item.DefaultSalePrice`;
+ * here the catalogue is `price_item`, and what the screen needs is simply what may be billed and for how much.
+ */
+export function tariffs(db, { kind = null, q = null } = {}) {
+  const where = ['active = 1'];
+  const params = [];
+  if (kind) { where.push('kind = ?'); params.push(String(kind)); }
+  if (q) { where.push('(code like ? or description like ?)'); params.push(`%${q}%`, `%${q}%`); }
+  return db.prepare(`select code, description, kind, unit_cents from price_item
+                     where ${where.join(' and ')} order by kind, description`).all(...params);
+}
+
+/**
+ * Bill an encounter from the tariff list.
+ *
+ * The invoice lines carry the tariff code, so a later price change cannot rewrite what the patient was billed and
+ * the same item cannot be quietly billed twice on one encounter: a second attempt names the line that is already
+ * there. Repeat quantities belong in `qty`, not in a second line.
+ */
+export function invoiceForEncounter(db, { encounterId, items = [], actorId }) {
+  const enc = db.prepare('select id, patient_id from encounter where id = ?').get(encounterId);
+  if (!enc) throw new HttpError(404, 'encounter_not_found', 'No such encounter.');
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new HttpError(400, 'no_items', 'Name at least one tariff to bill.');
+  }
+
+  const billed = new Set(db.prepare(`select l.price_code from invoice_line l
+                                     join invoice i on i.id = l.invoice_id
+                                     where i.encounter_id = ? and i.status <> 'void' and l.price_code is not null`)
+    .all(encounterId).map((r) => r.price_code));
+
+  const lines = [];
+  for (const item of items) {
+    const code = item?.code == null ? null : String(item.code).trim();
+    if (!code) throw new HttpError(400, 'tariff_required', 'Every billed item needs a tariff code.');
+    const tariff = db.prepare('select * from price_item where code = ? and active = 1').get(code);
+    if (!tariff) throw new HttpError(400, 'unknown_tariff', `"${code}" is not on the price list.`);
+    if (billed.has(code)) {
+      throw new HttpError(409, 'already_billed', `${tariff.description} is already on an invoice for this encounter.`);
+    }
+    const qty = item.qty == null ? 1 : Number(item.qty);
+    if (!Number.isInteger(qty) || qty <= 0) throw new HttpError(400, 'bad_qty', 'Quantity must be a positive integer.');
+    lines.push({ kind: tariff.kind, priceCode: code, qty, description: tariff.description,
+      discountCents: item.discountCents == null ? 0 : Number(item.discountCents) });
+  }
+
+  // createInvoice opens its own transaction: the guard above reads committed state, and the write below is atomic
+  return createInvoice(db, { patientId: enc.patient_id, encounterId, actorId, lines });
+}

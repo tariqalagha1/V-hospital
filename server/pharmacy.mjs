@@ -250,11 +250,19 @@ export function returnDispense(db, { dispenseId, units = null, reason, dispositi
   });
 }
 
-function dispenseTx(db, { prescriptionId, quantity, units = 1, note = null, actorId }) {
+function dispenseTx(db, { prescriptionId, quantity, units = 1, note = null, witnessId = null, actorId }) {
   const rx = db.prepare('select * from prescription where id = ? and deleted_at is null').get(prescriptionId);
   if (!rx) throw new HttpError(404, 'prescription_not_found', 'No such prescription.');
   if (rx.status === 'cancelled') throw new HttpError(409, 'prescription_cancelled', 'That prescription was cancelled.');
   if (rx.status === 'dispensed') throw new HttpError(409, 'already_dispensed', 'This prescription is already fully dispensed.');
+
+  // a controlled drug is not handed over on the prescriber's word alone: a named person checks it first, and the
+  // check is recorded on the prescription rather than in a conversation
+  const drug = db.prepare('select is_controlled from drug_catalogue where code = ?').get(rx.drug_code);
+  if (drug?.is_controlled && !rx.verified_at) {
+    throw new HttpError(409, 'verification_required',
+      `${rx.drug_code} is a controlled drug: a pharmacist must verify the prescription before it is dispensed.`);
+  }
 
   const requested = Number(units);
   if (!Number.isInteger(requested) || requested <= 0) {
@@ -308,6 +316,16 @@ function dispenseTx(db, { prescriptionId, quantity, units = 1, note = null, acto
     db.prepare("update prescription set status = 'dispensed' where id = ?").run(prescriptionId);
   }
 
+  // the register: every controlled unit that leaves the pharmacy, with the balance struck afterwards
+  if (drug?.is_controlled) {
+    const onHand = db.prepare('select coalesce(sum(qty), 0) as q from stock_batch where drug_code = ?').get(rx.drug_code).q;
+    db.prepare(`insert into controlled_drug_register
+                  (prescription_id, drug_code, units, balance_after, witness_id, note, actor_id)
+                values (?, ?, ?, ?, ?, ?, ?)`)
+      .run(prescriptionId, rx.drug_code, moved.units, onHand,
+        witnessId == null ? null : Number(witnessId), note == null ? null : String(note).trim() || null, actorId);
+  }
+
   // the money follows the medicine: the dispense and its charge commit together, once per dispense
   let charge = null;
   try {
@@ -324,6 +342,23 @@ function dispenseTx(db, { prescriptionId, quantity, units = 1, note = null, acto
   return getPrescription(db, prescriptionId);
 }
 export function dispense(...args) { return withTx(args[0], () => dispenseTx(...args)); }
+
+/**
+ * Pharmacist verification. One check per prescription: re-verifying is refused rather than silently moving the
+ * timestamp, so the register can always be traced to the single person who released it.
+ */
+export const verifyPrescription = (db, { prescriptionId, note = null, actorId }) => withTx(db, () => {
+  const rx = db.prepare('select * from prescription where id = ? and deleted_at is null').get(prescriptionId);
+  if (!rx) throw new HttpError(404, 'prescription_not_found', 'No such prescription.');
+  if (rx.status === 'cancelled') throw new HttpError(409, 'prescription_cancelled', 'That prescription was cancelled.');
+  if (rx.verified_at) throw new HttpError(409, 'already_verified', 'That prescription is already verified.');
+  db.prepare(`update prescription set verified_by = ?, verification_note = ?,
+              verified_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ?`)
+    .run(actorId, note == null ? null : String(note).trim() || null, prescriptionId);
+  audit(db, { actorId, action: 'prescription.verify', entity: 'prescription', entityId: prescriptionId,
+    detail: { drug: rx.drug_code, note: note ?? null } });
+  return getPrescription(db, prescriptionId);
+});
 
 function cancelPrescriptionTx(db, { prescriptionId, reason, actorId }) {
   const rx = db.prepare('select * from prescription where id = ? and deleted_at is null').get(prescriptionId);

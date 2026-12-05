@@ -1,10 +1,10 @@
 {
   "requirement": "HM7-31",
   "scenario": "stocktake",
-  "build": "487bd91cd92fd2e3",
+  "build": "529940f4eb466e86",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-05T15:13:17.720Z",
+  "capturedAt": "2026-12-05T15:36:56.800Z",
   "steps": [
     {
       "step": "sign-in",
@@ -16,15 +16,15 @@
     },
     {
       "step": "open-count",
-      "value": "PASS opened ST-20261205-0003"
+      "value": "PASS opened ST-20261205-0004"
     },
     {
       "step": "resync-to-current",
-      "value": "PASS Resynced ST-20261205-0003 — nothing had moved"
+      "value": "PASS Resynced ST-20261205-0004 — nothing had moved"
     },
     {
       "step": "count-and-post",
-      "value": "PASS ST-20261205-0003 posted · AMOX-500 37 -> 39 · net variance 2"
+      "value": "PASS ST-20261205-0004 posted · AMOX-500 45 -> 47 · net variance 2"
     },
     {
       "step": "repost-refused",
@@ -32,7 +32,7 @@
     },
     {
       "step": "valuation-visible",
-      "value": "PASS valuation 9750 cents · uncosted=13 · label=\"Stock value 97.50 · 13 item(s) with no cost\""
+      "value": "PASS valuation 11750 cents · uncosted=13 · label=\"Stock value 117.50 · 13 item(s) with no cost\""
     }
   ]
 }

@@ -1,10 +1,10 @@
 {
   "requirement": "MED-03",
   "scenario": "medication",
-  "build": "487bd91cd92fd2e3",
+  "build": "529940f4eb466e86",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-05T15:08:43.856Z",
+  "capturedAt": "2026-12-05T15:32:01.448Z",
   "steps": [
     {
       "step": "sign-in",
@@ -12,7 +12,7 @@
     },
     {
       "step": "stage-prescription",
-      "value": "encounter=45 rx=19"
+      "value": "encounter=48 rx=20"
     },
     {
       "step": "open-pharmacy",
@@ -28,7 +28,7 @@
     },
     {
       "step": "cumulative-and-charge",
-      "value": "PASS rxStatus=dispensed charged=10 invoice=73"
+      "value": "PASS rxStatus=dispensed charged=10 invoice=78"
     }
   ]
 }

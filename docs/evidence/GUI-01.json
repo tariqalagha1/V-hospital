@@ -1,10 +1,10 @@
 {
   "requirement": "GUI-01",
   "scenario": "wards",
-  "build": "487bd91cd92fd2e3",
+  "build": "529940f4eb466e86",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-05T15:09:18.809Z",
+  "capturedAt": "2026-12-05T15:32:35.290Z",
   "steps": [
     {
       "step": "sign-in",
@@ -20,7 +20,7 @@
     },
     {
       "step": "admit",
-      "value": "That patient is already an inpatient"
+      "value": "Admitted MRN-100245 to A-1"
     },
     {
       "step": "transfer",
@@ -32,7 +32,7 @@
     },
     {
       "step": "board-state",
-      "value": "wards=1 beds=4 occupied=0 free=4 admissions=13"
+      "value": "wards=1 beds=4 occupied=0 free=4 admissions=14"
     }
   ]
 }

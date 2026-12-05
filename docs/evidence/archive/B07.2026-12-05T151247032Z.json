@@ -1,0 +1,42 @@
+{
+  "requirement": "B07",
+  "scenario": "reports",
+  "build": "487bd91cd92fd2e3",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-05T15:12:47.032Z",
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "billing"
+    },
+    {
+      "step": "open-designer",
+      "value": "designer"
+    },
+    {
+      "step": "configure-and-save",
+      "value": "PASS Saved “GUI-07 balances 1796483548557” v1"
+    },
+    {
+      "step": "render-preview",
+      "value": "PASS headers=Invoice,Patient,Balance · Rendered 75 rows"
+    },
+    {
+      "step": "export-csv",
+      "value": "PASS csv header=Invoice,Patient,Balance runs=2"
+    },
+    {
+      "step": "print-path",
+      "value": "PASS print invoked · runs 2 -> 3"
+    },
+    {
+      "step": "reopen-saved-template",
+      "value": "PASS reopened name+layout+columns (balance,number,patient)"
+    },
+    {
+      "step": "clinical-role-refused",
+      "value": "PASS nurse 403 forbidden"
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 {
   "requirement": "GUI-03",
   "scenario": "radiology",
-  "build": "487bd91cd92fd2e3",
+  "build": "529940f4eb466e86",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-05T15:10:12.067Z",
+  "capturedAt": "2026-12-05T15:33:30.924Z",
   "steps": [
     {
       "step": "sign-in",
@@ -12,7 +12,7 @@
     },
     {
       "step": "stage-imaging-order",
-      "value": "201 order=27"
+      "value": "201 order=29"
     },
     {
       "step": "open-radiology",
@@ -28,7 +28,7 @@
     },
     {
       "step": "verify-and-immutability",
-      "value": "PASS report=11 status=final impression=Normal chest radiograph. refinalize=409 already_final"
+      "value": "PASS report=12 status=final impression=Normal chest radiograph. refinalize=409 already_final"
     }
   ]
 }

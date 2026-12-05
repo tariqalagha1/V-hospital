@@ -66,10 +66,16 @@ const shape = (r) => ({
   reason: r.reason, creditCents: r.credit_cents, creditState: r.credit_state, createdAt: r.created_at,
 });
 
-export function listReturns(db, { poId = null } = {}) {
-  const rows = poId
-    ? db.prepare('select * from supplier_return where po_id = ? order by id desc').all(Number(poId))
-    : db.prepare('select * from supplier_return order by id desc limit 100').all();
+export function listReturns(db, { poId = null, awaitingCredit = false } = {}) {
+  let rows;
+  if (poId) rows = db.prepare('select * from supplier_return where po_id = ? order by id desc').all(Number(poId));
+  else if (awaitingCredit) {
+    // a return whose value has not been taken up by a credit memo yet — what the AP screen offers to credit
+    rows = db.prepare(`select r.* from supplier_return r
+                        where r.credit_state = 'open'
+                          and not exists (select 1 from supplier_credit c where c.return_id = r.id)
+                        order by r.id desc limit 100`).all();
+  } else rows = db.prepare('select * from supplier_return order by id desc limit 100').all();
   return rows.map(shape);
 }
 

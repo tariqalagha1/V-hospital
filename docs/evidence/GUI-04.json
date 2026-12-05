@@ -1,10 +1,10 @@
 {
   "requirement": "GUI-04",
   "scenario": "appointments",
-  "build": "c082371418843477",
+  "build": "aca69cc920a5d9f6",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-02T20:36:05.709Z",
+  "capturedAt": "2026-12-05T12:19:06.930Z",
   "steps": [
     {
       "step": "sign-in",
@@ -16,11 +16,11 @@
     },
     {
       "step": "choose-patient-and-slot",
-      "value": "staged 2026-12-03 09:00 room=Treatment Chair 1 · chair"
+      "value": "staged 2026-12-06 09:00 room=Treatment Chair 1 · chair"
     },
     {
       "step": "book",
-      "value": "Booked 09:00 on 2026-12-03 for MRN-100245 id=10"
+      "value": "Booked 09:00 on 2026-12-06 for MRN-100245 id=11"
     },
     {
       "step": "overlap-refused",
@@ -32,11 +32,11 @@
     },
     {
       "step": "cancel",
-      "value": "PASS cancelled id=10 at 2026-12-03T08:00:00.000Z"
+      "value": "PASS cancelled id=11 at 2026-12-06T08:00:00.000Z"
     },
     {
       "step": "day-list-state",
-      "value": "PASS day=2026-12-03 rows=6 booked=0 cancelled=6 times=08:00,08:00,08:00,08:00,08:00,08:00"
+      "value": "PASS day=2026-12-06 rows=1 booked=0 cancelled=1 times=08:00"
     }
   ]
 }

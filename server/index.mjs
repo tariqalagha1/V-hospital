@@ -14,6 +14,8 @@ import { createWorkItem, getWorkItem, listWorkItems, assignWorkItem, startWorkIt
   completeWorkItem, reopenWorkItem, cancelWorkItem, dueWorkItems } from './tasks.mjs';
 import { createThread, getThread, listThreads, postMessage, markRead, closeThread, unreadTotal } from './comms.mjs';
 import { returnable, listReturns, getReturn, createReturn } from './returns.mjs';
+import { issueCreditForReturn, allocateCredit, refundCredit, getCredit, listCredits,
+         unappliedCredits } from './credits.mjs';
 import { listTakes, getTake, openTake, recordCount, postTake, resyncTake, valuation } from './stocktake.mjs';
 import { DATASETS, listDatasets, listTemplates as listReportTemplates, listFolders as listReportFolders,
   createFolder as createReportFolder, createTemplate as createReportTemplate,
@@ -620,8 +622,10 @@ export async function createServer(options = {}) {
 
       if (pathname.match(/^\/api\/stock-takes\/(\d+)\/resync$/) && method === 'POST') {
         const m = pathname.match(/^\/api\/stock-takes\/(\d+)\/resync$/);
-        requirePermission(db, req, 'stock.manage');
-        return send(res, 200, resyncTake(db, { id: Number(m[1]) }));
+        const actor = requirePermission(db, req, 'stock.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 200, resyncTake(db, { id: Number(m[1]), reason: body.reason ?? null, actorId: actor.id }));
       }
 
       // ---- supplier returns: receipt-linked, batch-specific, idempotent ---------------------------
@@ -633,7 +637,8 @@ export async function createServer(options = {}) {
 
       if (pathname === '/api/supplier-returns' && method === 'GET') {
         requirePermission(db, req, 'purchase.read');
-        return send(res, 200, listReturns(db, { poId: url.searchParams.get('poId') ?? null }));
+        return send(res, 200, listReturns(db, { poId: url.searchParams.get('poId') ?? null,
+          awaitingCredit: url.searchParams.get('awaitingCredit') === '1' }));
       }
 
       if (pathname === '/api/supplier-returns' && method === 'POST') {
@@ -650,6 +655,58 @@ export async function createServer(options = {}) {
         const m = pathname.match(/^\/api\/supplier-returns\/(\d+)$/);
         requirePermission(db, req, 'purchase.read');
         return send(res, 200, getReturn(db, { id: Number(m[1]) }));
+      }
+
+      // ---- supplier credit memos (AP): a return's value drawn against invoices, no cash ----------
+      if (pathname.match(/^\/api\/supplier-returns\/(\d+)\/credit$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/supplier-returns\/(\d+)\/credit$/);
+        const actor = requirePermission(db, req, 'payables.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 201, issueCreditForReturn(db, {
+          returnId: Number(m[1]), idempotencyKey: body.idempotencyKey ?? null, actorId: actor.id,
+        }));
+      }
+
+      if (pathname === '/api/supplier-credits' && method === 'GET') {
+        requirePermission(db, req, 'payables.read');
+        return send(res, 200, listCredits(db, {
+          supplierId: url.searchParams.get('supplierId') ?? null,
+          state: url.searchParams.get('state') ?? null,
+        }));
+      }
+
+      if (pathname === '/api/supplier-credits/unapplied' && method === 'GET') {
+        requirePermission(db, req, 'payables.read');
+        return send(res, 200, unappliedCredits(db, { supplierId: url.searchParams.get('supplierId') ?? null }));
+      }
+
+      if (pathname.match(/^\/api\/supplier-credits\/(\d+)$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/supplier-credits\/(\d+)$/);
+        requirePermission(db, req, 'payables.read');
+        return send(res, 200, getCredit(db, { id: Number(m[1]) }));
+      }
+
+      if (pathname.match(/^\/api\/supplier-credits\/(\d+)\/allocate$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/supplier-credits\/(\d+)\/allocate$/);
+        const actor = requirePermission(db, req, 'payables.manage');
+        actorId = actor.id;
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 200, allocateCredit(db, {
+          id: Number(m[1]), invoiceId: body.invoiceId, amountCents: body.amountCents ?? null, actorId: actor.id,
+        }));
+      }
+
+      if (pathname.match(/^\/api\/supplier-credits\/(\d+)\/refund$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/supplier-credits\/(\d+)\/refund$/);
+        requirePermission(db, req, 'payables.manage');
+        const actor = requirePermission(db, req, 'refund.issue');
+        actorId = actor.id;
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 201, refundCredit(db, {
+          id: Number(m[1]), accountId: body.accountId, amountCents: body.amountCents ?? null,
+          reference: body.reference ?? null, actorId: actor.id,
+        }));
       }
 
       // ---- stock take: count document, variance posting, valuation -----------------------------

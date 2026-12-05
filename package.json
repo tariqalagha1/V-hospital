@@ -56,7 +56,8 @@
     "desktop:dev": "electron . --dev",
     "gate": "node scripts/acceptance-gate.mjs",
     "gate:next": "node scripts/acceptance-gate.mjs --next",
-    "test:deposits": "node test/deposits-test.mjs"
+    "test:deposits": "node test/deposits-test.mjs",
+    "test:credits": "node test/credits-test.mjs"
   },
   "main": "desktop/main.cjs",
   "devDependencies": {

@@ -165,17 +165,57 @@ await check('stock that moved during the count makes the post stale', async () =
   return `refused: ${JSON.stringify(posted.body.drifted ?? posted.body.detail?.drifted ?? []).slice(0, 80)}`;
 });
 
-await check('resync adopts the new balance and the post then succeeds', async () => {
+await check('a resync without a reason is refused before anything is touched', async () => {
   const list = await physician.get('/api/stock-takes');
   const open = list.body.find((t) => t.status === 'counting');
   assert(open, 'a counting sheet should be open');
-  const synced = await physician.post(`/api/stock-takes/${open.id}/resync`, {});
+  const r = await physician.post(`/api/stock-takes/${open.id}/resync`, {});
+  eq(r.status, 400, `no reason (${JSON.stringify(r.body)})`);
+  eq(r.body.error, 'reason_required', 'error code');
+  const still = await physician.get(`/api/stock-takes/${open.id}`);
+  assert(still.body.lines.every((l) => l.countedUnits !== null && l.countedUnits !== undefined), 'the counts are untouched');
+  return 'refused as reason_required';
+});
+
+await check('resync keeps the count as history and sends the lines back to be recounted', async () => {
+  const list = await physician.get('/api/stock-takes');
+  const open = list.body.find((t) => t.status === 'counting');
+  const before = (await physician.get(`/api/stock-takes/${open.id}`)).body;
+  const driftedLine = before.lines.find((l) => l.countedUnits !== null && l.countedUnits !== undefined);
+  const synced = await physician.post(`/api/stock-takes/${open.id}/resync`, { reason: 'delivery arrived mid-count' });
   eq(synced.status, 200, `resync (${JSON.stringify(synced.body)})`);
+  assert(synced.body.resynced.length >= 1, 'at least one line drifted');
+  const after = synced.body.lines.find((l) => l.drugCode === driftedLine.drugCode);
+  eq(after.countedUnits, null, 'the stale count is cleared, not replaced');
+  const hist = db.prepare('select * from stock_take_line_history where take_id = ? order by id').all(open.id);
+  assert(hist.length >= 1, 'the replaced figures were written to history');
+  const h = hist.find((x) => x.drug_code === driftedLine.drugCode);
+  assert(h, 'the drifted line has a history row');
+  eq(h.expected_units, driftedLine.expectedUnits, 'history keeps the expectation that was in force');
+  eq(h.counted_units, driftedLine.countedUnits, 'history keeps the physical count');
+  eq(h.reason, 'delivery arrived mid-count', 'history keeps the reason');
+
   const posted = await physician.post(`/api/stock-takes/${open.id}/post`, {});
-  eq(posted.status, 200, `post after resync (${JSON.stringify(posted.body)})`);
-  eq(posted.body.status, 'posted', 'posted');
-  eq(posted.body.varianceUnits, 0, 'no variance left once the expectations were resynced');
-  return `${posted.body.reference} posted with variance 0`;
+  eq(posted.status, 422, `post before recount (${JSON.stringify(posted.body)})`);
+  eq(posted.body.error, 'count_incomplete', 'a re-baselined sheet cannot post uncounted');
+  return `${synced.body.needsRecount.length} line(s) need recounting, history row ${h.id}`;
+});
+
+await check('a genuine discrepancy survives the resync and is posted once recounted', async () => {
+  const list = await physician.get('/api/stock-takes');
+  const open = list.body.find((t) => t.status === 'counting');
+  const sheet = (await physician.get(`/api/stock-takes/${open.id}`)).body;
+  for (const l of sheet.lines) {
+    const now = db.prepare('select on_hand from stock_item where drug_code = ?').get(l.drugCode).on_hand;
+    const short = l.drugCode === sheet.lines[0].drugCode ? 2 : 0;      // one item is genuinely two units short
+    await physician.post(`/api/stock-takes/${open.id}/lines`, { drugCode: l.drugCode, countedUnits: now - short });
+  }
+  const posted = await physician.post(`/api/stock-takes/${open.id}/post`, {});
+  eq(posted.status, 200, `post after recount (${JSON.stringify(posted.body)})`);
+  eq(posted.body.varianceUnits, -2, 'the real shortage is the only variance applied');
+  const bal = db.prepare('select on_hand from stock_item where drug_code = ?').get(sheet.lines[0].drugCode).on_hand;
+  eq(bal, sheet.lines[0].expectedUnits - 2, 'stock follows the counted shortage');
+  return `${posted.body.reference} posted variance -2 from the recount`;
 });
 
 await check('a clinical role cannot open or post a take', async () => {

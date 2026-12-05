@@ -48,3 +48,15 @@ flow, and no scenario exercises an inbound or outbound message. Gap corrected, s
    not started by inventing one.
 4. Sales cluster (HM7-37…43) after accounting, because receipts and credit notes without a ledger become a second
    book of accounts.
+
+### Supplier credit memos — implemented (AP), GL deliberately absent
+
+The return already recorded its value with `credit_state='open'` because there was no ledger to credit. The owner
+decision was to implement the **AP credit memo** now and not wait for the general ledger. That is what v33 does: the
+credit is its own append-only document tied one-for-one to the return, it draws down against supplier invoices, and a
+refund is a separately authorised deposit. When the GL arrives it must post from these documents — the credit carries
+its own identity (`supplier_credit.id`, `number`, `return_id`) and its allocations carry invoice and amount — so the
+ledger can recognise each credit exactly once instead of re-deriving it from returns.
+
+Still open here, and recorded as such: the original HM7 credit-note screen and printed credit note, the GL posting
+itself (HM7-28/29 configurable double-entry), and supplier-credit ageing in the original payables reports.

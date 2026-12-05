@@ -141,25 +141,38 @@ export function postTake(db, { id, actorId = null }) {
  * Resync a counting sheet with reality: every line's expectation becomes the current balance, so the only
  * variance left is what was genuinely counted wrong. Used after a receipt or dispense while counting.
  */
-export function resyncTake(db, { id }) {
+/**
+ * Re-baseline a counting sheet after stock moved under it — without destroying the count.
+ *
+ * The physical count is evidence: it is what somebody found on the shelf, and overwriting it with the system
+ * balance makes a genuine discrepancy disappear. So the figures being replaced are written to
+ * `stock_take_line_history`, the expectation becomes the current balance, and the drifted line goes back to
+ * **uncounted**. The sheet then refuses to post (`count_incomplete`) until a human recounts those lines, which is
+ * the only honest way to decide whether the variance was real.
+ */
+export function resyncTake(db, { id, reason, actorId = null }) {
+  const why = typeof reason === 'string' ? reason.trim() : '';
+  if (!why) throw new HttpError(400, 'reason_required', 'Say why the sheet is being re-baselined.');
   return withTx(db, () => {
     const t = takeRow(db, id);
     if (t.status !== 'counting') throw new HttpError(409, 'take_closed', `This take is ${t.status}.`);
     const lines = db.prepare('select * from stock_take_line where take_id = ?').all(Number(id));
-    let changed = 0;
+    const drifted = [];
     for (const l of lines) {
       const now = db.prepare('select on_hand from stock_item where drug_code = ?').get(l.drug_code)?.on_hand ?? 0;
-      if (now !== l.expected_units) {
-        // re-baseline, do not "correct": a receipt that arrived mid-count is not a counting error, and
-        // posting the old counted figure against the new balance would take the delivery straight back out
-        db.prepare('update stock_take_line set expected_units = ?, counted_units = ? where id = ?')
-          .run(now, now, l.id);
-        changed += 1;
-      }
+      if (now === l.expected_units) continue;
+      db.prepare(`insert into stock_take_line_history
+          (take_id, line_id, drug_code, expected_units, counted_units, new_expected_units, reason, actor_id)
+          values (?,?,?,?,?,?,?,?)`)
+        .run(Number(id), l.id, l.drug_code, l.expected_units, l.counted_units, now, why, actorId ?? null);
+      // the count is dropped back to uncounted on purpose: it was measured against a balance that no longer exists
+      db.prepare('update stock_take_line set expected_units = ?, counted_units = null where id = ?').run(now, l.id);
+      drifted.push({ drugCode: l.drug_code, wasExpected: l.expected_units, wasCounted: l.counted_units, now });
     }
     db.prepare(`insert into audit_event (actor_id, action, entity, entity_id, detail) values (?,?,?,?,?)`)
-      .run(null, 'stock_take.resync', 'stock_take', Number(id), JSON.stringify({ reference: t.reference, changed }));
-    return getTake(db, { id });
+      .run(actorId ?? null, 'stock_take.resync', 'stock_take', Number(id),
+        JSON.stringify({ reference: t.reference, reason: why, changed: drifted.length, drifted: drifted.slice(0, 5) }));
+    return { ...getTake(db, { id }), resynced: drifted, needsRecount: drifted.map((d) => d.drugCode) };
   });
 }
 

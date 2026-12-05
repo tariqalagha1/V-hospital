@@ -1,0 +1,38 @@
+{
+  "requirement": "HM7-31",
+  "scenario": "stocktake",
+  "build": "c082371418843477",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-02T20:38:27.221Z",
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "physician"
+    },
+    {
+      "step": "open-pharmacy",
+      "value": "pharmacy"
+    },
+    {
+      "step": "open-count",
+      "value": "PASS opened ST-20261202-0007"
+    },
+    {
+      "step": "resync-to-current",
+      "value": "PASS Resynced ST-20261202-0007 to the current balance"
+    },
+    {
+      "step": "count-and-post",
+      "value": "PASS ST-20261202-0007 posted · AMOX-500 29 -> 31 · net variance 2"
+    },
+    {
+      "step": "repost-refused",
+      "value": "PASS repost refused 409 take_closed balance unchanged"
+    },
+    {
+      "step": "valuation-visible",
+      "value": "PASS valuation 0 cents · uncosted=14 · label=\"Stock value 0.00 · 14 item(s) with no cost\""
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 {
   "requirement": "FIN-02",
   "scenario": "deposits",
-  "build": "c082371418843477",
+  "build": "aca69cc920a5d9f6",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-02T20:33:24.827Z",
+  "capturedAt": "2026-12-05T12:16:31.170Z",
   "steps": [
     {
       "step": "sign-in",
@@ -12,7 +12,7 @@
     },
     {
       "step": "prepare-synthetic-data",
-      "value": "mark=SCEN-1796243593365 account=19 invoice=58 number=INV-20261202-00031 invoice2=59"
+      "value": "mark=SCEN-1796472979478 account=20 invoice=63 number=INV-20261205-00001 invoice2=64"
     },
     {
       "step": "open-billing",
@@ -24,7 +24,7 @@
     },
     {
       "step": "payment-and-deposit-ids",
-      "value": "invoice=58 payment=53 amount=500 deposits=1 depositAmount=500 linkedInvoice=58"
+      "value": "invoice=63 payment=58 amount=500 deposits=1 depositAmount=500 linkedInvoice=63"
     },
     {
       "step": "duplicate-deposit-refused",
@@ -32,7 +32,7 @@
     },
     {
       "step": "retry-replays-payment",
-      "value": "PASS replay=true payments=1 paid=200 paymentId=54"
+      "value": "PASS replay=true payments=1 paid=200 paymentId=59"
     },
     {
       "step": "conflicting-idempotency-rejected",

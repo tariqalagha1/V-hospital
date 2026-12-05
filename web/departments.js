@@ -330,11 +330,16 @@ async function pharmacy() {
     });
     const resyncBtn = el('button', { class: 'btn ghost', type: 'button', id: 'take-resync', text: 'Resync to current stock',
     onclick: async () => {
+      // stock can move while the sheet is open (a delivery, a dispense). Re-baselining keeps the count as
+      // history and sends the drifted lines back to be recounted — it never replaces the count with the balance.
+      const reason = window.prompt('Why is ' + take.reference + ' being re-baselined? (the counts are kept as history)');
+      if (!reason) return;
       try {
-        // stock can move while the sheet is open (a delivery, a dispense); resyncing re-baselines the
-        // expectations instead of applying a variance measured against a balance nobody counted
-        take = await postJSON('/api/stock-takes/' + take.id + '/resync', {});
-        status.textContent = 'Resynced ' + take.reference + ' to the current balance';
+        take = await postJSON('/api/stock-takes/' + take.id + '/resync', { reason });
+        const need = take.needsRecount ?? [];
+        status.textContent = need.length
+          ? 'Resynced ' + take.reference + ' — recount ' + need.length + ' item(s) before posting'
+          : 'Resynced ' + take.reference + ' — nothing had moved';
         drawTake();
       } catch (err) { status.textContent = 'Resync refused: ' + (err.body?.error || err.message); }
     } });
@@ -1380,6 +1385,7 @@ async function banking() {
 async function payables() {
   const status = el('p', { class: 'hint', id: 'ap-msg' });
   const summaryWrap = el('div', { id: 'ap-summary' });
+  const creditsWrap = el('div', { id: 'ap-credits' });
   const listWrap = el('div', { id: 'ap-list' });
   let suppliers = [];
   let accounts = [];
@@ -1391,6 +1397,61 @@ async function payables() {
       el('p', { class: 'hint', text: 'Outstanding ' + money(s.total_outstanding_cents) + ' · overdue ' + money(s.overdue_total_cents) }),
       table(['Supplier', 'Invoiced', 'Paid', 'Outstanding'],
         s.suppliers.map((r) => [r.name, money(r.invoiced_cents), money(r.paid_cents), money(r.outstanding_cents)])));
+  };
+
+  // Supplier credits: returns that are owed back, drawn against invoices. Issuing one moves no money, which is
+  // why it is a separate document from a payment and why the refund needs its own authorisation.
+  const loadCredits = async () => {
+    const [credits, awaiting, invoices] = await Promise.all([
+      getJSON('/api/supplier-credits').catch(() => null),
+      getJSON('/api/supplier-returns?awaitingCredit=1').catch(() => []),
+      getJSON('/api/supplier-invoices?status=open').catch(() => []),
+    ]);
+    if (!credits) { creditsWrap.replaceChildren(hint('Could not read supplier credits.')); return; }
+    const parts = [];
+    if (awaiting.length) {
+      parts.push(el('h3', { text: 'Returns awaiting a credit note' }));
+      parts.push(table(['Return', 'Supplier', 'Value', 'Actions'],
+        awaiting.map((r) => [r.reference, String(r.supplierId), money(r.creditCents), el('button', {
+          class: 'btn ghost sm', type: 'button', 'data-return': String(r.id), text: 'Issue credit note',
+          onclick: async () => {
+            try {
+              const made = await postJSON('/api/supplier-returns/' + r.id + '/credit', {});
+              status.textContent = 'Issued ' + made.number + ' for ' + money(made.amountCents) + ' — no cash moved';
+              await loadCredits(); await loadInvoices(); await loadSummary();
+            } catch (err) { status.textContent = 'Credit refused: ' + (err.body?.error || err.message); }
+          },
+        })])));
+    }
+    if (credits.length) {
+      parts.push(el('h3', { text: 'Credit memos' }));
+      parts.push(table(['Number', 'Amount', 'Allocated', 'Unapplied', 'State', 'Actions'],
+        credits.map((c) => {
+          const act = el('span', { class: 'row' });
+          if (c.unappliedCents > 0) {
+            const mine = invoices.filter((i) => i.supplier_id === c.supplierId);
+            const sel = el('select', { 'data-credit-invoice': String(c.id) },
+              ...mine.map((i) => el('option', { value: String(i.id), text: i.number + ' · ' + money(i.outstanding_cents) })));
+            act.append(sel, el('button', {
+              class: 'btn primary sm', type: 'button', 'data-credit-apply': String(c.id), text: 'Apply',
+              onclick: async () => {
+                const invoiceId = Number(sel.value);
+                if (!invoiceId) { status.textContent = 'That supplier has no open invoice to credit.'; return; }
+                try {
+                  const out = await postJSON('/api/supplier-credits/' + c.id + '/allocate', { invoiceId, amountCents: null });
+                  status.textContent = 'Applied ' + money(out.credit.amountCents - out.credit.unappliedCents) +
+                    ' of ' + c.number + ' — invoice now ' + money(out.invoiceOutstandingCents) + ' outstanding, no cash moved';
+                  await loadCredits(); await loadInvoices(); await loadSummary();
+                } catch (err) { status.textContent = 'Allocation refused: ' + (err.body?.error || err.message); }
+              },
+            }));
+          }
+          return [c.number, money(c.amountCents), money(c.allocatedCents), money(c.unappliedCents), c.state, act];
+        })));
+    } else if (!awaiting.length) {
+      parts.push(hint('No supplier credits. A return that is not refunded becomes one.'));
+    }
+    creditsWrap.replaceChildren(...parts);
   };
 
   const loadInvoices = async () => {
@@ -1464,9 +1525,11 @@ async function payables() {
 
   chart().replaceChildren(head('Payables'),
     el('h2', { text: 'Supplier balances' }), summaryWrap,
+    el('h2', { text: 'Supplier credits' }), creditsWrap,
     el('h2', { text: 'Open invoices' }), listWrap,
     form, status);
   await loadSummary();
+  await loadCredits();
   await loadInvoices();
 }
 

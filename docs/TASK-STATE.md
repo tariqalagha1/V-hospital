@@ -379,3 +379,28 @@ Build: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win dir` (ignor
   re-baselines expectations to the current balance (and the counted figure with it, so a delivery that arrived
   mid-count is not taken back out); the pharmacy card has a **Resync to current stock** control.
 - **Tests**: stocktake suite 12/12 (drift refusal leaves the balance untouched; resync then posts with variance 0).
+
+## Supplier credit memos (AP) — v33, and the stock-take recount correction — v34
+
+- **A return now becomes an AP credit memo.** `supplier_credit` is one-per-return (`return_id` unique), numbered
+  `SC-YYYYMMDD-NNNN`, append-only, with `supplier_credit_allocation` drawn against supplier invoices and
+  `supplier_credit_refund` for the one path that moves money. Issuing a credit writes **no** bank entry — proven in
+  the suite by counting `bank_transaction` before and after — and `payables.invoiceTotals`, the invoice list, the
+  payables summary and the overdue query all subtract credit allocations alongside payments, so a credit settles an
+  invoice exactly like money does without pretending to be money.
+- **Refusals carry their reason**: `credit_exists` (second credit for the same return), `nothing_to_credit`,
+  `excess_allocation` (beyond the credit's unapplied balance *or* the invoice's outstanding),
+  `invoice_supplier_mismatch`, `invoice_settled`, `excess_refund`. A duplicate click is stopped by arithmetic, not by
+  refusing the invoice — an invoice may legitimately be settled in two draws (600 then 400 of a 1000 credit).
+- **A refund needs two rights**: `payables.manage` *and* `refund.issue`, so a return cannot turn into cash by someone
+  who only books invoices. It deposits through `banking.postTransaction` and reduces the unapplied balance.
+- **Stock-take re-baselining no longer overwrites a count.** `resyncTake` demands a reason, writes the figures it
+  replaces to `stock_take_line_history` (append-only), sets the expectation to the current balance and puts the drifted
+  line back to **uncounted** — posting then refuses `422 count_incomplete` until a human recounts. Regression covers a
+  real shortage plus a concurrent receipt: the shortage is the only variance posted, and the delivery stays in stock.
+- **Packaged evidence**: `suppliercredit` scenario — physician stages the delivery and return, billing issues
+  `SC-20261205-0001 for $10.00 — no cash moved`, applies it, and the invoice reads `credited 1000c, paid 0c,
+  outstanding 4000c, payment rows 0`; the credit reads `applied, unapplied 0`.
+- **Parity unchanged**: 29.9 % (20/67) — the credit memo improves `PurchasesModule_Returns`'s behaviour and text, but
+  the original return/credit screens, printed documents and the GL posting of a credit are still absent, so the row
+  stays PARTIAL rather than being moved on new plumbing.

@@ -4,20 +4,20 @@ Generated from `docs/parity.json` by `scripts/render-parity.mjs`. Do not hand-ed
 
 ## Score
 
-**27.6% weighted feature parity** — 18.5 of 67 units.
+**29.9% weighted feature parity** — 20.0 of 67 units.
 
 | status | count | weight |
 |---|---|---|
 | MATCHED | 5 | 1 |
 | ENHANCED | 3 | 1 |
-| PARTIAL | 21 | 0.5 |
-| MISSING | 38 | 0 |
+| PARTIAL | 24 | 0.5 |
+| MISSING | 35 | 0 |
 | UNVERIFIED | 0 | 0 |
 | BLOCKED | 0 | 0 |
 
 ## Method
 
-58 UI feature surfaces derived from the reference product's 165 distinct VS_GroupUIPermission.PermissionKey rows, plus 12 cross-cutting capabilities observed in its assemblies and database.
+55 UI feature surfaces classified from the reference product's 165 distinct VS_GroupUIPermission.PermissionKey rows, plus 12 cross-cutting capabilities observed in its assemblies and database, giving the 67 scored surfaces.
 
 ENHANCED counts as parity because the capability exists and is better; PARTIAL counts half because the surface exists but the original workflow does not. UNVERIFIED and BLOCKED never count toward parity.
 
@@ -31,13 +31,13 @@ Evidence:
 
 | module | features | weighted | parity | breakdown |
 |---|---|---|---|---|
-| Medical | 27 | 10.0 | 37% | matc 4, part 12, miss 11 |
-| ERP | 16 | 2.5 | 16% | miss 11, part 5 |
+| Medical | 27 | 10.5 | 39% | matc 4, part 13, miss 10 |
+| ERP | 16 | 3.0 | 19% | miss 10, part 6 |
 | Base | 6 | 1.0 | 17% | part 2, miss 4 |
 | Office | 4 | 0.5 | 13% | part 1, miss 3 |
 | Communication | 1 | 0.0 | 0% | miss 1 |
 | Messaging | 1 | 0.0 | 0% | miss 1 |
-| Cross-cutting | 12 | 4.5 | 38% | enha 3, matc 1, miss 7, part 1 |
+| Cross-cutting | 12 | 5.0 | 42% | enha 3, matc 1, miss 6, part 2 |
 
 ## Detail
 
@@ -53,7 +53,7 @@ Evidence:
 | Medical | Laboratory | **PARTIAL** | order → specimen (accession) → result with flags and critical banner; unit/reference range come from the test catalogue; HL7 ORU inbound applies results | no analyser interface, no specimen worklists, catalogue is 14 starter tests vs HM7's 169 |
 | Medical | Laboratory_Edit | **PARTIAL** | lab role enters/amends results | no specimen rejection workflow or worklists |
 | Medical | Imaging | **PARTIAL** | imaging orders share the order/result loop | no DICOM store/view, no modality worklist |
-| Medical | Imaging_Edit | **MISSING** | — | no imaging management surface |
+| Medical | Imaging_Edit | **PARTIAL** | radiology workspace: imaging order -> worklist -> findings/impression draft -> authorised finalisation -> immutable final report (verified in packaged Electron) | no image storage, no viewer, no measurement/annotation editing of the image itself |
 | Medical | DrugPrescriptions | **MATCHED** | catalogue-backed prescribing (defaults from the drug entry), allergy screening on name and drug class, major interactions refused, moderate interactions allowed + warned + audited, cancel requires a reason, dispense recorded append-only with dispenser identity | no weight/renal dose calculation, no e-prescribing transmission, no prescribing templates |
 | Medical | Pharmacy | **PARTIAL** | prescription → dispense workflow, allergy and interaction blocking, transactional stock deduction with FEFO lots, dispense cannot happen twice | no e-prescription transmission, no controlled-drug register, no pharmacist verification step |
 | Medical | BillableDrugs | **MISSING** | — | no billing catalogue |
@@ -73,12 +73,12 @@ Evidence:
 | ERP | CompanyModule | **MISSING** | — | no accounting |
 | ERP | CompanyModule_Transfer | **MISSING** | — | no accounting |
 | ERP | BankingModule | **MISSING** | — | no banking |
-| ERP | InitialStock | **PARTIAL** | opening balances seeded as a receipt movement so the ledger and the balance agree from day one; receipts carry lot and expiry | no stock-take/count reconciliation document, no valuation (cost) on lots |
+| ERP | InitialStock | **PARTIAL** | opening balances seeded as a receipt movement; stock take document (snapshot, counted vs expected, variance, single posting through stock.adjust, immutable once posted, append-only audit) and a valuation view verified in packaged Electron | lot cost is not captured on receipt, so a valuation reports cost only where a cost exists (the seeded lots carry none); no barcode scanning and no per-location counts |
 | ERP | PurchasesModule | **MISSING** | — | no purchasing |
 | ERP | PurchasesModule_Invoices | **MISSING** | — | no purchasing |
 | ERP | PurchasesModule_Orders | **MISSING** | — | no purchasing |
 | ERP | PurchasesModule_Payments | **MISSING** | — | no purchasing |
-| ERP | PurchasesModule_Returns | **MISSING** | — | no purchasing |
+| ERP | PurchasesModule_Returns | **PARTIAL** | Supplier returns name the goods-receipt line and batch, cap at received−returned, take units out of that batch, and now become an AP credit memo: supplier_credit per return (one only, append-only), allocations against supplier invoices that reduce outstanding without any cash movement, a separately authorised supplier refund that deposits through the ledger, and invoice balances that count credits alongside payments (v33). Stock-take re-baselining keeps the count as history and forces a recount (v34). | The original return and credit-note screens, their printed documents and the GL posting of the credit are not reproduced; the credit is an AP document only until the general ledger exists (HM7-28/29). |
 | ERP | SalesModule | **MISSING** | — | no sales/retail |
 | ERP | SalesModule_Copayers | **MISSING** | — | no insurance copay plans |
 | ERP | SalesModule_Invoices | **PARTIAL** | invoice per patient/encounter with lines, server-computed totals in integer cents, atomic per-day numbering, optimistic version concurrency, audited | no price list/tariffs, no tax handling, no multi-currency, no printed invoice layout, no credit notes |
@@ -87,7 +87,7 @@ Evidence:
 | ERP | SalesModule_Receipts | **PARTIAL** | each payment is attributable to a taker and appears on the invoice with a timestamp | no printable receipt, no receipt numbering, no email/SMS delivery |
 | ERP | SalesModule_Receipts_Change | **MISSING** | — | no receipts |
 | Base | AdministrationModule | **PARTIAL** | user list, role policy, admin password reset, CLI account creation | no UI for user management or per-entity permission matrix |
-| Base | ReportsModule | **MISSING** | — | HM7 ships 86 report templates; VH has none |
+| Base | ReportsModule | **MISSING** | — | 86 shipped templates and the RTF/banded designer remain absent; VH now has an authored-template designer over a whitelisted dataset with print and CSV, but no template library to inherit |
 | Base | ReportsCompanyModule | **MISSING** | — | no company/aggregate reporting |
 | Base | HelpModule | **MISSING** | — | HM7 ships pm.chm help |
 | Base | ToolsModule | **PARTIAL** | backup, restore verification, account bootstrap CLI | no in-app tools (DB maintenance, reindex, audit export) |
@@ -97,13 +97,13 @@ Evidence:
 | Office | Checkins | **MISSING** | — | no check-in |
 | Office | OfficeModule | **MISSING** | — | module absent |
 | Communication | CommunicationModule | **MISSING** | — | no internal messaging / campaigns |
-| Messaging | MessagingModule | **MISSING** | — | HL7 tables exist in VH schema; no transport yet (planned this phase) |
+| Messaging | MessagingModule | **MISSING** | — | HL7 v2 message transport (interface engine) is still absent: VH has the HL7 tables and a parser but no inbound/outbound transport. The internal communications module (threads, participants, unread marks) is an approved enhancement and deliberately NOT counted here. |
 | Cross-cutting | AI assistant | **ENHANCED** | 12 providers / 3 wire dialects, encrypted key vault, staged suggestions, clinician acceptance recorded with model identity | HM7 is OpenAI-only with plaintext keys and no acceptance audit link |
 | Cross-cutting | AI prompt library | **MATCHED** | ai_prompt rows with name/context/version; system prompt loaded from DB | no prompt authoring UI yet |
 | Cross-cutting | Audit trail | **ENHANCED** | append-only audit_event with DB triggers, actor from session, AI decisions linked | no audit export or retention policy |
 | Cross-cutting | Permissions model | **ENHANCED** | 6 roles, 21 explicit permissions, server-side enforcement per route, denials audited | no per-entity (patient-level) permissions like HM7's LocationDataEntryPermission |
 | Cross-cutting | Form engine | **MISSING** | — | HM7 has 12 form templates / 177 template fields / 154 form fields; VH has a fixed note model |
-| Cross-cutting | Reports/printing | **MISSING** | — | 86 report templates in HM7, zero in VH |
+| Cross-cutting | Reports/printing | **PARTIAL** | report designer: stored template (name, folder, dataset, columns, filters, sort, layout, read/write roles), dataset-whitelisted rendering with bound parameters, preview, browser print, CSV export, versioned re-editing, append-only run history (verified in packaged Electron) | no shipped template library (HM7 carries 86), no RTF/banded layout editor with images or sub-reports, no scheduled or emailed delivery, no company consolidate reporting |
 | Cross-cutting | HL7 v2 | **PARTIAL** | MLLP listener, v2 parser, inbound ADT^A01/A04/A08, ORM^O01, ORU^R01 with ACKs, MSH-10 duplicate protection, validation rejects, results land in the orders loop | inbound only — no outbound ADT/ORU, no Z-segments, no encoding-character negotiation, no MLLP-over-TLS |
 | Cross-cutting | DICOM | **MISSING** | — | no imaging store or viewer |
 | Cross-cutting | Biometrics | **MISSING** | — | no device integration |
@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-11-29T14:33:43.418Z._
+_Generated 2026-12-05T12:16:06.438Z._

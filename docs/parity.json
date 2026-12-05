@@ -280,8 +280,8 @@
       "module": "ERP",
       "feature": "PurchasesModule_Returns",
       "status": "PARTIAL",
-      "vh": "receipt-linked supplier return: names the goods-receipt line and the batch it created, caps quantity at what that line still has outstanding, takes the units out of that batch (not FEFO), records qty \u00d7 acquisition cost as an open supplier credit, refuses an over-return, a short batch and a repeated idempotency key with a different payload; verified in packaged Electron",
-      "gap": "the credit is recorded but cannot be applied to a supplier invoice or a general ledger (no GL yet), no return authorisation workflow, no printed debit note"
+      "vh": "Supplier returns name the goods-receipt line and batch, cap at received\u2212returned, take units out of that batch, and now become an AP credit memo: supplier_credit per return (one only, append-only), allocations against supplier invoices that reduce outstanding without any cash movement, a separately authorised supplier refund that deposits through the ledger, and invoice balances that count credits alongside payments (v33). Stock-take re-baselining keeps the count as history and forces a recount (v34).",
+      "gap": "The original return and credit-note screens, their printed documents and the GL posting of the credit are not reproduced; the credit is an AP document only until the general ledger exists (HM7-28/29)."
     },
     {
       "module": "ERP",

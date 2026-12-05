@@ -1,11 +1,11 @@
 {
-  "startedAt": "2026-12-02T20:26:17.442Z",
-  "finishedAt": "2026-12-02T20:29:01.941Z",
-  "suites": 37,
-  "suitesPassed": 37,
+  "startedAt": "2026-12-05T12:00:38.440Z",
+  "finishedAt": "2026-12-05T12:03:36.150Z",
+  "suites": 38,
+  "suitesPassed": 38,
   "suitesUnparsed": [],
-  "assertions": 483,
-  "assertionsPassed": 483,
+  "assertions": 501,
+  "assertionsPassed": 501,
   "allGreen": true,
   "results": [
     {
@@ -242,9 +242,9 @@
       "suite": "stocktake",
       "file": "test/stocktake-test.mjs",
       "exitCode": 0,
-      "passed": 12,
-      "total": 12,
-      "raw": "12/12 passed",
+      "passed": 14,
+      "total": 14,
+      "raw": "14/14 passed",
       "failures": [],
       "verdict": "PASS"
     },
@@ -255,6 +255,16 @@
       "passed": 11,
       "total": 11,
       "raw": "11/11 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "credits",
+      "file": "test/credits-test.mjs",
+      "exitCode": 0,
+      "passed": 16,
+      "total": 16,
+      "raw": "16/16 passed",
       "failures": [],
       "verdict": "PASS"
     },

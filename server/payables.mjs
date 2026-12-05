@@ -22,7 +22,11 @@ function invoiceTotals(db, invoiceId) {
   const total = lines.reduce((s, l) => s + l.amount_cents, 0);
   const paid = db.prepare(`select coalesce(sum(amount_cents),0) p from supplier_payment_allocation where invoice_id = ?`)
     .get(Number(invoiceId)).p;
-  return { lines, total, paid, outstanding: total - paid };
+  // a supplier credit memo settles part of the invoice without any money moving, so it reduces what is owed
+  // exactly like a payment does; the two are kept apart in the trail but summed here
+  const credited = db.prepare(`select coalesce(sum(amount_cents),0) v from supplier_credit_allocation where invoice_id = ?`)
+    .get(Number(invoiceId)).v;
+  return { lines, total, paid, credited, outstanding: total - paid - credited };
 }
 
 export function createSupplierInvoice(db, { supplierId, poId, number, invoiceDate, dueDate = null,
@@ -162,7 +166,11 @@ export function getSupplierInvoice(db, { id }) {
   const totals = invoiceTotals(db, id);
   inv.lines = totals.lines;
   inv.paid_cents = totals.paid;
+  inv.credited_cents = totals.credited;
   inv.outstanding_cents = totals.outstanding;
+  inv.creditAllocations = db.prepare(`select a.*, c.number as credit_number from supplier_credit_allocation a
+                                       join supplier_credit c on c.id = a.credit_id
+                                      where a.invoice_id = ? order by a.id`).all(Number(id));
   inv.allocations = db.prepare(`select a.*, p.paid_at, p.reference from supplier_payment_allocation a
                                 join supplier_payment p on p.id = a.payment_id
                                 where a.invoice_id = ? order by a.id`).all(Number(id));
@@ -176,8 +184,9 @@ export function listSupplierInvoices(db, { supplierId = null, status = null, lim
   if (status === 'open') where.push("i.status in ('received','matched','disputed','approved')");
   else if (status) { where.push('i.status = ?'); params.push(status); }
   return db.prepare(`select i.*, s.name as supplier_name,
-                            i.total_cents - coalesce((select sum(a.amount_cents) from supplier_payment_allocation a
-                                                       where a.invoice_id = i.id), 0) as outstanding_cents
+                            i.total_cents
+                            - coalesce((select sum(a.amount_cents) from supplier_payment_allocation a where a.invoice_id = i.id), 0)
+                            - coalesce((select sum(ca.amount_cents) from supplier_credit_allocation ca where ca.invoice_id = i.id), 0) as outstanding_cents
                      from supplier_invoice i join supplier s on s.id = i.supplier_id
                      ${where.length ? 'where ' + where.join(' and ') : ''}
                      order by i.invoice_date desc, i.id desc limit ?`)
@@ -253,14 +262,16 @@ export function payablesSummary(db, { asOf = new Date().toISOString().slice(0, 1
   const rows = db.prepare(`
     select s.id as supplier_id, s.code, s.name,
            coalesce(sum(i.total_cents), 0) as invoiced_cents,
-           coalesce(sum(coalesce((select sum(a.amount_cents) from supplier_payment_allocation a where a.invoice_id = i.id), 0)), 0) as paid_cents
+           coalesce(sum(coalesce((select sum(a.amount_cents) from supplier_payment_allocation a where a.invoice_id = i.id), 0)), 0) as paid_cents,
+           coalesce(sum(coalesce((select sum(ca.amount_cents) from supplier_credit_allocation ca where ca.invoice_id = i.id), 0)), 0) as credited_cents
       from supplier s
       left join supplier_invoice i on i.supplier_id = s.id and i.status <> 'cancelled'
      group by s.id order by s.name`).all()
-    .map((r) => ({ ...r, outstanding_cents: r.invoiced_cents - r.paid_cents }));
+    .map((r) => ({ ...r, outstanding_cents: r.invoiced_cents - r.paid_cents - r.credited_cents }));
 
-  const overdue = db.prepare(`select i.id, i.number, i.due_date, i.total_cents -
-                                     coalesce((select sum(a.amount_cents) from supplier_payment_allocation a where a.invoice_id = i.id), 0) as outstanding_cents
+  const overdue = db.prepare(`select i.id, i.number, i.due_date, i.total_cents
+                                     - coalesce((select sum(a.amount_cents) from supplier_payment_allocation a where a.invoice_id = i.id), 0)
+                                     - coalesce((select sum(ca.amount_cents) from supplier_credit_allocation ca where ca.invoice_id = i.id), 0) as outstanding_cents
                               from supplier_invoice i
                               where i.status in ('matched','disputed','approved') and i.due_date is not null and i.due_date < ?
                               order by i.due_date`).all(asOf);

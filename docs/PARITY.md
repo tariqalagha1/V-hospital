@@ -45,15 +45,15 @@ Evidence:
 |---|---|---|---|---|
 | Medical | Patients | **MATCHED** | search by name/MRN/phone; patient detail with allergies and encounter list | no duplicate-patient detection policy (HM7 has AllowCreationOfDuplicatePatients) |
 | Medical | PatientsList | **MATCHED** | register list with visit counts | no column chooser / saved layouts |
-| Medical | PatientChart | **PARTIAL** | encounter header, vitals, notes, diagnoses (catalogue-backed), orders, results, documents | no problem list, no imaging viewer, no merged timeline |
-| Medical | Consultations | **PARTIAL** | encounter create/read with triage level and notes | no consultation locking, pricing, or treatment-plan linkage |
+| Medical | PatientChart | **PARTIAL** | one integrated record: the patient problems, consultations, encounters, documents and a merged timeline built from notes, orders, results, prescriptions, admissions, problems, consultations and documents, each entry naming the part of the record it came from | no imaging viewer and no DICOM rendering inside the chart (the reference opens images here); the timeline is read-only |
+| Medical | Consultations | **PARTIAL** | a consultation opens, closes into a locked, signed record with summary and plan, can be amended only after a reasoned unlock by a role holding patient.override, and every step is audited | no consultation pricing and no treatment-plan linkage on close |
 | Medical | Diagnoses | **MATCHED** | ICD-10 catalogue search (code/label/chapter), per-encounter recording with certainty and a single primary flag, duplicate refusal, audited | starter catalogue is 20 hand-authored codes vs HM7's shipped ICD-10 compilation (~10 MB) — content, not mechanism; no code hierarchy |
 | Medical | PatientDocuments | **PARTIAL** | attach/list/download/soft-delete, content-addressed on disk (SHA-256 filename), duplicate detection, MIME allowlist, 2 MB cap, read audited | no folders, no scanner integration, no OCR, no versioning |
-| Medical | MedicalRecords | **PARTIAL** | append-only notes with AI-sourced marker | no structured findings from the form engine |
+| Medical | MedicalRecords | **PARTIAL** | structured notes, the problem list as a chart panel, documents filed in folders and superseded by version rather than overwritten, and consultations locked on close | no structured findings from the reference form engine |
 | Medical | Laboratory | **PARTIAL** | order → specimen → result, catalogue-driven flags, critical-list, a worklist filtered by order and specimen status, and rejection recorded with its reason | no analyser interface; starter catalogue rather than the reference 169 tests |
 | Medical | Laboratory_Edit | **PARTIAL** | specimen handling is append-only: received, rejected with a reason (kept on the specimen), processed, cancelled | no reference rejection-reason codes and no re-draw workflow beyond a new order |
-| Medical | Imaging | **PARTIAL** | imaging orders share the order/result loop | no DICOM store/view, no modality worklist |
-| Medical | Imaging_Edit | **PARTIAL** | radiology workspace: imaging order -> worklist -> findings/impression draft -> authorised finalisation -> immutable final report (verified in packaged Electron) | no image storage, no viewer, no measurement/annotation editing of the image itself |
+| Medical | Imaging | **PARTIAL** | imaging orders carry study metadata — modality, body site, StudyInstanceUID, series and instance counts, optional viewer URL — beside the structured report; no pixel data is stored | no DICOM store, no modality worklist and no viewer: the reference opens images, this system records and reports the study |
+| Medical | Imaging_Edit | **PARTIAL** | study metadata and reports are corrected through the report version trail rather than by editing an acquired image | no image-level editing |
 | Medical | DrugPrescriptions | **MATCHED** | catalogue-backed prescribing (defaults from the drug entry), allergy screening on name and drug class, major interactions refused, moderate interactions allowed + warned + audited, cancel requires a reason, dispense recorded append-only with dispenser identity | no weight/renal dose calculation, no e-prescribing transmission, no prescribing templates |
 | Medical | Pharmacy | **PARTIAL** | prescribing with interaction/allergy screening, partial dispensing, returns, a recorded pharmacist verification that binds a controlled dispense to a named person, and an append-only controlled-drug register with the balance struck after each dispense | no e-prescription transmission; interaction coverage is the curated set |
 | Medical | BillableDrugs | **MISSING** | a drug on the price list is billed from it once per dispense: the line keeps the tariff code, the tariff price and units × price; a second reconcile adds nothing | no non-billable drug list (HM7-16) and no package/BOM pricing |
@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-12-09T19:26:32.244Z._
+_Generated 2026-12-09T20:05:55.778Z._

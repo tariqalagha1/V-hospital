@@ -1,0 +1,37 @@
+{
+  "requirement": "HM7-04",
+  "scenario": "medicalD",
+  "build": "567031f81559ef6f",
+  "ok": false,
+  "failed": [
+    "open-a-consultation"
+  ],
+  "capturedAt": "2026-12-09T21:16:38.684Z",
+  "seconds": 19,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "physician"
+    },
+    {
+      "step": "open-a-consultation",
+      "value": "FAIL the seeded patient has no encounter"
+    },
+    {
+      "step": "close-and-lock-it",
+      "value": "ERROR: Cannot read properties of undefined (reading 'cid')"
+    },
+    {
+      "step": "add-a-problem",
+      "value": "ERROR: Cannot read properties of undefined (reading 'pid')"
+    },
+    {
+      "step": "record-an-imaging-study",
+      "value": "PASS CR · 2 series · 4 instances"
+    },
+    {
+      "step": "the-chart-ties-it-together",
+      "value": "ERROR: Cannot read properties of undefined (reading 'pid')"
+    }
+  ]
+}

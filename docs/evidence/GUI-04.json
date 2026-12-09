@@ -1,10 +1,11 @@
 {
   "requirement": "GUI-04",
   "scenario": "appointments",
-  "build": "70a86092a235e98a",
+  "build": "cc370cacd8e76529",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T19:09:32.653Z",
+  "capturedAt": "2026-12-09T20:19:09.259Z",
+  "seconds": 43,
   "steps": [
     {
       "step": "sign-in",

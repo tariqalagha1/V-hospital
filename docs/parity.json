@@ -51,16 +51,16 @@
       "module": "Medical",
       "feature": "PatientChart",
       "status": "PARTIAL",
-      "vh": "encounter header, vitals, notes, diagnoses (catalogue-backed), orders, results, documents",
-      "gap": "no problem list, no imaging viewer, no merged timeline",
+      "vh": "one integrated record: the patient problems, consultations, encounters, documents and a merged timeline built from notes, orders, results, prescriptions, admissions, problems, consultations and documents, each entry naming the part of the record it came from",
+      "gap": "no imaging viewer and no DICOM rendering inside the chart (the reference opens images here); the timeline is read-only",
       "examined": true
     },
     {
       "module": "Medical",
       "feature": "Consultations",
       "status": "PARTIAL",
-      "vh": "encounter create/read with triage level and notes",
-      "gap": "no consultation locking, pricing, or treatment-plan linkage",
+      "vh": "a consultation opens, closes into a locked, signed record with summary and plan, can be amended only after a reasoned unlock by a role holding patient.override, and every step is audited",
+      "gap": "no consultation pricing and no treatment-plan linkage on close",
       "examined": true
     },
     {
@@ -83,8 +83,8 @@
       "module": "Medical",
       "feature": "MedicalRecords",
       "status": "PARTIAL",
-      "vh": "append-only notes with AI-sourced marker",
-      "gap": "no structured findings from the form engine",
+      "vh": "structured notes, the problem list as a chart panel, documents filed in folders and superseded by version rather than overwritten, and consultations locked on close",
+      "gap": "no structured findings from the reference form engine",
       "examined": true
     },
     {
@@ -107,16 +107,16 @@
       "module": "Medical",
       "feature": "Imaging",
       "status": "PARTIAL",
-      "vh": "imaging orders share the order/result loop",
-      "gap": "no DICOM store/view, no modality worklist",
+      "vh": "imaging orders carry study metadata — modality, body site, StudyInstanceUID, series and instance counts, optional viewer URL — beside the structured report; no pixel data is stored",
+      "gap": "no DICOM store, no modality worklist and no viewer: the reference opens images, this system records and reports the study",
       "examined": true
     },
     {
       "module": "Medical",
       "feature": "Imaging_Edit",
       "status": "PARTIAL",
-      "vh": "radiology workspace: imaging order -> worklist -> findings/impression draft -> authorised finalisation -> immutable final report (verified in packaged Electron)",
-      "gap": "no image storage, no viewer, no measurement/annotation editing of the image itself",
+      "vh": "study metadata and reports are corrected through the report version trail rather than by editing an acquired image",
+      "gap": "no image-level editing",
       "examined": true
     },
     {

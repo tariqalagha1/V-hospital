@@ -20,8 +20,8 @@
       "area": "clinical",
       "original_status": "PARTIAL",
       "original_behaviour": "encounter header, vitals, notes, diagnoses (catalogue-backed), orders, results, documents",
-      "documented_gap": "no problem list, no imaging viewer, no merged timeline",
-      "current_implementation": null,
+      "documented_gap": "no imaging viewer in the chart; timeline is read-only",
+      "current_implementation": "patient_problem (active/resolved with onset and resolver), an integrated chart endpoint that merges notes, orders, results, prescriptions, admissions, documents, consultations and problems into one time-ordered timeline",
       "missing_functionality": "no problem list, no imaging viewer, no merged timeline",
       "dependencies": [],
       "acceptance_criteria": [
@@ -35,9 +35,13 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "test/medical-d-test.mjs",
+        "medicalD scenario (packaged)"
+      ]
     },
     {
       "id": "HM7-04",
@@ -46,8 +50,8 @@
       "area": "clinical",
       "original_status": "PARTIAL",
       "original_behaviour": "encounter create/read with triage level and notes",
-      "documented_gap": "no consultation locking, pricing, or treatment-plan linkage",
-      "current_implementation": null,
+      "documented_gap": "no consultation pricing and no treatment-plan linkage at close",
+      "current_implementation": "consultation opens, closes into a locked signed record (summary, plan), amendment refused while locked, reopening needs a reasoned unlock by patient.override, all audited",
       "missing_functionality": "no consultation locking, pricing, or treatment-plan linkage",
       "dependencies": [
         "HM7-03"
@@ -63,9 +67,13 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "test/medical-d-test.mjs",
+        "medicalD scenario (packaged)"
+      ]
     },
     {
       "id": "HM7-06",
@@ -74,8 +82,8 @@
       "area": "clinical",
       "original_status": "PARTIAL",
       "original_behaviour": "attach/list/download/soft-delete, content-addressed on disk (SHA-256 filename), duplicate detection, MIME allowlist, 2 MB cap, read audited",
-      "documented_gap": "no folders, no scanner integration, no OCR, no versioning",
-      "current_implementation": null,
+      "documented_gap": "no scanner capture and no OCR",
+      "current_implementation": "documents carry a folder and a version and are superseded rather than overwritten; the chart lists them",
       "missing_functionality": "no folders, no scanner integration, no OCR, no versioning",
       "dependencies": [
         "HM7-03"
@@ -91,9 +99,12 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "test/medical-d-test.mjs"
+      ]
     },
     {
       "id": "HM7-07",
@@ -102,8 +113,8 @@
       "area": "clinical",
       "original_status": "PARTIAL",
       "original_behaviour": "append-only notes with AI-sourced marker",
-      "documented_gap": "no structured findings from the form engine",
-      "current_implementation": null,
+      "documented_gap": "no structured findings from the reference form engine",
+      "current_implementation": "the clinical record aggregates notes, problems, consultations, documents and results; a problem list is a first-class panel",
       "missing_functionality": "no structured findings from the form engine",
       "dependencies": [
         "HM7-03"
@@ -119,9 +130,13 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "test/medical-d-test.mjs",
+        "medicalD scenario (packaged)"
+      ]
     },
     {
       "id": "HM7-08",
@@ -191,8 +206,8 @@
       "area": "clinical",
       "original_status": "PARTIAL",
       "original_behaviour": "imaging orders share the order/result loop",
-      "documented_gap": "no DICOM store/view, no modality worklist",
-      "current_implementation": null,
+      "documented_gap": "no DICOM store, no modality worklist, no image viewer",
+      "current_implementation": "imaging studies record modality, body site, StudyInstanceUID, series/instance counts and an optional viewer URL beside the structured report",
       "missing_functionality": "no DICOM store/view, no modality worklist",
       "dependencies": [
         "HM7-03",
@@ -209,11 +224,13 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
       "examined": false,
       "evidence": [
-        "GUI-03"
+        "GUI-03",
+        "test/medical-d-test.mjs",
+        "medicalD scenario (packaged)"
       ]
     },
     {
@@ -223,8 +240,8 @@
       "area": "clinical",
       "original_status": "MISSING",
       "original_behaviour": null,
-      "documented_gap": "no imaging management surface",
-      "current_implementation": null,
+      "documented_gap": "no image-level editing or post-processing surface",
+      "current_implementation": "study metadata is captured at acquisition and the report is versioned",
       "missing_functionality": "no imaging management surface",
       "dependencies": [
         "HM7-10"
@@ -240,9 +257,12 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "test/medical-d-test.mjs"
+      ]
     },
     {
       "id": "HM7-13",

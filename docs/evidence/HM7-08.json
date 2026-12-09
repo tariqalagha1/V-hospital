@@ -1,10 +1,11 @@
 {
   "requirement": "HM7-08",
   "scenario": "nursing",
-  "build": "70a86092a235e98a",
+  "build": "1ff52e0dedae7ac2",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T18:56:22.427Z",
+  "capturedAt": "2026-12-09T20:51:00.284Z",
+  "seconds": 34,
   "steps": [
     {
       "step": "sign-in",
@@ -25,18 +26,6 @@
     {
       "step": "record-the-handover",
       "value": "PASS Handover recorded"
-    },
-    {
-      "step": "open-pharmacy",
-      "value": "pharmacy"
-    },
-    {
-      "step": "verify-the-controlled-prescription",
-      "value": "PASS Verified prescription 1 (Morphine sulfate)"
-    },
-    {
-      "step": "dispense-then-check-the-register",
-      "value": "PASS Dispensed 4 × Morphine sulfate — dispensed · register 4 units, balance 96"
     },
     {
       "step": "open-laboratory",

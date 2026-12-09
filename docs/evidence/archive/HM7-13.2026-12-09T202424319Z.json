@@ -1,0 +1,43 @@
+{
+  "requirement": "HM7-13",
+  "scenario": "nursing",
+  "build": "cc370cacd8e76529",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-09T20:24:24.319Z",
+  "seconds": 34,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "physician"
+    },
+    {
+      "step": "stage-a-controlled-prescription",
+      "value": "staged prescription 1"
+    },
+    {
+      "step": "open-wards",
+      "value": "wards"
+    },
+    {
+      "step": "record-a-shift-note",
+      "value": "PASS Note recorded for encounter 1"
+    },
+    {
+      "step": "record-the-handover",
+      "value": "PASS Handover recorded"
+    },
+    {
+      "step": "open-laboratory",
+      "value": "laboratory"
+    },
+    {
+      "step": "reject-the-specimen-with-a-reason",
+      "value": "PASS Rejected ACC-20261209-00001 — Haemolysed on arrival."
+    },
+    {
+      "step": "the-record-carries-all-three",
+      "value": "PASS note by Dr. Layla Haddad (shift night), handover by Dr. Layla Haddad"
+    }
+  ]
+}

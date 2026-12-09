@@ -1,0 +1,53 @@
+{
+  "requirement": "GUI-06",
+  "scenario": "messages",
+  "build": "cc370cacd8e76529",
+  "ok": false,
+  "failed": [
+    "persistence-after-switch"
+  ],
+  "capturedAt": "2026-12-09T20:20:26.413Z",
+  "seconds": 34,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "doctor"
+    },
+    {
+      "step": "open-messages",
+      "value": "messages"
+    },
+    {
+      "step": "pick-participant",
+      "value": "participant id=6"
+    },
+    {
+      "step": "create-thread",
+      "value": "thread=1 subject=GUI-06 probe 179 unread=0"
+    },
+    {
+      "step": "own-author-unread-zero",
+      "value": "PASS messages=1 author-unread=0 author=Dr. Layla Haddad"
+    },
+    {
+      "step": "reply-as-author",
+      "value": "PASS messages=2 last=Second message from the author"
+    },
+    {
+      "step": "participant-sees-unread",
+      "value": "participant cannot see the thread"
+    },
+    {
+      "step": "participant-reply",
+      "value": "participant reply refused: 403"
+    },
+    {
+      "step": "outsider-refused",
+      "value": "PASS outsider 403 not_a_participant listExcludes=true"
+    },
+    {
+      "step": "persistence-after-switch",
+      "value": "FAIL messages=2 participants=[\"Dr. Layla Haddad\",\"F. Al-Amin\"]"
+    }
+  ]
+}

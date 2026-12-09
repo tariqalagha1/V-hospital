@@ -1,0 +1,30 @@
+{
+  "requirement": "HM7-15",
+  "scenario": "tariffs",
+  "build": "70a86092a235e98a",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-09T19:25:01.803Z",
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "billing"
+    },
+    {
+      "step": "open-billing",
+      "value": "billing"
+    },
+    {
+      "step": "bill-the-encounter",
+      "value": "PASS Billed INV-20261209-00001 — $150.00"
+    },
+    {
+      "step": "the-same-item-is-not-billed-twice",
+      "value": "PASS Refused: that tariff is already on an invoice for this encounter"
+    },
+    {
+      "step": "the-invoice-carries-its-tariff",
+      "value": "PASS INV-20261209-00001 · ED-CONSULT 15000c · total 15000c"
+    }
+  ]
+}

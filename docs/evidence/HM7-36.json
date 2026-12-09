@@ -1,10 +1,11 @@
 {
   "requirement": "HM7-36",
   "scenario": "suppliercredit",
-  "build": "70a86092a235e98a",
+  "build": "cc370cacd8e76529",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T18:54:14.504Z",
+  "capturedAt": "2026-12-09T20:22:39.451Z",
+  "seconds": 37,
   "steps": [
     {
       "step": "sign-in-supply",
@@ -20,7 +21,7 @@
     },
     {
       "step": "stage-invoice",
-      "value": "staged invoice CR-INV-1796842439497 total 5000c"
+      "value": "staged invoice CR-INV-1796847743806 total 5000c"
     },
     {
       "step": "open-payables",
@@ -36,7 +37,7 @@
     },
     {
       "step": "invoice-reflects-credit-not-payment",
-      "value": "PASS invoice CR-INV-1796842439497 credited 1000c, paid 0c, outstanding 4000c, payment rows 0"
+      "value": "PASS invoice CR-INV-1796847743806 credited 1000c, paid 0c, outstanding 4000c, payment rows 0"
     },
     {
       "step": "credit-shows-in-ap",

@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-09T19:26:56.064Z",
-  "finishedAt": "2026-12-09T19:30:17.609Z",
-  "suites": 44,
-  "suitesPassed": 44,
+  "startedAt": "2026-12-09T21:18:07.485Z",
+  "finishedAt": "2026-12-09T21:21:24.435Z",
+  "suites": 45,
+  "suitesPassed": 45,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 580,
-  "assertionsPassed": 580,
+  "assertions": 587,
+  "assertionsPassed": 587,
   "allGreen": true,
   "results": [
     {
@@ -350,6 +350,19 @@
       "passed": 8,
       "total": 8,
       "raw": "8/8 passed",
+      "failures": [],
+      "warnings": [
+        "teardown: EBUSY"
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "medical D",
+      "file": "test/medical-d-test.mjs",
+      "exitCode": 0,
+      "passed": 7,
+      "total": 7,
+      "raw": "7/7 passed",
       "failures": [],
       "warnings": [
         "teardown: EBUSY"

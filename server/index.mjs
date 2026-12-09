@@ -43,6 +43,8 @@ import { facilityProfile, listResources, createResource, setWorkHours, openSlots
 import { createPlan, setPlanItem, addMember, coverageFor, createClaim, getClaim, listClaims,
          submitClaim, adjudicateLine, voidClaim, plans } from './insurance.mjs';
 import { board, createWard, addBed, admit, getAdmission, transfer, discharge, admissions } from './wards.mjs';
+import { chartFor, addProblem, problemsFor, resolveProblem, startConsultation, closeConsultation,
+         unlockConsultation, amendConsultation, consultationsFor, addImagingStudy, imagingStudies } from './clinical.mjs';
 import { listBoms, bomDetail, addBom, issueMaterials, materialsFor, returnMaterial } from './materials.mjs';
 import { listTemplates as listPlanTemplates, templateDetail, addTemplate, assignPlan, planDetail,
          plansFor, completeEntry, dismissEntry, planCodes } from './treatmentplans.mjs';
@@ -855,6 +857,74 @@ export async function createServer(options = {}) {
         const actor = requirePermission(db, req, 'stock.manage');
         const body = await readBody(req);
         return send(res, 201, addDrug(db, { ...body, actorId: actor.id }));
+      }
+
+      // ---- the integrated chart, problems and consultations (HM7-03/04) ---------------------------
+      if (pathname.match(/^\/api\/patients\/(\d+)\/chart$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/patients\/(\d+)\/chart$/);
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, chartFor(db, { patientId: Number(m[1]) }));
+      }
+      if (pathname.match(/^\/api\/patients\/(\d+)\/problems$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/patients\/(\d+)\/problems$/);
+        requirePermission(db, req, 'patient.read');
+        const url = new URL(req.url, 'http://x');
+        return send(res, 200, problemsFor(db, { patientId: Number(m[1]), status: url.searchParams.get('status') }));
+      }
+      if (pathname.match(/^\/api\/patients\/(\d+)\/problems$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/patients\/(\d+)\/problems$/);
+        const actor = requirePermission(db, req, 'note.create');
+        const body = await readBody(req);
+        return send(res, 201, addProblem(db, { patientId: Number(m[1]), ...body, actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/problems\/(\d+)\/resolve$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/problems\/(\d+)\/resolve$/);
+        const actor = requirePermission(db, req, 'note.create');
+        const body = await readBody(req).catch(() => ({}));
+        return send(res, 200, resolveProblem(db, { problemId: Number(m[1]), note: body.note ?? null, actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/consultation$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/consultation$/);
+        const actor = requirePermission(db, req, 'note.create');
+        return send(res, 201, startConsultation(db, { encounterId: Number(m[1]), actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/consultation$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/consultation$/);
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, consultationsFor(db, { encounterId: Number(m[1]) }));
+      }
+      if (pathname.match(/^\/api\/consultations\/(\d+)\/close$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/consultations\/(\d+)\/close$/);
+        const actor = requirePermission(db, req, 'note.create');
+        const body = await readBody(req).catch(() => ({}));
+        return send(res, 200, closeConsultation(db, { consultationId: Number(m[1]), summary: body.summary ?? null,
+          plan: body.plan ?? null, actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/consultations\/(\d+)\/amend$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/consultations\/(\d+)\/amend$/);
+        const actor = requirePermission(db, req, 'note.create');
+        const body = await readBody(req).catch(() => ({}));
+        return send(res, 200, amendConsultation(db, { consultationId: Number(m[1]), summary: body.summary ?? null,
+          plan: body.plan ?? null, actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/consultations\/(\d+)\/unlock$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/consultations\/(\d+)\/unlock$/);
+        const actor = requirePermission(db, req, 'patient.override');
+        const body = await readBody(req).catch(() => ({}));
+        return send(res, 200, unlockConsultation(db, { consultationId: Number(m[1]), reason: body.reason ?? null, actorId: actor.id }));
+      }
+
+      // ---- imaging studies: metadata and report, no pixels (HM7-10/11) ---------------------------
+      if (pathname.match(/^\/api\/orders\/(\d+)\/studies$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/orders\/(\d+)\/studies$/);
+        const actor = requirePermission(db, req, 'order.create');
+        const body = await readBody(req);
+        return send(res, 201, addImagingStudy(db, { orderId: Number(m[1]), ...body, actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/orders\/(\d+)\/studies$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/orders\/(\d+)\/studies$/);
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, imagingStudies(db, { orderId: Number(m[1]) }));
       }
 
       // ---- patient materials: kits issued to a patient (HM7-25) -----------------------------------

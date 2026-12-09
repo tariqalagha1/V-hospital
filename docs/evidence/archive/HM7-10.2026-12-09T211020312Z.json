@@ -1,0 +1,39 @@
+{
+  "requirement": "HM7-10",
+  "scenario": "medicalD",
+  "build": "85045308892098a6",
+  "ok": false,
+  "failed": [
+    "open-a-consultation",
+    "close-and-lock-it",
+    "the-chart-ties-it-together"
+  ],
+  "capturedAt": "2026-12-09T21:10:20.312Z",
+  "seconds": 19,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "physician"
+    },
+    {
+      "step": "open-a-consultation",
+      "value": "FAIL {\"error\":\"unknown_endpoint\",\"path\":\"/api/encounters/undefined/consultation\"}"
+    },
+    {
+      "step": "close-and-lock-it",
+      "value": "FAIL {\"error\":\"unknown_endpoint\",\"path\":\"/api/consultations/undefined/close\"}"
+    },
+    {
+      "step": "add-a-problem",
+      "value": "PASS problem Type 2 diabetes"
+    },
+    {
+      "step": "record-an-imaging-study",
+      "value": "PASS CR · 2 series · 4 instances"
+    },
+    {
+      "step": "the-chart-ties-it-together",
+      "value": "FAIL problems 1 sections problem"
+    }
+  ]
+}

@@ -11,23 +11,31 @@ export function seed(db) {
     ['dr.rahman', 'Dr. Sami Rahman', 'physician', 'MD-5582'],
     ['rn.okafor', 'N. Okafor', 'nurse', null],
     ['lab.tech', 'T. Yilmaz', 'lab', null],
+    ['pharm.ali', 'F. Al-Amin', 'nurse', 'RPh-2210', 'pharmacist'],
     ['reg.ali', 'A. Ali', 'registrar', null],
     ['bill.sami', 'Sami Haddad', 'billing', null],
     ['admin', 'System Administrator', 'admin', null],
   ];
   const userStmt = db.prepare('insert or ignore into app_user(username, display_name, role, license_no) values (?,?,?,?)');
-  for (const u of users) userStmt.run(...u);
+  const profileStmt = db.prepare('insert or replace into staff_profile(user_id, profile) values (?, ?)');
+  for (const u of users) {
+    userStmt.run(u[0], u[1], u[2], u[3]);
+    if (u[4]) {
+      const row = db.prepare('select id from app_user where username = ?').get(u[0]);
+      if (row) profileStmt.run(row.id, u[4]);
+    }
+  }
 
   // Passwords are generated, never defaulted — there is no guessable credential in the tree.
   const credentials = [];
-  for (const [username, , role] of users) {
+  for (const [username, , role, , profile] of users) {
     const row = db.prepare('select id, password_hash from app_user where username = ?').get(username);
     if (!row || row.password_hash) continue;
     const password = generatePassword();
     const { hash, salt, algo } = hashPassword(password);
     db.prepare('update app_user set password_hash = ?, password_salt = ?, password_algo = ? where id = ?')
       .run(hash, salt, algo, row.id);
-    credentials.push({ username, role, password });
+    credentials.push({ username, role: profile ?? role, password });
   }
 
   const locStmt = db.prepare('insert or ignore into location(code, name, kind) values (?,?,?)');

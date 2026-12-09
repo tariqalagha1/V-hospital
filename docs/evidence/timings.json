@@ -1,0 +1,199 @@
+{
+  "runs": [
+    {
+      "build": "cc370cacd8e76529",
+      "at": "2026-12-09T20:32:12.340Z",
+      "totalSeconds": 1595,
+      "timings": [
+        {
+          "scenario": "deposits",
+          "seconds": 47,
+          "ok": true
+        },
+        {
+          "scenario": "medication",
+          "seconds": 22,
+          "ok": true
+        },
+        {
+          "scenario": "wards",
+          "seconds": 337,
+          "ok": false
+        },
+        {
+          "scenario": "laboratory",
+          "seconds": 335,
+          "ok": false
+        },
+        {
+          "scenario": "radiology",
+          "seconds": 28,
+          "ok": true
+        },
+        {
+          "scenario": "appointments",
+          "seconds": 43,
+          "ok": true
+        },
+        {
+          "scenario": "billing-full",
+          "seconds": 43,
+          "ok": true
+        },
+        {
+          "scenario": "messages",
+          "seconds": 34,
+          "ok": true
+        },
+        {
+          "scenario": "reports",
+          "seconds": 37,
+          "ok": true
+        },
+        {
+          "scenario": "stocktake",
+          "seconds": 31,
+          "ok": true
+        },
+        {
+          "scenario": "supplierreturn",
+          "seconds": 28,
+          "ok": true
+        },
+        {
+          "scenario": "suppliercredit",
+          "seconds": 37,
+          "ok": true
+        },
+        {
+          "scenario": "accounting",
+          "seconds": 40,
+          "ok": true
+        },
+        {
+          "scenario": "company",
+          "seconds": 31,
+          "ok": true
+        },
+        {
+          "scenario": "nursing",
+          "seconds": 34,
+          "ok": true
+        },
+        {
+          "scenario": "tariffs",
+          "seconds": 28,
+          "ok": true
+        },
+        {
+          "scenario": "medicalB",
+          "seconds": 46,
+          "ok": true
+        },
+        {
+          "scenario": "medicalC",
+          "seconds": 40,
+          "ok": true
+        },
+        {
+          "scenario": "pharmacy",
+          "seconds": 335,
+          "ok": false
+        },
+        {
+          "scenario": "medicalD",
+          "seconds": 19,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "build": "1ff52e0dedae7ac2",
+      "at": "2026-12-09T20:56:54.376Z",
+      "totalSeconds": 491,
+      "timings": [
+        {
+          "scenario": "wards",
+          "seconds": 41,
+          "ok": true
+        },
+        {
+          "scenario": "laboratory",
+          "seconds": 28,
+          "ok": true
+        },
+        {
+          "scenario": "messages",
+          "seconds": 34,
+          "ok": true
+        },
+        {
+          "scenario": "nursing",
+          "seconds": 34,
+          "ok": true
+        },
+        {
+          "scenario": "pharmacy",
+          "seconds": 335,
+          "ok": false
+        },
+        {
+          "scenario": "medicalD",
+          "seconds": 19,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "build": "85045308892098a6",
+      "at": "2026-12-09T21:10:20.316Z",
+      "totalSeconds": 94,
+      "timings": [
+        {
+          "scenario": "messages",
+          "seconds": 41,
+          "ok": true
+        },
+        {
+          "scenario": "pharmacy",
+          "seconds": 34,
+          "ok": true
+        },
+        {
+          "scenario": "medicalD",
+          "seconds": 19,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "build": "567031f81559ef6f",
+      "at": "2026-12-09T21:16:38.693Z",
+      "totalSeconds": 59,
+      "timings": [
+        {
+          "scenario": "messages",
+          "seconds": 40,
+          "ok": true
+        },
+        {
+          "scenario": "medicalD",
+          "seconds": 19,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "build": "954813b1b97ea03c",
+      "at": "2026-12-09T21:18:01.905Z",
+      "totalSeconds": 27,
+      "timings": [
+        {
+          "scenario": "medicalD",
+          "seconds": 27,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

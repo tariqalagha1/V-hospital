@@ -26,6 +26,8 @@ const RUNS = [
   ['tariffs', ['HM7-15']],
   ['medicalB', ['HM7-31', 'HM7-14', 'HM7-19']],
   ['medicalC', ['HM7-25', 'HM7-27']],
+  ['pharmacy', ['HM7-13']],
+  ['medicalD', ['HM7-03', 'HM7-04', 'HM7-10', 'HM7-11']],
 ];
 
 const kill = () => {
@@ -70,13 +72,17 @@ const build = (() => {
 
 let failures = 0;
 let port = 4540;
+const timings = [];
 // Re-running only what is stale is a batched verification, not a weaker one: the filter narrows which scenarios run,
 // never what a scenario has to prove, and the gate still judges every requirement against the recorded evidence.
 const only = String(process.env.VH_REVERIFY_ONLY || '').split(',').map((x) => x.trim()).filter(Boolean);
 for (const [kind, ids] of RUNS) {
   if (only.length && !only.includes(kind)) continue;
   const file = path.join(SCRATCH, `reverify-${kind}.json`);
+  const t0 = Date.now();
   const res = await runScenario(kind, port++, file);
+  const seconds = Math.round((Date.now() - t0) / 1000);
+  timings.push({ scenario: kind, seconds, ok: Boolean(res) });
   if (!res) { console.log(`${kind}: NO RESULT — left stale`); failures++; continue; }
   for (const id of ids) {
     const ev = `C:/Users/tariq/Documents/VH/docs/evidence/${id}.json`;
@@ -90,6 +96,7 @@ for (const [kind, ids] of RUNS) {
     fs.writeFileSync(ev, JSON.stringify({
       requirement: id, scenario: kind, build, ok: res.ok, failed: res.failed,
       capturedAt: new Date().toISOString(),
+      seconds,
       steps: res.results.map((r) => ({ step: r.step, value: String(r.value).slice(0, 200) })),
     }, null, 2));
   }
@@ -97,3 +104,15 @@ for (const [kind, ids] of RUNS) {
   if (!res.ok) failures++;
 }
 console.log(failures ? `DONE with ${failures} scenario(s) failing` : 'DONE — all scenarios green and re-stamped');
+
+// Timings are recorded, not guessed: three timeout increases in a row should be explained by numbers, not by raising
+// the ceiling again. Written beside the evidence so the trend is visible across builds.
+try {
+  const out = 'C:/Users/tariq/Documents/VH/docs/evidence/timings.json';
+  const prev = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : { runs: [] };
+  prev.runs.push({ build, at: new Date().toISOString(), totalSeconds: timings.reduce((n, t) => n + t.seconds, 0), timings });
+  prev.runs = prev.runs.slice(-20);
+  fs.writeFileSync(out, JSON.stringify(prev, null, 2));
+  const slow = [...timings].sort((a, b) => b.seconds - a.seconds).slice(0, 5);
+  console.log(`timings: total ${timings.reduce((n, t) => n + t.seconds, 0)}s · slowest ${slow.map((t) => `${t.scenario} ${t.seconds}s`).join(', ')}`);
+} catch (err) { console.warn('WARN timings: ' + (err?.message ?? err)); }

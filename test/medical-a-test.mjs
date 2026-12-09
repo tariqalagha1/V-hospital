@@ -54,6 +54,7 @@ const physician = await as('physician');
 const nurse = await as('nurse');
 const billing = await as('billing');
 const labTech = await as('lab');
+const pharmacist = await as('pharmacist');
 
 const pat = db.prepare('select id, mrn from patient order by id limit 1').get();
 const enc = db.prepare('select id, patient_id from encounter where patient_id = ? order by id limit 1').get(pat.id);
@@ -199,10 +200,10 @@ await check('a controlled drug cannot be dispensed before a pharmacist verifies 
 });
 
 await check('verification is recorded once, and then the dispense posts to the register', async () => {
-  const v = await physician.post(`/api/prescriptions/${morph}/verify`, { note: 'Indication and dose checked.' });
+  const v = await pharmacist.post(`/api/prescriptions/${morph}/verify`, { note: 'Indication and dose checked.' });
   eq(v.status, 200, `verify (${JSON.stringify(v.body).slice(0, 140)})`);
   assert(v.body.verified_at, 'the verification is stamped');
-  const again = await physician.post(`/api/prescriptions/${morph}/verify`, {});
+  const again = await pharmacist.post(`/api/prescriptions/${morph}/verify`, {});
   eq(again.status, 409, 're-verifying is refused');
   eq(again.body.error, 'already_verified', 'named');
 
@@ -240,7 +241,7 @@ await check('the authorised roles are the ones that can do the work', async () =
   const refused = await reg.post('/api/nursing/notes', { encounterId: enc.id, shift: 'day', body: 'Triage note.' });
   eq(refused.status, 403, 'a registrar cannot write a nursing note');
 
-  // the nurse writes notes but cannot release a controlled drug: verification is a pharmacist/physician act
+  // the nurse writes notes but cannot release a controlled drug: verification is a pharmacist act
   const note = await nurse.post('/api/nursing/notes', { encounterId: enc.id, shift: 'day', body: 'Observed during day shift.' });
   eq(note.status, 201, 'a nurse writes the note');
   const cannotVerify = await nurse.post(`/api/prescriptions/${morph}/verify`, {});
@@ -252,7 +253,7 @@ await check('the authorised roles are the ones that can do the work', async () =
 
 await check('cancelling an amended prescription voids the pharmacist check', async () => {
   const rxId = stage('AMEND-1', 3, true);
-  const v = await physician.post(`/api/prescriptions/${rxId}/verify`, {});
+  const v = await pharmacist.post(`/api/prescriptions/${rxId}/verify`, {});
   eq(v.status, 200, 'the original is verified');
   const cancel = await physician.post(`/api/prescriptions/${rxId}/cancel`, { reason: 'Dose amended' });
   assert([200, 201].includes(cancel.status), `cancel (${JSON.stringify(cancel.body).slice(0, 120)})`);
@@ -269,7 +270,7 @@ await check('cancelling an amended prescription voids the pharmacist check', asy
 });
 
 
-await check('stock-management rights alone do not authorise releasing a controlled drug', async () => {
+await check('only the pharmacist role releases a controlled drug', async () => {
   const mgr = await as('admin');
   const rxId = stage('AUTHZ-1', 2, true);
   const refused = await mgr.post(`/api/prescriptions/${rxId}/verify`, {});
@@ -277,8 +278,10 @@ await check('stock-management rights alone do not authorise releasing a controll
   const byNurse = await nurse.post(`/api/prescriptions/${rxId}/verify`, {});
   eq(byNurse.status, 403, 'nor can a nurse');
   const byDoctor = await physician.post(`/api/prescriptions/${rxId}/verify`, {});
-  eq(byDoctor.status, 200, 'the clinician with pharmacy.verify can');
-  return 'stock.manage is not clinical authorisation';
+  eq(byDoctor.status, 403, 'a physician cannot release it either');
+  const byPharmacist = await pharmacist.post(`/api/prescriptions/${rxId}/verify`, {});
+  eq(byPharmacist.status, 200, 'the pharmacist can');
+  return 'only the pharmacist releases a controlled drug';
 });
 
 /* ------------------------------------------------------------------ HM7-08/09 laboratory */

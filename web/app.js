@@ -73,7 +73,8 @@ async function wireDevLogins() {
     label.textContent = 'One-click sign-in (development only)';
     wrap.append(label);
     const roles = [['physician', 'Doctor'], ['nurse', 'Nurse'], ['registrar', 'Registrar'],
-      ['lab', 'Laboratory'], ['billing', 'Billing / cashier'], ['admin', 'Manager / admin']];
+      ['lab', 'Laboratory'], ['pharmacist', 'Pharmacist'], ['billing', 'Billing / cashier'],
+      ['admin', 'Manager / admin']];
     for (const pair of roles) {
       const role = pair[0];
       if (!accounts.some((a) => a.role === role)) continue;

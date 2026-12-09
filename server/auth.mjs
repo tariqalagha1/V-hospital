@@ -32,11 +32,13 @@ export const ROLE_PERMISSIONS = Object.freeze({
     'patient.search', 'patient.read', 'note.create', 'ai.suggest', 'ai.decide', 'audit.read',
     'order.create', 'order.cancel', 'specimen.collect', 'result.enter', 'result.finalize',
     'diagnosis.create', 'document.upload', 'document.delete', 'prescribe', 'dispense', 'encounter.create',
-    'stock.read', 'stock.manage', 'pharmacy.verify', 'appointment.read', 'appointment.book',
+    'stock.read', 'stock.manage', 'appointment.read', 'appointment.book',
     'admit.read', 'admit.manage', 'nursing.record', 'nursing.task',
     'form.read', 'form.write', 'form.manage', 'specimen.process', 'purchase.read', 'purchase.manage',
     'task.read', 'task.manage', 'comms.read', 'comms.write', 'optical.read', 'optical.manage',
   ],
+  pharmacist: ['patient.search', 'patient.read', 'pharmacy.verify', 'dispense', 'stock.read',
+    'stock.manage', 'comms.read', 'task.read'],
   nurse: ['patient.search', 'patient.read', 'note.create', 'ai.suggest', 'specimen.collect', 'document.upload', 'dispense', 'encounter.create', 'stock.read', 'appointment.read', 'admit.read', 'admit.manage', 'nursing.record', 'nursing.task', 'specimen.process', 'form.read', 'form.write', 'task.read', 'task.manage', 'comms.read', 'comms.write', 'optical.read', 'optical.manage'],
   lab: ['patient.search', 'patient.read', 'result.enter', 'result.finalize', 'specimen.process', 'comms.read', 'comms.write'],
   registrar: ['patient.search', 'patient.read', 'patient.create', 'encounter.create', 'appointment.read', 'appointment.book', 'form.read', 'form.write', 'task.read', 'task.manage', 'comms.read', 'comms.write', 'optical.read', 'optical.manage'],
@@ -48,7 +50,10 @@ export const ROLE_PERMISSIONS = Object.freeze({
     'gl.read', 'gl.post', 'gl.close', 'company.read', 'company.manage'],
 });
 
-export const can = (user, permission) => !!user && (ROLE_PERMISSIONS[user.role] ?? []).includes(permission);
+// authorisation follows the permission profile when one is set (a pharmacist is not a physician with stock rights),
+// and falls back to the legacy role label otherwise
+export const can = (user, permission) =>
+  !!user && (ROLE_PERMISSIONS[user.profile ?? user.role] ?? []).includes(permission);
 
 /* HttpError lives in ./errors.mjs and is re-exported above. */
 
@@ -97,8 +102,9 @@ export function resolveSession(db, token) {
   if (!token) return null;
   const row = db.prepare(`
     select s.id as session_id, s.expires_at, s.revoked_at, u.id, u.username, u.display_name, u.role,
-           u.disabled_at, u.must_change_password, u.totp_confirmed_at
+           p.profile, u.disabled_at, u.must_change_password, u.totp_confirmed_at
     from auth_session s join app_user u on u.id = s.user_id
+    left join staff_profile p on p.user_id = u.id
     where s.token_hash = ?`).get(digest(token));
   if (!row) return null;
   if (row.revoked_at) return { error: 'revoked' };
@@ -108,6 +114,7 @@ export function resolveSession(db, token) {
     .run(row.session_id);
   return {
     id: row.id, username: row.username, display_name: row.display_name, role: row.role,
+    profile: row.profile ?? null,
     sessionId: row.session_id, must_change_password: !!row.must_change_password,
     mfaEnabled: !!row.totp_confirmed_at,
   };

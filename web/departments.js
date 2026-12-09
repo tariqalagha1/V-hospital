@@ -416,12 +416,46 @@ async function pharmacy() {
     }).catch(() => {});
   };
 
-  chart().replaceChildren(head('Pharmacy'),
+    const openDrug = el('input', { type: 'text', id: 'open-drug', placeholder: 'drug code', style: 'width:120px' });
+  const openLot = el('input', { type: 'text', id: 'open-lot', placeholder: 'lot', style: 'width:100px' });
+  const openExp = el('input', { type: 'date', id: 'open-exp' });
+  const openQty = el('input', { type: 'number', min: '1', id: 'open-qty', placeholder: 'qty', style: 'width:80px' });
+  const openCost = el('input', { type: 'number', min: '0', id: 'open-cost', placeholder: 'cost c', style: 'width:100px' });
+  const openMsg = el('p', { class: 'hint', id: 'open-msg' });
+  const openGo = el('button', { class: 'btn primary sm', type: 'button', text: 'Record opening stock', id: 'open-go',
+    onclick: async (ev) => {
+      ev.target.disabled = true;
+      try {
+        const out = await postJSON('/api/stock/opening', { lines: [{
+          drugCode: openDrug.value.trim(), lot: openLot.value.trim(), expiresOn: openExp.value || null,
+          qty: Number(openQty.value), unitCostCents: Number(openCost.value),
+        }] });
+        openMsg.textContent = 'Opened ' + out.lines + ' lot(s) worth ' + money(out.totalCostCents);
+        await loadStock();
+      } catch (err) {
+        const code = err.body?.error;
+        openMsg.textContent = code === 'opening_not_empty' ? 'Refused: that drug already has stock — record a receipt'
+          : code === 'unknown_drug' ? 'Refused: not in the catalogue'
+            : 'Refused: ' + (code || err.message);
+      }
+      ev.target.disabled = false;
+    } });
+  const openingCard = el('section', { class: 'card', id: 'opening-card' },
+    el('h2', { text: 'Opening stock' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Drug' }), openDrug),
+      el('label', { class: 'field' }, el('span', { text: 'Lot' }), openLot),
+      el('label', { class: 'field' }, el('span', { text: 'Expires' }), openExp),
+      el('label', { class: 'field' }, el('span', { text: 'Qty' }), openQty),
+      el('label', { class: 'field' }, el('span', { text: 'Unit cost' }), openCost)),
+    openGo, openMsg);
+
+chart().replaceChildren(head('Pharmacy'),
     el('h2', { text: 'Awaiting dispensing' }), worklist,
     el('h2', { text: 'Expired batches' }), expiredWrap,
     el('h2', { text: 'Stock' }), wrap,
     el('h2', { text: 'Stock take' }), el('div', { class: 'row' }, startTake, takeValue), takeWrap,
-    status);
+    status, openingCard);
   await Promise.all([loadWorklist(), loadExpired(), loadStock()]);
   drawTake();
   loadValuation();
@@ -535,6 +569,30 @@ async function billing() {
       text: t.description + ' — ' + money(t.unit_cents) })));
   }).catch(() => {});
 
+  const tarCode = el('input', { type: 'text', id: 'tar-code', placeholder: 'code', style: 'width:130px' });
+  const tarDesc = el('input', { type: 'text', id: 'tar-desc', placeholder: 'description', style: 'width:220px' });
+  const tarKind = el('select', { id: 'tar-kind' },
+    ...['service', 'order', 'drug'].map((k) => el('option', { value: k, text: k })));
+  const tarPrice = el('input', { type: 'number', min: '0', id: 'tar-price', placeholder: 'price c', style: 'width:110px' });
+  const tarMsg = el('p', { class: 'hint', id: 'tar-msg' });
+  const tarGo = el('button', { class: 'btn ghost sm', type: 'button', text: 'Save tariff', id: 'tar-go',
+    onclick: async (ev) => {
+      ev.target.disabled = true;
+      try {
+        const out = await postJSON('/api/tariffs', { code: tarCode.value.trim(), description: tarDesc.value.trim() || null,
+          kind: tarKind.value, unitCents: Number(tarPrice.value) });
+        tarMsg.textContent = 'Saved ' + out.code + ' at ' + money(out.unit_cents);
+        const rows = await getJSON('/api/tariffs');
+        billPick.replaceChildren(...rows.map((t) => el('option', { value: t.code,
+          text: t.description + ' — ' + money(t.unit_cents) })));
+      } catch (err) {
+        const code = err.body?.error;
+        tarMsg.textContent = code === 'forbidden' ? 'Your role cannot manage tariffs'
+          : 'Refused: ' + (code || err.message);
+      }
+      ev.target.disabled = false;
+    } });
+
   chart().replaceChildren(head('Billing & insurance'),
     el('h2', { text: 'Bill an encounter from the price list' }),
     el('div', { class: 'form-grid' },
@@ -542,6 +600,13 @@ async function billing() {
       el('label', { class: 'field' }, el('span', { text: 'Tariff' }), billPick),
       el('label', { class: 'field' }, el('span', { text: 'Quantity' }), billQty)),
     billGo, billMsg,
+    el('h2', { text: 'Price list' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Code' }), tarCode),
+      el('label', { class: 'field' }, el('span', { text: 'Description' }), tarDesc),
+      el('label', { class: 'field' }, el('span', { text: 'Kind' }), tarKind),
+      el('label', { class: 'field' }, el('span', { text: 'Price' }), tarPrice)),
+    tarGo, tarMsg,
     el('h2', { text: 'Open invoices' }), invoiceWrap, payStatus,
     table(['Measure', 'Amount'], [
       ['Gross takings', money(reports?.grossCents)],
@@ -931,7 +996,7 @@ async function reception() {
     el('p', { class: 'hint', id: 'reg-msg' }));
 
   const out = el('div', { id: 'reg-out' });
-  chart().replaceChildren(head('Reception'), form, out);
+  chart().replaceChildren(head('Reception'), form, checkinCard(), out);
 
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -2074,6 +2139,70 @@ function nursingCard() {
     el('h2', { text: 'Handover book' }), handList);
 
   Promise.all([loadTemplates(), loadNotes(), loadWards(), loadHandover()]).catch(() => {});
+  return card;
+}
+
+
+/* ---------------------------------------------------------------- front-desk queue (HM7-19) */
+
+function checkinCard() {
+  const msg = el('p', { class: 'hint', id: 'ci-msg' });
+  const enc = el('input', { type: 'number', min: '1', id: 'ci-enc', placeholder: 'encounter #', style: 'width:120px' });
+  const room = el('input', { type: 'text', id: 'ci-room', placeholder: 'room / bay', style: 'width:150px' });
+  const wrap = el('div', { id: 'ci-list' });
+
+  const load = async () => {
+    const rows = await getJSON('/api/checkins').catch(() => []);
+    if (!rows.length) { wrap.replaceChildren(hint('Nobody is in the queue.')); return; }
+    const act = (c) => {
+      const step = (label, path) => el('button', { class: 'btn ghost sm', type: 'button', text: label,
+        id: `ci-${path}-${c.id}`,
+        onclick: async (ev) => {
+          ev.target.disabled = true;
+          try {
+            await postJSON('/api/checkins/' + c.id + '/' + path, {});
+            msg.textContent = c.queue_no + ' → ' + label;
+            await load();
+          } catch (err) {
+            msg.textContent = 'Refused: ' + (err.body?.error || err.message);
+            ev.target.disabled = false;
+          }
+        } });
+      if (c.status === 'waiting') return el('span', { class: 'row' }, step('Call', 'call'), step('Leave', 'leave'));
+      if (c.status === 'called') return el('span', { class: 'row' }, step('Start', 'start'), step('Leave', 'leave'));
+      if (c.status === 'in_consultation') return step('Close', 'close');
+      return el('span', { class: 'chip', text: c.status });
+    };
+    wrap.replaceChildren(table(['Queue', 'Patient', 'Room', 'Status', 'Arrived', 'Action'], rows.map((c) => [
+      c.queue_no, c.patient_name + ' · ' + c.mrn, c.room ?? '—', c.status,
+      String(c.arrived_at).slice(11, 16), act(c),
+    ])));
+  };
+
+  const go = el('button', { class: 'btn primary sm', type: 'button', text: 'Check in', id: 'ci-go',
+    onclick: async (ev) => {
+      ev.target.disabled = true;
+      try {
+        const out = await postJSON('/api/checkins', { encounterId: Number(enc.value), room: room.value || null });
+        msg.textContent = 'Checked in ' + out.queue_no + ' (' + out.patient_name + ')';
+        enc.value = ''; room.value = '';
+        await load();
+      } catch (err) {
+        const code = err.body?.error;
+        msg.textContent = code === 'already_checked_in' ? 'That encounter is already in the queue'
+          : code === 'encounter_not_found' ? 'No such encounter'
+            : 'Refused: ' + (code || err.message);
+      }
+      ev.target.disabled = false;
+    } });
+
+  const card = el('section', { class: 'card', id: 'checkin-card' },
+    el('h2', { text: 'Front desk queue' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Encounter' }), enc),
+      el('label', { class: 'field' }, el('span', { text: 'Room' }), room)),
+    go, msg, wrap);
+  load().catch(() => {});
   return card;
 }
 

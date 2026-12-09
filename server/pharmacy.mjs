@@ -376,3 +376,28 @@ function cancelPrescriptionTx(db, { prescriptionId, reason, actorId }) {
   return getPrescription(db, prescriptionId);
 }
 export function cancelPrescription(...args) { return withTx(args[0], () => cancelPrescriptionTx(...args)); }
+
+/**
+ * Add an item to the drug catalogue. The reference maintains items in `VS_Item`; without an entry there is nothing to
+ * open stock for, to prescribe, or to price, so this is the missing step rather than a convenience.
+ */
+export const addDrug = (db, { code, name, form = null, strength = null, route = null,
+  defaultDose = null, defaultFreq = null, isControlled = false, dispenseUnit = null, actorId }) => withTx(db, () => {
+  const clean = String(code ?? '').trim().toUpperCase();
+  if (!clean) throw new HttpError(400, 'code_required', 'A drug needs a code.');
+  if (!String(name ?? '').trim()) throw new HttpError(400, 'name_required', 'A drug needs a name.');
+  if (db.prepare('select code from drug_catalogue where code = ?').get(clean)) {
+    throw new HttpError(409, 'drug_exists', `${clean} is already in the catalogue.`);
+  }
+  const unit = dispenseUnit == null ? null : String(dispenseUnit).trim().toUpperCase();
+  const allowed = ['TABLET', 'CAPSULE', 'ML', 'VIAL', 'AMPOULE', 'SACHET', 'TUBE', 'SUPPOSITORY', 'DROPS'];
+  if (unit && !allowed.includes(unit)) {
+    throw new HttpError(400, 'bad_unit', `Dispense unit must be one of ${allowed.join(', ')}.`);
+  }
+  db.prepare(`insert into drug_catalogue (code, name, form, strength, route, default_dose, default_freq,
+              is_controlled, is_active, dispense_unit) values (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`)
+    .run(clean, String(name).trim(), form, strength, route, defaultDose, defaultFreq, isControlled ? 1 : 0, unit);
+  audit(db, { actorId, action: 'drug.create', entity: 'drug_catalogue', entityId: null,
+    detail: { code: clean, controlled: Boolean(isControlled) } });
+  return db.prepare('select code, name, form, strength, route, is_controlled, dispense_unit from drug_catalogue where code = ?').get(clean);
+});

@@ -286,8 +286,8 @@
       "area": "clinical",
       "original_status": "MISSING",
       "original_behaviour": null,
-      "documented_gap": "no billing catalogue",
-      "current_implementation": null,
+      "documented_gap": "no separate billable/non-billable drug lists (`HM7-16` remains open) and no package/BOM pricing; the price itself is owner configuration with no seeded default",
+      "current_implementation": "a drug is put on the price list (`POST /api/tariffs`, kind \"drug\", code = drug code) and a dispense is billed from it exactly once: the invoice line carries the tariff code, the tariff price and units \u00d7 price, and a second reconcile adds nothing",
       "missing_functionality": "no billing catalogue",
       "dependencies": [
         "HM7-13",
@@ -304,9 +304,13 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "test/medical-b-test.mjs",
+        "medicalB scenario (packaged)"
+      ]
     },
     {
       "id": "HM7-15",
@@ -435,8 +439,8 @@
       "area": "clinical",
       "original_status": "MISSING",
       "original_behaviour": null,
-      "documented_gap": "no queue/check-in",
-      "current_implementation": null,
+      "documented_gap": "no appointment-linked auto check-in, no display board, and no per-room capacity view",
+      "current_implementation": "an arrival is recorded against an encounter with a daily queue number, moved waiting \u2192 called \u2192 in consultation \u2192 done (or left), each transition stamped; the board lists by status and the waiting time is derived from the stamps; a check-in cannot be deleted and an encounter cannot queue twice",
       "missing_functionality": "no queue/check-in",
       "dependencies": [
         "HM7-03"
@@ -452,9 +456,13 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "test/medical-b-test.mjs",
+        "medicalB scenario (packaged)"
+      ]
     },
     {
       "id": "HM7-20",
@@ -785,8 +793,8 @@
       "area": "administrative-financial",
       "original_status": "PARTIAL",
       "original_behaviour": "opening balances seeded as a receipt movement so the ledger and the balance agree from day one; receipts carry lot and expiry",
-      "documented_gap": "no stock-take/count reconciliation document, no valuation (cost) on lots",
-      "current_implementation": "stock take document (v31 stock_take/stock_take_line), variance posting through stock.adjust, immutability trigger, valuation endpoint and a pharmacy stock-take card",
+      "documented_gap": "no per-location stock ledger (`VS_ItemLocation`) \u2014 opening is held for the hospital, not split by store",
+      "current_implementation": "opening stock is stated once per drug and lot with its cost (`stock_opening`, append-only) and only into an empty shelf \u2014 any live batch means it is a receipt, not an opening; the batches and the on-hand figure are written in the same transaction",
       "missing_functionality": "unit cost captured at goods receipt, so valuation is only costed where a lot carries a cost; no barcode scanning; no per-location count",
       "dependencies": [],
       "acceptance_criteria": [
@@ -802,7 +810,11 @@
       ],
       "status": "in_progress",
       "waived_by": null,
-      "examined": true
+      "examined": true,
+      "evidence": [
+        "test/medical-b-test.mjs",
+        "medicalB scenario (packaged)"
+      ]
     },
     {
       "id": "HM7-32",

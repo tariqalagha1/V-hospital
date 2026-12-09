@@ -513,3 +513,21 @@ The dependency map was corrected where delivery disproved an assumption: `HM7-08
 problem list, because the laboratory workflow was built and verified without it.
 - Medical A checkpoint: `P12-BETA-25-app-20261205-212727` (460 files, `VACUUM INTO` + SHA-256), build
   `d9c1997b4d592c39`, 41 suites / 550 assertions, 16 packaged scenarios green.
+
+## Medical B (v39) — opening stock, priced drugs, the front-desk queue
+
+- **HM7-31 InitialStock** — `stock_opening` records opening quantities per drug and lot with their cost, append-only,
+  and only into an empty shelf: any live batch is refused (`409 opening_not_empty`) because opening stock on top of
+  live stock would invent quantity. Batches and `stock_item.on_hand` are written in the same transaction.
+- **HM7-14 BillableDrugs** — `POST /api/tariffs` (permission `tariff.manage`) puts a drug on the price list by its
+  code; a dispense is billed from it exactly once (line carries `price_code`, the tariff price, units × price) and a
+  second reconcile adds nothing. No price is invented: the tariff is owner configuration.
+- **HM7-19 Checkins** — an arrival per encounter with a daily queue number, transitions waiting → called → in
+  consultation → done/left each stamped server-side, a status board, and waiting/consultation minutes derived from the
+  stamps. A check-in cannot be deleted and an encounter cannot queue twice.
+- **The drug catalogue** gained `POST /api/drugs` because opening stock, prescribing and pricing all need an item, and
+  the reference maintains items in `VS_Item`.
+
+Verified: `test/medical-b-test.mjs` (12 assertions) and the packaged `medicalB` scenario — opening 12 units at 200c,
+the shelf then refusing a second opening, the drug priced at 450c, a patient checked in as `Q-…`, called, started and
+closed with measured waiting time.

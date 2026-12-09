@@ -139,8 +139,8 @@
       "module": "Medical",
       "feature": "BillableDrugs",
       "status": "MISSING",
-      "vh": null,
-      "gap": "no billing catalogue",
+      "vh": "a drug on the price list is billed from it once per dispense: the line keeps the tariff code, the tariff price and units \u00d7 price; a second reconcile adds nothing",
+      "gap": "no non-billable drug list (HM7-16) and no package/BOM pricing",
       "examined": false
     },
     {
@@ -275,8 +275,8 @@
       "module": "ERP",
       "feature": "InitialStock",
       "status": "PARTIAL",
-      "vh": "opening balances seeded as a receipt movement; stock take document (snapshot, counted vs expected, variance, single posting through stock.adjust, immutable once posted, append-only audit) and a valuation view verified in packaged Electron",
-      "gap": "lot cost is not captured on receipt, so a valuation reports cost only where a cost exists (the seeded lots carry none); no barcode scanning and no per-location counts",
+      "vh": "opening quantities stated once per drug and lot with their cost, append-only, accepted only into an empty shelf; batches and on-hand written together",
+      "gap": "no per-location stock ledger \u2014 the opening is hospital-wide",
       "examined": true
     },
     {
@@ -443,8 +443,8 @@
       "module": "Office",
       "feature": "Checkins",
       "status": "MISSING",
-      "vh": null,
-      "gap": "no check-in",
+      "vh": "an arrival per encounter with a daily queue number and stamped transitions (waiting \u2192 called \u2192 in consultation \u2192 done/left), a status board and a derived waiting time",
+      "gap": "no automatic check-in from an appointment and no display board",
       "examined": false
     },
     {

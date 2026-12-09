@@ -24,6 +24,7 @@ const RUNS = [
   ['company', ['HM7-28', 'HM7-29']],
   ['nursing', ['HM7-13', 'HM7-20', 'HM7-08', 'HM7-09']],
   ['tariffs', ['HM7-15']],
+  ['medicalB', ['HM7-31', 'HM7-14', 'HM7-19']],
 ];
 
 const kill = () => {

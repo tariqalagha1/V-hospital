@@ -1,10 +1,10 @@
 {
   "requirement": "GUI-01",
   "scenario": "wards",
-  "build": "d9c1997b4d592c39",
+  "build": "fba1eb3f0bffd3db",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-05T18:10:54.449Z",
+  "capturedAt": "2026-12-09T17:14:51.793Z",
   "steps": [
     {
       "step": "sign-in",

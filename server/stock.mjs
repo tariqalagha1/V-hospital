@@ -314,3 +314,68 @@ export function expiringSoon(db, { days = 60 } = {}) {
                      where b.qty > 0 and b.expires_on <= date('now', ?)
                      order by b.expires_on asc`).all(`+${Number(days)} days`);
 }
+
+/* ---------------------------------------------------------------- opening stock (HM7-31) */
+
+/**
+ * The reference states a location's opening quantities once (`VS_ItemLocation`), with a price per location
+ * (`VS_ItemLocationPrice`). That is a statement about stock that already existed when the system was adopted, so it is
+ * recorded once and never edited — and it is only accepted into an empty shelf, because "opening" stock added on top of
+ * live stock would silently invent quantity.
+ */
+export const openingStock = (db, { lines = [], location = null, note = null, actorId }) => withTx(db, () => {
+  if (!Array.isArray(lines) || lines.length === 0) {
+    throw new HttpError(400, 'no_lines', 'Name at least one drug, lot and quantity.');
+  }
+  const seen = new Set();
+  const prepared = lines.map((line) => {
+    const code = String(line?.drugCode ?? '').trim();
+    if (!code) throw new HttpError(400, 'drug_required', 'Every opening line needs a drug code.');
+    const drug = db.prepare('select code from drug_catalogue where code = ?').get(code);
+    if (!drug) throw new HttpError(400, 'unknown_drug', `"${code}" is not in the drug catalogue.`);
+    const qty = Number(line.qty);
+    if (!Number.isInteger(qty) || qty <= 0) throw new HttpError(400, 'bad_qty', 'Opening quantity must be a positive integer.');
+    const cost = Number(line.unitCostCents);
+    if (!Number.isInteger(cost) || cost < 0) throw new HttpError(400, 'bad_cost', 'Opening cost must be integer cents ≥ 0.');
+    const lot = String(line.lot ?? '').trim();
+    if (!lot) throw new HttpError(400, 'lot_required', 'Opening stock needs a lot number.');
+    const expires = line.expiresOn == null || String(line.expiresOn).trim() === '' ? null : String(line.expiresOn).trim();
+    if (expires && !/^\d{4}-\d{2}-\d{2}$/.test(expires)) throw new HttpError(400, 'bad_expiry', 'Expiry must be YYYY-MM-DD.');
+    // the shelf must be empty: any live batch means this is a receipt, not an opening
+    const live = db.prepare('select coalesce(sum(qty),0) as q from stock_batch where drug_code = ?').get(code).q;
+    const openedHere = [...seen].filter((k) => k.startsWith(code + '\u0000')).length;
+    if (live > 0 && openedHere === 0) {
+      throw new HttpError(409, 'opening_not_empty', `${code} already has stock: record a receipt, not an opening.`);
+    }
+    seen.add(code + '\u0000' + lot);
+    return { code, qty, cost, lot, expires };
+  });
+
+  let totalCost = 0;
+  for (const line of prepared) {
+    db.prepare(`insert into stock_opening (drug_code, lot, expires_on, qty, unit_cost_cents, location, note, actor_id)
+                values (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(line.code, line.lot, line.expires, line.qty, line.cost,
+        location == null ? null : String(location).trim() || null,
+        note == null ? null : String(note).trim() || null, actorId);
+    db.prepare('insert into stock_batch (drug_code, lot, expires_on, qty, unit_cost_cents) values (?, ?, ?, ?, ?)')
+      .run(line.code, line.lot, line.expires, line.qty, line.cost);
+    db.prepare(`insert into stock_item (drug_code, on_hand, updated_at) values (?, ?, ?)
+                on conflict(drug_code) do update set on_hand = on_hand + ?, updated_at = ?`)
+      .run(line.code, line.qty, now(), line.qty, now());
+    totalCost += line.qty * line.cost;
+  }
+  audit(db, { actorId, action: 'stock.opening', entity: 'stock_opening', entityId: null,
+    detail: { lines: prepared.length, totalCost, location } });
+  return { lines: prepared.length, totalCostCents: totalCost, location };
+});
+
+export function openingStockRecords(db, { drugCode = null, limit = 100 } = {}) {
+  const where = drugCode ? 'where o.drug_code = ?' : '';
+  const params = drugCode ? [drugCode, Math.min(Number(limit) || 100, 500)] : [Math.min(Number(limit) || 100, 500)];
+  return db.prepare(`select o.*, d.name as drug_name, u.display_name as actor
+                     from stock_opening o
+                     join drug_catalogue d on d.code = o.drug_code
+                     join app_user u on u.id = o.actor_id
+                     ${where} order by o.at desc, o.id desc limit ?`).all(...params);
+}

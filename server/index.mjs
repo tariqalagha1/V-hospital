@@ -36,13 +36,14 @@ import { getCompany, updateCompany, listCompanyBanks, createCompanyBank, listCom
 import { reconcile as reconcileLedger, openingProposal } from './gl-recon.mjs';
 import { searchDiagnoses, searchTests, getTest, addDiagnosis, listDocuments, saveDocument, readDocument, softDeleteDocument } from './catalogue.mjs';
 import { searchDrugs, prescribe, dispense, cancelPrescription, listPrescriptions,
-  pendingPrescriptions, returnDispense, verifyPrescription } from './pharmacy.mjs';
+  pendingPrescriptions, returnDispense, verifyPrescription, addDrug } from './pharmacy.mjs';
 import { stockLevels, movements, receive, adjust, returnStock, expiringSoon,
-  writeOffExpired, expiredBatches } from './stock.mjs';
+  writeOffExpired, expiredBatches, openingStock, openingStockRecords } from './stock.mjs';
 import { facilityProfile, listResources, createResource, setWorkHours, openSlots, bookAppointment, rescheduleAppointment, closeAppointment, listAppointments, appointmentHistory, setHoliday } from './scheduling.mjs';
 import { createPlan, setPlanItem, addMember, coverageFor, createClaim, getClaim, listClaims,
          submitClaim, adjudicateLine, voidClaim, plans } from './insurance.mjs';
 import { board, createWard, addBed, admit, getAdmission, transfer, discharge, admissions } from './wards.mjs';
+import { arrive as arriveCheckin, advance as advanceCheckin, queue as checkinQueue, waitingTimes } from './checkins.mjs';
 import { recordVitals, latestVitals, recordFluid, fluidSummary, createTask, completeTask, nursingTasks,
          nursingTemplates, addNursingNote, nursingNotes, addHandover, handovers } from './nursing.mjs';
 import { depositPatientPayment } from './banking.mjs';
@@ -59,7 +60,7 @@ import { withTx } from '../db/tx.mjs';
 import { adjustPayment, issueCreditNote, openShift, closeShift, shifts, shiftSummary,
   priceItems, upsertPrice, setPatientInsurance, listPatientInsurance, applyInsurance,
   getInvoiceView, financeReport, invoiceBalance } from './finance.mjs';
-import { createInvoice, getInvoice, listInvoices, addLine, updateLine, removeLine, takePayment, voidInvoice, billableItems, reconcileDispensedItems, tariffs, invoiceForEncounter } from './billing.mjs';
+import { createInvoice, getInvoice, listInvoices, addLine, updateLine, removeLine, takePayment, voidInvoice, billableItems, reconcileDispensedItems, tariffs, invoiceForEncounter, upsertTariff } from './billing.mjs';
 import { loadConfig } from './config.mjs';
 import { createLogger } from './log.mjs';
 import {
@@ -844,6 +845,51 @@ export async function createServer(options = {}) {
         const body = await readBody(req, 64 * 1024);
         return send(res, 201, startLedger(db, { cutoff: body.cutoff, balances: body.balances ?? [],
           reason: body.reason, actorId: actor.id, dryRun: body.dryRun === true }));
+      }
+
+      // ---- the drug catalogue (the item the reference calls VS_Item) ------------------------------
+      if (pathname === '/api/drugs' && method === 'POST') {
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req);
+        return send(res, 201, addDrug(db, { ...body, actorId: actor.id }));
+      }
+
+      // ---- opening stock (HM7-31) -----------------------------------------------------------------
+      if (pathname === '/api/stock/opening' && method === 'GET') {
+        requirePermission(db, req, 'stock.read');
+        const url = new URL(req.url, 'http://x');
+        return send(res, 200, openingStockRecords(db, { drugCode: url.searchParams.get('drug') }));
+      }
+      if (pathname === '/api/stock/opening' && method === 'POST') {
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req);
+        return send(res, 201, openingStock(db, { ...body, actorId: actor.id }));
+      }
+
+      // ---- tariffs are owner configuration (HM7-15 / HM7-14) --------------------------------------
+      if (pathname === '/api/tariffs' && method === 'POST') {
+        const actor = requirePermission(db, req, 'tariff.manage');
+        const body = await readBody(req);
+        return send(res, 200, upsertTariff(db, { ...body, actorId: actor.id }));
+      }
+
+      // ---- the front-desk queue (HM7-19) ----------------------------------------------------------
+      if (pathname === '/api/checkins' && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        const url = new URL(req.url, 'http://x');
+        if (url.searchParams.get('times') === 'today') return send(res, 200, waitingTimes(db));
+        return send(res, 200, checkinQueue(db, { status: url.searchParams.get('status') }));
+      }
+      if (pathname === '/api/checkins' && method === 'POST') {
+        const actor = requirePermission(db, req, 'patient.read');
+        const body = await readBody(req);
+        return send(res, 201, arriveCheckin(db, { encounterId: Number(body.encounterId), room: body.room ?? null, actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/checkins\/(\d+)\/(call|start|close|leave)$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/checkins\/(\d+)\/(call|start|close|leave)$/);
+        const actor = requirePermission(db, req, 'patient.read');
+        const to = { call: 'called', start: 'in_consultation', close: 'done', leave: 'left' }[m[2]];
+        return send(res, 200, advanceCheckin(db, { checkinId: Number(m[1]), to, actorId: actor.id }));
       }
 
       // ---- nursing records (HM7-20) ----------------------------------------------------------------

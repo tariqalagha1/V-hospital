@@ -1,10 +1,10 @@
 {
   "requirement": "MED-03",
   "scenario": "medication",
-  "build": "d9c1997b4d592c39",
+  "build": "fba1eb3f0bffd3db",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-05T18:10:16.850Z",
+  "capturedAt": "2026-12-09T17:14:14.813Z",
   "steps": [
     {
       "step": "sign-in",

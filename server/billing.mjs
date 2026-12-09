@@ -511,3 +511,31 @@ export function invoiceForEncounter(db, { encounterId, items = [], actorId }) {
   // createInvoice opens its own transaction: the guard above reads committed state, and the write below is atomic
   return createInvoice(db, { patientId: enc.patient_id, encounterId, actorId, lines });
 }
+
+/**
+ * Put an item on the price list, or move its price. The reference keeps its catalogue in `VS_Item`/`VS_PriceList`;
+ * prices are owner configuration, so nothing is invented here — the operator states the price and it is recorded with
+ * who stated it. A dispensed drug is billed from this list (kind 'drug', code = the drug code), which is what makes a
+ * drug billable at a price rather than at zero.
+ */
+export const upsertTariff = (db, { code, description = null, kind = 'service', unitCents, active = true, actorId }) => withTx(db, () => {
+  const clean = String(code ?? '').trim();
+  if (!clean) throw new HttpError(400, 'code_required', 'A tariff needs a code.');
+  if (!['service', 'order', 'drug'].includes(kind)) {
+    throw new HttpError(400, 'bad_kind', 'A tariff is a service, an order or a drug.');
+  }
+  const price = Number(unitCents);
+  if (!Number.isInteger(price) || price < 0) throw new HttpError(400, 'bad_price', 'Price must be integer cents ≥ 0.');
+  const text = description == null || String(description).trim() === '' ? clean : String(description).trim();
+  const existing = db.prepare('select * from price_item where code = ?').get(clean);
+  if (existing) {
+    db.prepare('update price_item set description = ?, kind = ?, unit_cents = ?, active = ? where code = ?')
+      .run(text, kind, price, active ? 1 : 0, clean);
+  } else {
+    db.prepare('insert into price_item (code, description, kind, unit_cents, active) values (?, ?, ?, ?, ?)')
+      .run(clean, text, kind, price, active ? 1 : 0);
+  }
+  audit(db, { actorId, action: 'tariff.upsert', entity: 'price_item', entityId: null,
+    detail: { code: clean, kind, unitCents: price, created: !existing } });
+  return db.prepare('select code, description, kind, unit_cents, active from price_item where code = ?').get(clean);
+});

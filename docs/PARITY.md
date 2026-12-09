@@ -56,7 +56,7 @@ Evidence:
 | Medical | Imaging_Edit | **PARTIAL** | radiology workspace: imaging order -> worklist -> findings/impression draft -> authorised finalisation -> immutable final report (verified in packaged Electron) | no image storage, no viewer, no measurement/annotation editing of the image itself |
 | Medical | DrugPrescriptions | **MATCHED** | catalogue-backed prescribing (defaults from the drug entry), allergy screening on name and drug class, major interactions refused, moderate interactions allowed + warned + audited, cancel requires a reason, dispense recorded append-only with dispenser identity | no weight/renal dose calculation, no e-prescribing transmission, no prescribing templates |
 | Medical | Pharmacy | **PARTIAL** | prescribing with interaction/allergy screening, partial dispensing, returns, a recorded pharmacist verification that binds a controlled dispense to a named person, and an append-only controlled-drug register with the balance struck after each dispense | no e-prescription transmission; interaction coverage is the curated set |
-| Medical | BillableDrugs | **MISSING** | — | no billing catalogue |
+| Medical | BillableDrugs | **MISSING** | a drug on the price list is billed from it once per dispense: the line keeps the tariff code, the tariff price and units × price; a second reconcile adds nothing | no non-billable drug list (HM7-16) and no package/BOM pricing |
 | Medical | BillableItems | **PARTIAL** | a price list, and encounter billing from it: the line keeps the tariff code and price, quantity multiplies the tariff, unknown codes are refused, and one tariff cannot be billed twice on an encounter | no insurance/copayer split on the generated invoice, no automatic invoice at encounter close |
 | Medical | NotBillableDrugs | **MISSING** | — | no billing catalogue |
 | Medical | Inpatients | **MISSING** | — | encounter.kind supports 'inpatient' but no ward/bed/admission management |
@@ -73,7 +73,7 @@ Evidence:
 | ERP | CompanyModule | **PARTIAL** | company record (name, legal name, tax id, commercial registration, contact and address, currency, default tax), bank master with SWIFT, the accounts held at those banks, and — as an approved enhancement — a verified double-entry general ledger with periods, reversals, trial balance and reconciliations | not reproduced: BOMs and recipes (`ERP_CompanyModule_BOMs`, `ERP_CompanyModule_Recipes`), the initial-stock edit screen (`CompanyModule_InitialStock_Edit`) and the company reports (`Base_ReportsCompanyModule_Access`), which the reference lists as UI permissions |
 | ERP | CompanyModule_Transfer | **PARTIAL** | transfers between the company's accounts with separate source and destination amounts (a charge or conversion is recorded rather than rounded away), a shared transfer group, the free-text "transferred by", both legs written atomically, and the difference booked against the bank-charge account when a ledger exists | the reference also permits editing and deleting a transfer (`ERP_CompanyModule_Transfer_Edit`/`_Delete`); this system keeps money movements append-only and offers no edit or delete — a deliberate divergence recorded rather than copied |
 | ERP | BankingModule | **MISSING** | — | no banking |
-| ERP | InitialStock | **PARTIAL** | opening balances seeded as a receipt movement; stock take document (snapshot, counted vs expected, variance, single posting through stock.adjust, immutable once posted, append-only audit) and a valuation view verified in packaged Electron | lot cost is not captured on receipt, so a valuation reports cost only where a cost exists (the seeded lots carry none); no barcode scanning and no per-location counts |
+| ERP | InitialStock | **PARTIAL** | opening quantities stated once per drug and lot with their cost, append-only, accepted only into an empty shelf; batches and on-hand written together | no per-location stock ledger — the opening is hospital-wide |
 | ERP | PurchasesModule | **MISSING** | — | no purchasing |
 | ERP | PurchasesModule_Invoices | **MISSING** | — | no purchasing |
 | ERP | PurchasesModule_Orders | **MISSING** | — | no purchasing |
@@ -94,7 +94,7 @@ Evidence:
 | Base | TouchApp | **MISSING** | — | no kiosk/touch surface |
 | Office | Calendar | **PARTIAL** | resources (room/chair/bed/bay/equipment), opening hours per weekday, holiday closure, 30-minute slot derivation, booking, reschedule with version guard, cancel/complete/no-show, append-only appointment history (trigger-protected), role-based permissions | no calendar UI (API only); no recurrence, reminders or drag-and-drop; no multi-resource day view; slots are fixed at 30 minutes |
 | Office | Contacts | **MISSING** | — | no contact directory beyond staff |
-| Office | Checkins | **MISSING** | — | no check-in |
+| Office | Checkins | **MISSING** | an arrival per encounter with a daily queue number and stamped transitions (waiting → called → in consultation → done/left), a status board and a derived waiting time | no automatic check-in from an appointment and no display board |
 | Office | OfficeModule | **MISSING** | — | module absent |
 | Communication | CommunicationModule | **MISSING** | — | no internal messaging / campaigns |
 | Messaging | MessagingModule | **MISSING** | — | HL7 v2 message transport (interface engine) is still absent: VH has the HL7 tables and a parser but no inbound/outbound transport. The internal communications module (threads, participants, unread marks) is an approved enhancement and deliberately NOT counted here. |
@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-12-05T17:53:54.434Z._
+_Generated 2026-12-09T16:54:32.221Z._

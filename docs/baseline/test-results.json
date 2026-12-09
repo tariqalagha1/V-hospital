@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-09T16:47:07.276Z",
-  "finishedAt": "2026-12-09T16:50:00.349Z",
-  "suites": 42,
-  "suitesPassed": 42,
+  "startedAt": "2026-12-09T17:02:20.378Z",
+  "finishedAt": "2026-12-09T17:05:40.942Z",
+  "suites": 43,
+  "suitesPassed": 43,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 557,
-  "assertionsPassed": 557,
+  "assertions": 568,
+  "assertionsPassed": 568,
   "allGreen": true,
   "results": [
     {
@@ -296,6 +296,16 @@
       "passed": 10,
       "total": 10,
       "raw": "10/10 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "medical B",
+      "file": "test/medical-b-test.mjs",
+      "exitCode": 0,
+      "passed": 11,
+      "total": 11,
+      "raw": "11/11 passed",
       "failures": [],
       "verdict": "PASS"
     },

@@ -1,10 +1,10 @@
 {
   "requirement": "HM7-13",
   "scenario": "pharmacy",
-  "build": "85045308892098a6",
+  "build": "b6ac797e50b5f2a9",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T21:10:01.182Z",
+  "capturedAt": "2026-12-09T21:52:33.087Z",
   "seconds": 34,
   "steps": [
     {

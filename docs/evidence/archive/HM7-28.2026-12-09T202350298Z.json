@@ -1,0 +1,39 @@
+{
+  "requirement": "HM7-28",
+  "scenario": "company",
+  "build": "cc370cacd8e76529",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-09T20:23:50.298Z",
+  "seconds": 31,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "billing"
+    },
+    {
+      "step": "stage-two-accounts",
+      "value": "two accounts staged"
+    },
+    {
+      "step": "open-company",
+      "value": "company"
+    },
+    {
+      "step": "save-the-company-record",
+      "value": "PASS Company record saved"
+    },
+    {
+      "step": "add-a-bank",
+      "value": "PASS Bank added"
+    },
+    {
+      "step": "transfer-with-two-sides",
+      "value": "PASS Transferred $1000.00 → $998.00 (difference $2.00)"
+    },
+    {
+      "step": "record-verified-in-the-database",
+      "value": "PASS company saved, bank listed, transfer 100000→99800 by A. Accountant"
+    }
+  ]
+}

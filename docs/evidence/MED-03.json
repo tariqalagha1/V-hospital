@@ -1,11 +1,11 @@
 {
   "requirement": "MED-03",
   "scenario": "medication",
-  "build": "cc370cacd8e76529",
+  "build": "b6ac797e50b5f2a9",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T20:06:46.678Z",
-  "seconds": 22,
+  "capturedAt": "2026-12-09T21:42:35.251Z",
+  "seconds": 31,
   "steps": [
     {
       "step": "sign-in",
@@ -16,20 +16,20 @@
       "value": "encounter=4 rx=1"
     },
     {
-      "step": "open-laboratory",
-      "value": "laboratory"
+      "step": "open-pharmacy",
+      "value": "pharmacy"
     },
     {
-      "step": "collect-specimen",
-      "value": "ERROR: Cannot read properties of undefined (reading 'orderId')"
+      "step": "dispense-4",
+      "value": "Dispensed 4 × Amoxicillin — partially_dispensed | dispensed=undefined status=partially_dispensed"
     },
     {
-      "step": "enter-result",
-      "value": "ERROR: Cannot read properties of undefined (reading 'orderId')"
+      "step": "dispense-6",
+      "value": "Dispensed 6 × Amoxicillin — dispensed | dispensed=undefined status=dispensed"
     },
     {
-      "step": "database-state",
-      "value": "ERROR: Cannot read properties of undefined (reading 'orderId')"
+      "step": "cumulative-and-charge",
+      "value": "PASS rxStatus=dispensed charged=10 invoice=1"
     }
   ]
 }

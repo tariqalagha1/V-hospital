@@ -1,10 +1,10 @@
 {
   "requirement": "HM7-29",
   "scenario": "company",
-  "build": "cc370cacd8e76529",
+  "build": "b6ac797e50b5f2a9",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T20:23:50.299Z",
+  "capturedAt": "2026-12-09T21:49:31.441Z",
   "seconds": 31,
   "steps": [
     {

@@ -1,0 +1,43 @@
+{
+  "requirement": "GUI-04",
+  "scenario": "appointments",
+  "build": "cc370cacd8e76529",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-09T20:19:09.259Z",
+  "seconds": 43,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "doctor"
+    },
+    {
+      "step": "open-appointments",
+      "value": "appointments"
+    },
+    {
+      "step": "choose-patient-and-slot",
+      "value": "staged 2026-12-10 09:00 room=Treatment Chair 1 · chair"
+    },
+    {
+      "step": "book",
+      "value": "Booked 09:00 on 2026-12-10 for MRN-100245 id=1"
+    },
+    {
+      "step": "overlap-refused",
+      "value": "PASS That slot is already taken for this room (still one booking at that instant)"
+    },
+    {
+      "step": "reschedule",
+      "value": "PASS moved to 11:00 local"
+    },
+    {
+      "step": "cancel",
+      "value": "PASS cancelled id=1 at 2026-12-10T08:00:00.000Z"
+    },
+    {
+      "step": "day-list-state",
+      "value": "PASS day=2026-12-10 rows=1 booked=0 cancelled=1 times=08:00"
+    }
+  ]
+}

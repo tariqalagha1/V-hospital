@@ -34,8 +34,10 @@ function buildHash() {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      // .cjs is what the Electron layer actually ships — main, verify, verdict — so it belongs in the identity
-      else if (/\.(mjs|cjs|js|sql|html|css|json)$/.test(entry.name)) files.push(full);
+      // .cjs is what the Electron layer ships — main and verdict — so it belongs in the identity.
+      // desktop/verify.cjs is the measuring instrument, not the product: wording changes there re-stamped every
+      // clinical evidence file and buried real staleness in churn, so it is excluded from the product hash.
+      else if (/\.(mjs|cjs|js|sql|html|css|json)$/.test(entry.name) && entry.name !== 'verify.cjs') files.push(full);
     }
   };
   for (const t of ['server', 'web', 'db', 'desktop']) {

@@ -1,0 +1,55 @@
+{
+  "requirement": "HM7-19",
+  "scenario": "medicalB",
+  "build": "cc370cacd8e76529",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-09T20:25:38.293Z",
+  "seconds": 46,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "admin"
+    },
+    {
+      "step": "create-a-drug",
+      "value": "staged drug SCN-7006"
+    },
+    {
+      "step": "open-pharmacy",
+      "value": "pharmacy"
+    },
+    {
+      "step": "record-opening-stock",
+      "value": "PASS Opened 1 lot(s) worth $24.00"
+    },
+    {
+      "step": "the-shelf-is-no-longer-empty",
+      "value": "PASS Refused: that drug already has stock — record a receipt"
+    },
+    {
+      "step": "open-billing",
+      "value": "billing"
+    },
+    {
+      "step": "price-the-drug",
+      "value": "PASS Saved SCN-7006 at $4.50"
+    },
+    {
+      "step": "open-reception",
+      "value": "reception"
+    },
+    {
+      "step": "check-a-patient-in",
+      "value": "PASS Checked in Q-20261209-001 (Yusuf Karam)"
+    },
+    {
+      "step": "call-and-close-the-visit",
+      "value": "PASS Q-20261209-001 done · waited 0 min"
+    },
+    {
+      "step": "the-record-carries-all-three",
+      "value": "PASS opening 12 units at 200c · tariff 450c"
+    }
+  ]
+}

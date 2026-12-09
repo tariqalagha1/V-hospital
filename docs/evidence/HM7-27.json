@@ -1,10 +1,10 @@
 {
   "requirement": "HM7-27",
   "scenario": "medicalC",
-  "build": "cc370cacd8e76529",
+  "build": "b6ac797e50b5f2a9",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T20:26:18.290Z",
+  "capturedAt": "2026-12-09T21:51:59.158Z",
   "seconds": 40,
   "steps": [
     {

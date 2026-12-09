@@ -1,0 +1,35 @@
+{
+  "requirement": "MED-02",
+  "scenario": "medication",
+  "build": "cc370cacd8e76529",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-09T20:06:46.675Z",
+  "seconds": 22,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "doctor"
+    },
+    {
+      "step": "stage-prescription",
+      "value": "encounter=4 rx=1"
+    },
+    {
+      "step": "open-laboratory",
+      "value": "laboratory"
+    },
+    {
+      "step": "collect-specimen",
+      "value": "ERROR: Cannot read properties of undefined (reading 'orderId')"
+    },
+    {
+      "step": "enter-result",
+      "value": "ERROR: Cannot read properties of undefined (reading 'orderId')"
+    },
+    {
+      "step": "database-state",
+      "value": "ERROR: Cannot read properties of undefined (reading 'orderId')"
+    }
+  ]
+}

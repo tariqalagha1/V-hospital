@@ -1,0 +1,45 @@
+{
+  "requirement": "HM7-09",
+  "scenario": "nursing",
+  "build": "954813b1b97ea03c",
+  "ok": false,
+  "failed": [
+    "reject-the-specimen-with-a-reason"
+  ],
+  "capturedAt": "2026-12-09T21:36:30.163Z",
+  "seconds": 28,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "physician"
+    },
+    {
+      "step": "stage-a-controlled-prescription",
+      "value": "staged prescription 1"
+    },
+    {
+      "step": "open-wards",
+      "value": "wards"
+    },
+    {
+      "step": "record-a-shift-note",
+      "value": "PASS Note recorded for encounter 1"
+    },
+    {
+      "step": "record-the-handover",
+      "value": "PASS Handover recorded"
+    },
+    {
+      "step": "open-laboratory",
+      "value": "ERROR: Cannot read properties of undefined (reading 'encId')"
+    },
+    {
+      "step": "reject-the-specimen-with-a-reason",
+      "value": "FAIL no reject button"
+    },
+    {
+      "step": "the-record-carries-all-three",
+      "value": "PASS note by Dr. Layla Haddad (shift night), handover by Dr. Layla Haddad"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "requirement": "MED-03",
+  "scenario": "medication",
+  "build": "954813b1b97ea03c",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-09T21:29:09.392Z",
+  "seconds": 31,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "doctor"
+    },
+    {
+      "step": "stage-prescription",
+      "value": "encounter=4 rx=1"
+    },
+    {
+      "step": "open-pharmacy",
+      "value": "pharmacy"
+    },
+    {
+      "step": "dispense-4",
+      "value": "Dispensed 4 × Amoxicillin — partially_dispensed | dispensed=undefined status=partially_dispensed"
+    },
+    {
+      "step": "dispense-6",
+      "value": "Dispensed 6 × Amoxicillin — dispensed | dispensed=undefined status=dispensed"
+    },
+    {
+      "step": "cumulative-and-charge",
+      "value": "PASS rxStatus=dispensed charged=10 invoice=1"
+    }
+  ]
+}

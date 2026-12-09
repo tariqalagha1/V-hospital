@@ -1,11 +1,11 @@
 {
   "requirement": "GUI-06",
   "scenario": "messages",
-  "build": "567031f81559ef6f",
+  "build": "b6ac797e50b5f2a9",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T21:16:19.774Z",
-  "seconds": 40,
+  "capturedAt": "2026-12-09T21:46:07.859Z",
+  "seconds": 34,
   "steps": [
     {
       "step": "sign-in",

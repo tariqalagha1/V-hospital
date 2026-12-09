@@ -1,0 +1,39 @@
+{
+  "requirement": "GUI-01",
+  "scenario": "wards",
+  "build": "954813b1b97ea03c",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-09T21:29:46.356Z",
+  "seconds": 37,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "nurse"
+    },
+    {
+      "step": "open-wards",
+      "value": "wards"
+    },
+    {
+      "step": "find-patient",
+      "value": "hits=5"
+    },
+    {
+      "step": "admit",
+      "value": "Admitted MRN-100245 to A-1"
+    },
+    {
+      "step": "transfer",
+      "value": "Transferred to A-2"
+    },
+    {
+      "step": "discharge",
+      "value": "Discharged Karim Dawood from A-2"
+    },
+    {
+      "step": "board-state",
+      "value": "wards=1 beds=4 occupied=0 free=4 admissions=1"
+    }
+  ]
+}

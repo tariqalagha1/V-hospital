@@ -1,0 +1,47 @@
+{
+  "requirement": "HM7-36",
+  "scenario": "suppliercredit",
+  "build": "954813b1b97ea03c",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-09T21:34:51.466Z",
+  "seconds": 34,
+  "steps": [
+    {
+      "step": "sign-in-supply",
+      "value": "physician"
+    },
+    {
+      "step": "stage-supply",
+      "value": "staged return SR-20261209-0001 (1000c)"
+    },
+    {
+      "step": "sign-in-billing",
+      "value": "billing"
+    },
+    {
+      "step": "stage-invoice",
+      "value": "staged invoice CR-INV-1796852078732 total 5000c"
+    },
+    {
+      "step": "open-payables",
+      "value": "payables"
+    },
+    {
+      "step": "issue-credit-note",
+      "value": "PASS Issued SC-20261209-0001 for $10.00 — no cash moved"
+    },
+    {
+      "step": "apply-credit-to-invoice",
+      "value": "PASS Applied $10.00 of SC-20261209-0001 — invoice now $40.00 outstanding, no cash moved"
+    },
+    {
+      "step": "invoice-reflects-credit-not-payment",
+      "value": "PASS invoice CR-INV-1796852078732 credited 1000c, paid 0c, outstanding 4000c, payment rows 0"
+    },
+    {
+      "step": "credit-shows-in-ap",
+      "value": "PASS SC-20261209-0001 state applied unapplied 0"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "requirement": "HM7-13",
+  "scenario": "pharmacy",
+  "build": "954813b1b97ea03c",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-09T21:39:00.925Z",
+  "seconds": 34,
+  "steps": [
+    {
+      "step": "sign-in-doctor",
+      "value": "physician"
+    },
+    {
+      "step": "stage-a-controlled-prescription",
+      "value": "staged 1"
+    },
+    {
+      "step": "switch-to-the-pharmacist",
+      "value": "signed in as pharmacist"
+    },
+    {
+      "step": "open-pharmacy",
+      "value": "pharmacy"
+    },
+    {
+      "step": "verify-the-controlled-prescription",
+      "value": "PASS Verified prescription 1 (Morphine sulfate)"
+    },
+    {
+      "step": "dispense-then-check-the-register",
+      "value": "ERROR: reg.find is not a function"
+    }
+  ]
+}

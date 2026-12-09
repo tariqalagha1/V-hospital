@@ -18,6 +18,7 @@
  *   node scripts/gate.mjs --next     next outstanding requirement id
  */
 
+import { baselineIntegrity } from './suite-registry.mjs';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
@@ -67,8 +68,11 @@ const reqs = queue.requirements ?? [];
 const build = buildHash();
 
 const baseline = readJson(path.join(root, 'docs/baseline/test-results.json'));
+// the baseline is judged against the suite registry, so a suite that stopped printing a summary, or one
+// that was quietly removed, fails the gate instead of lowering the bar
+const integrity = baselineIntegrity(baseline);
 const baselineGreen = Boolean(baseline && baseline.allGreen === true
-  && baseline.assertionsPassed === baseline.assertions);
+  && baseline.assertionsPassed === baseline.assertions && integrity.ok);
 const suiteResults = new Map();
 if (Array.isArray(baseline?.results)) for (const r of baseline.results) suiteResults.set(String(r.suite ?? r.name ?? ''), r);
 
@@ -208,5 +212,6 @@ for (const f of failing) console.log(`  REJECTED   ${f.id} (${f.status}) — ${f
 for (const id of removed) console.log(`  REJECTED   approved requirement ${id} was removed from the queue`);
 for (const s of shrunk) console.log(`  REJECTED   ${s}`);
 console.log(`baseline: ${baselineGreen ? 'green' : 'NOT GREEN'}${baseline ? ` (${baseline.suitesPassed} suites, ${baseline.assertionsPassed} assertions)` : ' (no results file)'}`);
+if (!integrity.ok) for (const p of integrity.problems) console.log(`  baseline rejected: ${p}`);
 console.log(passed ? 'GATE PASSED' : 'GATE FAILED — mandatory work outstanding or evidence unacceptable');
 process.exit(passed ? 0 : 1);

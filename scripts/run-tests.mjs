@@ -18,49 +18,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'docs', 'baseline', 'test-results.json');
 
-const SUITES = [
-  ['ai', 'ai/test/self-test.mjs'],
-  ['auth', 'test/auth-test.mjs'],
-  ['mfa', 'test/mfa-test.mjs'],
-  ['security', 'test/security-test.mjs'],
-  ['orders', 'test/orders-test.mjs'],
-  ['hl7', 'test/hl7-test.mjs'],
-  ['parity-c4', 'test/parity-c4.mjs'],
-  ['pharmacy', 'test/pharmacy-test.mjs'],
-  ['billing', 'test/billing-test.mjs'],
-  ['finance', 'test/finance-test.mjs'],
-  ['stock', 'test/stock-test.mjs'],
-  ['scheduling', 'test/scheduling-test.mjs'],
-  ['harness-verdict', 'test/harness-verdict-test.mjs'],
-  ['scheduling-zone', 'test/scheduling-zone-test.mjs'],
-  ['insurance', 'test/insurance-test.mjs'],
-  ['wards', 'test/wards-test.mjs'],
-  ['nursing', 'test/nursing-test.mjs'],
-  ['lab', 'test/lab-test.mjs'],
-  ['forms', 'test/forms-test.mjs'],
-  ['registration', 'test/registration-test.mjs'],
-  ['tasks', 'test/tasks-test.mjs'],
-  ['comms', 'test/comms-test.mjs'],
-  ['reports', 'test/reports-test.mjs'],
-  ['stocktake', 'test/stocktake-test.mjs'],
-  ['returns', 'test/returns-test.mjs'],
-  ['credits', 'test/credits-test.mjs'],
-  ['general ledger', 'test/gl-test.mjs'],
-  ['company', 'test/company-test.mjs'],
-  ['medical A', 'test/medical-a-test.mjs'],
-  ['optical', 'test/optical-test.mjs'],
-  ['dispensing', 'test/dispensing-test.mjs'],
-  ['banking', 'test/banking-test.mjs'],
-  ['payables', 'test/payables-test.mjs'],
-  ['revenue', 'test/revenue-integrity-test.mjs'],
-  ['medunits', 'test/medunits-test.mjs'],
-  ['deposits', 'test/deposits-test.mjs'],
-  ['procurement', 'test/procurement-test.mjs'],
-  ['exports', 'test/exports-test.mjs'],
-  ['secrets', 'test/secrets-test.mjs'],
-  ['atomicity', 'test/atomicity-test.mjs'],
-  ['api', 'test/api-test.mjs'],
-];
+import { SUITES, summarise } from './suite-registry.mjs';
+
 
 // every wording the suites actually use, most specific first
 const PATTERNS = [
@@ -99,30 +58,27 @@ for (const [name, file] of SUITES) {
   console.log(`${verdict}  ${parsed ? `${parsed.passed}/${parsed.total}` : 'no summary'}${failures.length ? `  ${failures.length} FAIL line(s)` : ''}`);
 }
 
-const counted = results.filter((r) => r.verdict !== 'UNPARSED');
-const totalPassed = counted.reduce((s, r) => s + (r.passed ?? 0), 0);
-const totalAssertions = counted.reduce((s, r) => s + (r.total ?? 0), 0);
-const ok = results.every((r) => r.verdict === 'PASS');
-
+const summary = summarise(results);
 const report = {
   startedAt: started,
   finishedAt: new Date().toISOString(),
-  suites: results.length,
-  suitesPassed: results.filter((r) => r.verdict === 'PASS').length,
-  suitesUnparsed: results.filter((r) => r.verdict === 'UNPARSED').map((r) => r.suite),
-  assertions: totalAssertions,
-  assertionsPassed: totalPassed,
-  allGreen: ok,
+  suites: summary.suites,
+  suitesPassed: summary.suitesPassed,
+  suitesUnparsed: summary.suitesUnparsed,
+  suitesMissing: summary.suitesMissing,
+  assertions: summary.assertions,
+  assertionsPassed: summary.assertionsPassed,
+  allGreen: summary.ok,
   results,
 };
 await fs.mkdir(path.dirname(OUT), { recursive: true });
 await fs.writeFile(OUT, JSON.stringify(report, null, 2) + '\n', 'utf-8');
 
-console.log(`\n${report.suitesPassed}/${report.suites} suites passing · ${totalPassed}/${totalAssertions} assertions`);
-if (!ok) {
+console.log('\n' + summary.line);
+if (!summary.ok) {
   for (const r of results.filter((x) => x.verdict !== 'PASS')) {
     console.log(`  ${r.suite}: ${r.verdict} (exit ${r.exitCode})${r.failures.length ? ' :: ' + r.failures.join(' | ') : ''}`);
   }
 }
 console.log('written', path.relative(ROOT, OUT));
-process.exit(ok ? 0 : 1);
+process.exit(summary.ok ? 0 : 1);

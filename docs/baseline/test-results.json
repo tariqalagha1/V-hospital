@@ -1,11 +1,12 @@
 {
-  "startedAt": "2026-12-05T17:58:49.344Z",
-  "finishedAt": "2026-12-05T18:01:43.270Z",
-  "suites": 41,
-  "suitesPassed": 41,
+  "startedAt": "2026-12-09T16:47:07.276Z",
+  "finishedAt": "2026-12-09T16:50:00.349Z",
+  "suites": 42,
+  "suitesPassed": 42,
   "suitesUnparsed": [],
-  "assertions": 550,
-  "assertionsPassed": 550,
+  "suitesMissing": [],
+  "assertions": 557,
+  "assertionsPassed": 557,
   "allGreen": true,
   "results": [
     {
@@ -415,6 +416,16 @@
       "passed": 16,
       "total": 16,
       "raw": "16/16 passed",
+      "failures": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "baseline guard",
+      "file": "test/baseline-guard-test.mjs",
+      "exitCode": 0,
+      "passed": 7,
+      "total": 7,
+      "raw": "7/7 passed",
       "failures": [],
       "verdict": "PASS"
     }

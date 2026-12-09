@@ -78,5 +78,10 @@ md.push(`_Generated ${new Date().toISOString()}._`);
 writeFileSync('docs/PARITY.md', md.join('\n'));
 const summary = { pct: Number(pct.toFixed(1)), score: Number(score.toFixed(1)), total, tally };
 writeFileSync('docs/parity-score.json', JSON.stringify(summary, null, 2));
+// the same figure is written back into parity.json: a stale copy there once made the backlog report 31.34% while the
+// ledger said 36.6%, and two sources of truth for one number is how that happens
+const parityDoc = JSON.parse(readFileSync('docs/parity.json', 'utf8'));
+parityDoc.score = { weighted: Number(score.toFixed(1)), surfaces: total, percent: summary.pct };
+writeFileSync('docs/parity.json', JSON.stringify(parityDoc, null, 2) + String.fromCharCode(10));
 console.log(JSON.stringify(summary, null, 2));
 console.log('\nby module:', JSON.stringify(Object.fromEntries(Object.entries(byModule).map(([m, v]) => [m, `${((v.score / v.n) * 100).toFixed(0)}%`])), null, 0));

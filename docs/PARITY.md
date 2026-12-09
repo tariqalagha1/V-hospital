@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-12-09T18:32:07.047Z._
+_Generated 2026-12-09T19:26:32.244Z._

@@ -68,7 +68,7 @@
       "feature": "Diagnoses",
       "status": "MATCHED",
       "vh": "ICD-10 catalogue search (code/label/chapter), per-encounter recording with certainty and a single primary flag, duplicate refusal, audited",
-      "gap": "starter catalogue is 20 hand-authored codes vs HM7's shipped ICD-10 compilation (~10 MB) \u2014 content, not mechanism; no code hierarchy",
+      "gap": "starter catalogue is 20 hand-authored codes vs HM7's shipped ICD-10 compilation (~10 MB) — content, not mechanism; no code hierarchy",
       "examined": true
     },
     {
@@ -91,7 +91,7 @@
       "module": "Medical",
       "feature": "Laboratory",
       "status": "PARTIAL",
-      "vh": "order \u2192 specimen \u2192 result, catalogue-driven flags, critical-list, a worklist filtered by order and specimen status, and rejection recorded with its reason",
+      "vh": "order → specimen → result, catalogue-driven flags, critical-list, a worklist filtered by order and specimen status, and rejection recorded with its reason",
       "gap": "no analyser interface; starter catalogue rather than the reference 169 tests",
       "examined": true
     },
@@ -139,7 +139,7 @@
       "module": "Medical",
       "feature": "BillableDrugs",
       "status": "MISSING",
-      "vh": "a drug on the price list is billed from it once per dispense: the line keeps the tariff code, the tariff price and units \u00d7 price; a second reconcile adds nothing",
+      "vh": "a drug on the price list is billed from it once per dispense: the line keeps the tariff code, the tariff price and units × price; a second reconcile adds nothing",
       "gap": "no non-billable drug list (HM7-16) and no package/BOM pricing",
       "examined": false
     },
@@ -251,7 +251,7 @@
       "module": "ERP",
       "feature": "CompanyModule",
       "status": "PARTIAL",
-      "vh": "company record (name, legal name, tax id, commercial registration, contact and address, currency, default tax), bank master with SWIFT, the accounts held at those banks, and \u2014 as an approved enhancement \u2014 a verified double-entry general ledger with periods, reversals, trial balance and reconciliations",
+      "vh": "company record (name, legal name, tax id, commercial registration, contact and address, currency, default tax), bank master with SWIFT, the accounts held at those banks, and — as an approved enhancement — a verified double-entry general ledger with periods, reversals, trial balance and reconciliations",
       "gap": "not reproduced: BOMs and recipes (`ERP_CompanyModule_BOMs`, `ERP_CompanyModule_Recipes`), the initial-stock edit screen (`CompanyModule_InitialStock_Edit`) and the company reports (`Base_ReportsCompanyModule_Access`), which the reference lists as UI permissions",
       "examined": true
     },
@@ -260,7 +260,7 @@
       "feature": "CompanyModule_Transfer",
       "status": "PARTIAL",
       "vh": "transfers between the company's accounts with separate source and destination amounts (a charge or conversion is recorded rather than rounded away), a shared transfer group, the free-text \"transferred by\", both legs written atomically, and the difference booked against the bank-charge account when a ledger exists",
-      "gap": "the reference also permits editing and deleting a transfer (`ERP_CompanyModule_Transfer_Edit`/`_Delete`); this system keeps money movements append-only and offers no edit or delete \u2014 a deliberate divergence recorded rather than copied",
+      "gap": "the reference also permits editing and deleting a transfer (`ERP_CompanyModule_Transfer_Edit`/`_Delete`); this system keeps money movements append-only and offers no edit or delete — a deliberate divergence recorded rather than copied",
       "examined": true
     },
     {
@@ -328,7 +328,7 @@
       "module": "ERP",
       "feature": "PurchasesModule_Returns",
       "status": "PARTIAL",
-      "vh": "Supplier returns name the goods-receipt line and batch, cap at received\u2212returned, take units out of that batch, and now become an AP credit memo: supplier_credit per return (one only, append-only), allocations against supplier invoices that reduce outstanding without any cash movement, a separately authorised supplier refund that deposits through the ledger, and invoice balances that count credits alongside payments (v33). Stock-take re-baselining keeps the count as history and forces a recount (v34).",
+      "vh": "Supplier returns name the goods-receipt line and batch, cap at received−returned, take units out of that batch, and now become an AP credit memo: supplier_credit per return (one only, append-only), allocations against supplier invoices that reduce outstanding without any cash movement, a separately authorised supplier refund that deposits through the ledger, and invoice balances that count credits alongside payments (v33). Stock-take re-baselining keeps the count as history and forces a recount (v34).",
       "gap": "The original return and credit-note screens, their printed documents and the GL posting of the credit are not reproduced; the credit is an AP document only until the general ledger exists (HM7-28/29).",
       "examined": true
     },
@@ -366,7 +366,7 @@
       "module": "ERP",
       "feature": "SalesModule_Invoices_Change",
       "status": "ENHANCED",
-      "vh": "a wrong invoice is corrected by voiding it and issuing a credit note plus a replacement \u2014 the original number, its lines and the reason stay in the record, and the ledger sees both entries",
+      "vh": "a wrong invoice is corrected by voiding it and issuing a credit note plus a replacement — the original number, its lines and the reason stay in the record, and the ledger sees both entries",
       "gap": "no line-level credit notes, no adjustments history view, no approval workflow",
       "examined": true,
       "evidence": [
@@ -468,7 +468,7 @@
       "module": "Office",
       "feature": "Checkins",
       "status": "MISSING",
-      "vh": "an arrival per encounter with a daily queue number and stamped transitions (waiting \u2192 called \u2192 in consultation \u2192 done/left), a status board and a derived waiting time",
+      "vh": "an arrival per encounter with a daily queue number and stamped transitions (waiting → called → in consultation → done/left), a status board and a derived waiting time",
       "gap": "transitions and a timed board exist; the reference also offers edit, delete and a per-medic view (`Medical_Checkins_Edit`, `_Delete`, `_ViewAllMedics`), which are not reproduced",
       "examined": false
     },
@@ -550,7 +550,7 @@
       "feature": "HL7 v2",
       "status": "PARTIAL",
       "vh": "MLLP listener, v2 parser, inbound ADT^A01/A04/A08, ORM^O01, ORU^R01 with ACKs, MSH-10 duplicate protection, validation rejects, results land in the orders loop",
-      "gap": "inbound only \u2014 no outbound ADT/ORU, no Z-segments, no encoding-character negotiation, no MLLP-over-TLS",
+      "gap": "inbound only — no outbound ADT/ORU, no Z-segments, no encoding-character negotiation, no MLLP-over-TLS",
       "examined": true
     },
     {
@@ -595,9 +595,9 @@
     }
   ],
   "score": {
-    "weighted": 21.0,
+    "weighted": 24.5,
     "surfaces": 67,
-    "percent": 31.34
+    "percent": 36.6
   },
   "history": [
     {
@@ -605,14 +605,14 @@
       "phase": "P11-R1 scheduling",
       "change": "Office/Calendar MISSING -> PARTIAL (scheduling module, schema v13)",
       "before": {
-        "weighted": 18.0,
+        "weighted": 18,
         "percent": 26.87
       },
       "after": {
         "weighted": 18.5,
         "percent": 27.61
       },
-      "methodology": "unchanged \u2014 same 67 surfaces, same weights"
+      "methodology": "unchanged — same 67 surfaces, same weights"
     },
     {
       "at": "2026-12-01",
@@ -637,7 +637,7 @@
         "percent": 27.61
       },
       "after": {
-        "weighted": 19.0,
+        "weighted": 19,
         "percent": 28.36
       },
       "methodology": "unchanged - same 67 surfaces, same weights",
@@ -646,7 +646,7 @@
     {
       "change": "Reports/printing MISSING -> PARTIAL after the report designer was verified in packaged Electron",
       "before": {
-        "weighted": 19.0,
+        "weighted": 19,
         "surfaces": 67,
         "percent": 28.36
       },
@@ -662,7 +662,7 @@
         "ENHANCED": 3
       },
       "evidence": "docs/evidence/B07.json (harness scenario \"reports\")",
-      "note": "ReportsModule stays MISSING for its own claim \u2014 the 86-template library is genuinely absent; only the cross-cutting reporting/printing capability is scored as partial."
+      "note": "ReportsModule stays MISSING for its own claim — the 86-template library is genuinely absent; only the cross-cutting reporting/printing capability is scored as partial."
     },
     {
       "change": "PurchasesModule_Returns MISSING -> PARTIAL after receipt-linked returns were verified in packaged Electron",
@@ -672,7 +672,7 @@
         "percent": 29.1
       },
       "after": {
-        "weighted": 20.0,
+        "weighted": 20,
         "surfaces": 67,
         "percent": 29.85
       },

@@ -44,6 +44,7 @@ export const SUITES = [
   ['company', 'test/company-test.mjs'],
   ['medical A', 'test/medical-a-test.mjs'],
   ['medical B', 'test/medical-b-test.mjs'],
+  ['medical C', 'test/medical-c-test.mjs'],
   ['optical', 'test/optical-test.mjs'],
   ['dispensing', 'test/dispensing-test.mjs'],
   ['banking', 'test/banking-test.mjs'],

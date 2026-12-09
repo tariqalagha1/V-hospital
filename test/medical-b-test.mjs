@@ -69,7 +69,7 @@ await check('opening stock is refused where the shelf already holds stock', asyn
   const existing = db.prepare('select drug_code from stock_batch where qty > 0 limit 1').get();
   assert(existing, 'the seeded database has stock');
   const r = await physician.post('/api/stock/opening',
-    { lines: [{ drugCode: existing.drug_code, lot: 'OPEN-X', qty: 5, unitCostCents: 100 }] });
+    { lines: [{ drugCode: existing.drug_code, lot: 'OPEN-X', expiresOn: '2030-01-01', qty: 5, unitCostCents: 100 }] });
   eq(r.status, 409, 'refused');
   eq(r.body.error, 'opening_not_empty', 'named');
   assert(r.body.message.includes(existing.drug_code), 'the drug is named');
@@ -95,7 +95,7 @@ await check('opening stock is accepted into an empty shelf, with its cost, once'
   eq(db.prepare('select on_hand from stock_item where drug_code = ?').get(drug).on_hand, 15, 'on hand is the sum');
 
   const again = await physician.post('/api/stock/opening',
-    { lines: [{ drugCode: drug, lot: 'LOT-C', qty: 1, unitCostCents: 100 }] });
+    { lines: [{ drugCode: drug, lot: 'LOT-C', expiresOn: '2032-01-01', qty: 1, unitCostCents: 100 }] });
   eq(again.status, 409, 'a second opening for the same drug is refused');
   return `2 lots · 15 units · ${r.body.totalCostCents}c`;
 });
@@ -110,6 +110,7 @@ await check('opening stock is a statement, not a record that can be edited', asy
   assert(deleteBlocked, 'and cannot be deleted');
   return 'append-only';
 });
+
 
 await check('opening stock validates its lines', async () => {
   const bad = await physician.post('/api/stock/opening', { lines: [] });
@@ -247,6 +248,29 @@ await check('a check-in is part of the day and is not deleted', async () => {
   return 'not deletable';
 });
 
+
+await check('depleting the opening stock does not make a second opening legal', async () => {
+  const dry = `DRY-${Date.now() % 100000}`;
+  db.prepare(`insert into drug_catalogue (code, name, form, strength, route, default_dose, default_freq, is_controlled,
+              is_active, dispense_unit) values (?, 'Depletion Test', 'tablet', '5mg', 'PO', '1', 'daily', 0, 1, 'TABLET')`).run(dry);
+  const opened = await physician.post('/api/stock/opening',
+    { lines: [{ drugCode: dry, lot: 'DRY-1', expiresOn: '2030-01-01', qty: 3, unitCostCents: 100 }] });
+  eq(opened.status, 201, `open (${JSON.stringify(opened.body).slice(0, 120)})`);
+
+  const rx = await physician.post(`/api/encounters/${enc.id}/prescriptions`,
+    { drugCode: dry, dose: '1', route: 'PO', frequency: 'daily', quantityUnits: 3 });
+  assert([200, 201].includes(rx.status), 'prescribe the opened stock');
+  const drained = await nurse.post(`/api/prescriptions/${rx.body.prescription.id}/dispense`, { units: 3 });
+  assert([200, 201].includes(drained.status), `drain (${JSON.stringify(drained.body).slice(0, 140)})`);
+  eq(db.prepare('select coalesce(sum(qty),0) as q from stock_batch where drug_code = ?').get(dry).q, 0, 'the shelf is empty');
+
+  const again = await physician.post('/api/stock/opening',
+    { lines: [{ drugCode: dry, lot: 'DRY-2', expiresOn: '2031-01-01', qty: 5, unitCostCents: 100 }] });
+  eq(again.status, 409, `a second opening is refused (${JSON.stringify(again.body).slice(0, 160)})`);
+  eq(again.body.error, 'opening_not_empty', 'named');
+  return `refused at zero on hand: ${again.body.message}`;
+});
+
 /* ------------------------------------------------------------------ report */
 
 const passed = results.length - failed;
@@ -259,5 +283,6 @@ ${failed} failing`);
 try { await app.server.close?.(); } catch { /* already closed */ }
 try { await app.close?.(); } catch { /* already closed */ }
 try { await mock.close?.(); } catch { /* already closed */ }
-try { await fs.rm(tmp, { recursive: true, force: true }); } catch { /* handle still open */ }
+try { await fs.rm(tmp, { recursive: true, force: true })
+  .catch((err) => console.warn(`WARN teardown: ${err?.code ?? err?.message}`)); } catch { /* handle still open */ }
 process.exit(failed ? 1 : 0);

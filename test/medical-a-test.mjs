@@ -93,6 +93,7 @@ await check('billing an unknown tariff is refused rather than priced at zero', a
   return 'refused: unknown_tariff';
 });
 
+
 /* ------------------------------------------------------------------ HM7-20 nursing */
 
 await check('nursing templates are supplied, and a note needs a shift and a body', async () => {
@@ -233,6 +234,40 @@ await check('an ordinary drug still dispenses without a verification step', asyn
   return 'dispensed 1 · no register entry';
 });
 
+await check('the authorised roles are the ones that can do the work', async () => {
+  // nursing records belong to nursing staff (and physicians): a registrar is refused
+  const reg = await as('registrar');
+  const refused = await reg.post('/api/nursing/notes', { encounterId: enc.id, shift: 'day', body: 'Triage note.' });
+  eq(refused.status, 403, 'a registrar cannot write a nursing note');
+
+  // the nurse writes notes but cannot release a controlled drug: verification is a pharmacist/physician act
+  const note = await nurse.post('/api/nursing/notes', { encounterId: enc.id, shift: 'day', body: 'Observed during day shift.' });
+  eq(note.status, 201, 'a nurse writes the note');
+  const cannotVerify = await nurse.post(`/api/prescriptions/${morph}/verify`, {});
+  eq(cannotVerify.status, 403, 'a nurse cannot verify a controlled prescription');
+  const handover = await nurse.post('/api/nursing/handover', { shift: 'day', summary: 'Day handover.' });
+  eq(handover.status, 201, 'and records the handover');
+  return 'registrar refused · nurse writes notes, cannot verify';
+});
+
+await check('cancelling an amended prescription voids the pharmacist check', async () => {
+  const rxId = stage('AMEND-1', 3, true);
+  const v = await physician.post(`/api/prescriptions/${rxId}/verify`, {});
+  eq(v.status, 200, 'the original is verified');
+  const cancel = await physician.post(`/api/prescriptions/${rxId}/cancel`, { reason: 'Dose amended' });
+  assert([200, 201].includes(cancel.status), `cancel (${JSON.stringify(cancel.body).slice(0, 120)})`);
+  const row = db.prepare('select verified_at, verified_by, status from prescription where id = ?').get(rxId);
+  eq(row.verified_at, null, 'the verification is void');
+  eq(row.verified_by, null, 'and its author is cleared');
+  eq(row.status, 'cancelled', 'the prescription is cancelled');
+
+  const replacement = stage('AMEND-2', 3, true);
+  const blocked = await nurse.post(`/api/prescriptions/${replacement}/dispense`, { units: 1 });
+  eq(blocked.status, 409, 'the replacement starts unverified');
+  eq(blocked.body.error, 'verification_required', 'and must be checked again');
+  return 'verification does not survive an amendment';
+});
+
 /* ------------------------------------------------------------------ HM7-08/09 laboratory */
 
 await check('a specimen is rejected with its reason recorded, and the worklist shows it', async () => {
@@ -269,7 +304,9 @@ await check('a specimen is rejected with its reason recorded, and the worklist s
 const passed = results.length - failed;
 console.log(`\nmedical A suite: ${passed}/${results.length} passed`);
 for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.name}${r.ok ? ` — ${r.detail}` : ` — ${r.detail}`}`);
-if (failed) { console.log(`\n${failed} failing`); process.exitCode = 1; }
-await app.server.close?.();
-await app.close?.();
+if (failed) console.log(`\n${failed} failing`);
+try { await app.server.close?.(); } catch (err) { console.warn(`WARN teardown: ${err?.code ?? err?.message}`); }
+try { await app.close?.(); } catch (err) { console.warn(`WARN teardown: ${err?.code ?? err?.message}`); }
+try { await mock.close?.(); } catch (err) { console.warn(`WARN teardown: ${err?.code ?? err?.message}`); }
+try { await fs.rm(tmp, { recursive: true, force: true }); } catch (err) { console.warn(`WARN teardown: ${err?.code ?? err?.message}`); }
 process.exit(failed ? 1 : 0);

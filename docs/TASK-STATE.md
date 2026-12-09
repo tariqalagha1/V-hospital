@@ -531,3 +531,26 @@ problem list, because the laboratory workflow was built and verified without it.
 Verified: `test/medical-b-test.mjs` (12 assertions) and the packaged `medicalB` scenario — opening 12 units at 200c,
 the shelf then refusing a second opening, the drug priced at 450c, a patient checked in as `Q-…`, called, started and
 closed with measured waiting time.
+
+## Medical C (v40) — patient materials and the plan workflow, plus four integrity corrections
+
+- **HM7-25 PatientMaterials** — kits (`bill_of_materials`/`bom_line`) issue their components from stock; each material
+  row records the lots it drew and their real cost (an uncosted lot is reported, not averaged in as zero), is billed
+  once from the drug tariff by naming the material row, and a return restores the same lots and reverses the charge.
+- **HM7-27 TreatmentPlanCodesWorkflow** — templates of coded steps with day offsets become due dates on assignment;
+  steps are completed or dismissed with the reason kept; the plan closes itself; the code list prints.
+- **Corrections from this review:**
+  - opening stock could be repeated once the shelf had been dispensed to zero — the guard now refuses any drug that has
+    ever been held (batch history or an earlier opening), and an expiry is required per lot;
+  - cancelling a prescription now **voids** its pharmacist verification explicitly, so an amendment cannot inherit it;
+  - role boundaries are asserted: a registrar cannot write a nursing note, a nurse cannot verify a controlled drug;
+  - suite teardown warnings are printed (`WARN teardown: …`) and surfaced by the runner per suite instead of being
+    swallowed, and the runner now lists warnings beside the verdict.
+- **Defect found while testing:** `deduct` selected lots without their cost, so every dispense batch allocation and every
+  issued material carried cost 0. It now reads `unit_cost_cents`, which is what makes material and dispense costing real.
+- Re-examined against the reference permission matrix: `Medical_Checkins_Edit/_Delete/_ViewAllMedics`,
+  `Medical_PatientMaterials_Edit/_Delete` and `CompanyModule_InitialStock_Edit` exist in the reference and are not
+  reproduced here — recorded as **deliberate divergences** (append-only clinical and stock records), not as gaps to fill.
+
+Parity: `PatientMaterials` and `TreatmentPlanCodesWorkflow` moved MISSING → PARTIAL on packaged evidence;
+overall **32.8 % (22/67)**, tally MATCHED 5 · PARTIAL 28 · MISSING 31 · ENHANCED 3; backlog 59 = 59.

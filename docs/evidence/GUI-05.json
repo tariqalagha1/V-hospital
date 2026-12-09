@@ -1,10 +1,10 @@
 {
   "requirement": "GUI-05",
   "scenario": "billing-full",
-  "build": "fba1eb3f0bffd3db",
+  "build": "0680004de9bf2c12",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T17:17:13.232Z",
+  "capturedAt": "2026-12-09T18:07:15.575Z",
   "steps": [
     {
       "step": "sign-in",

@@ -226,10 +226,10 @@
     {
       "module": "Medical",
       "feature": "PatientMaterials",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no materials/stock issue to patient",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "kits defined from catalogue items; issuing a kit draws each component from stock, records the lots drawn and their cost, charges from the drug tariff once per material row, and a return restores the same lots and reverses the charge",
+      "gap": "the reference allows editing and deleting an issue (`Medical_PatientMaterials_Edit`/_Delete`); here correction is a reasoned return, and the issue is never deleted",
+      "examined": true
     },
     {
       "module": "Medical",
@@ -242,10 +242,10 @@
     {
       "module": "Medical",
       "feature": "TreatmentPlanCodesWorkflow",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no treatment-plan templates",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "plan templates of coded steps with day offsets; assignment turns the offsets into due dates; each step is completed or dismissed with the reason kept, the plan closes itself, and the code list is printable",
+      "gap": "the reference allows completion/dismissal without authentication; here both need the clinical role",
+      "examined": true
     },
     {
       "module": "ERP",
@@ -276,7 +276,7 @@
       "feature": "InitialStock",
       "status": "PARTIAL",
       "vh": "opening quantities stated once per drug and lot with their cost, append-only, accepted only into an empty shelf; batches and on-hand written together",
-      "gap": "no per-location stock ledger \u2014 the opening is hospital-wide",
+      "gap": "opening stock is recorded once and cannot be edited; the reference keeps `CompanyModule_InitialStock__Edit`, so editing an opening is a difference, not a gap to be filled silently",
       "examined": true
     },
     {
@@ -444,7 +444,7 @@
       "feature": "Checkins",
       "status": "MISSING",
       "vh": "an arrival per encounter with a daily queue number and stamped transitions (waiting \u2192 called \u2192 in consultation \u2192 done/left), a status board and a derived waiting time",
-      "gap": "no automatic check-in from an appointment and no display board",
+      "gap": "transitions and a timed board exist; the reference also offers edit, delete and a per-medic view (`Medical_Checkins_Edit`, `_Delete`, `_ViewAllMedics`), which are not reproduced",
       "examined": false
     },
     {

@@ -1,0 +1,54 @@
+{
+  "requirement": "HM7-08",
+  "scenario": "nursing",
+  "build": "fba1eb3f0bffd3db",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-09T17:22:03.977Z",
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "physician"
+    },
+    {
+      "step": "stage-a-controlled-prescription",
+      "value": "staged prescription 1"
+    },
+    {
+      "step": "open-wards",
+      "value": "wards"
+    },
+    {
+      "step": "record-a-shift-note",
+      "value": "PASS Note recorded for encounter 1"
+    },
+    {
+      "step": "record-the-handover",
+      "value": "PASS Handover recorded"
+    },
+    {
+      "step": "open-pharmacy",
+      "value": "pharmacy"
+    },
+    {
+      "step": "verify-the-controlled-prescription",
+      "value": "PASS Verified prescription 1 (Morphine sulfate)"
+    },
+    {
+      "step": "dispense-then-check-the-register",
+      "value": "PASS Dispensed 4 × Morphine sulfate — dispensed · register 4 units, balance 96"
+    },
+    {
+      "step": "open-laboratory",
+      "value": "laboratory"
+    },
+    {
+      "step": "reject-the-specimen-with-a-reason",
+      "value": "PASS Rejected ACC-20261209-00001 — Haemolysed on arrival."
+    },
+    {
+      "step": "the-record-carries-all-three",
+      "value": "PASS note by Dr. Layla Haddad (shift night), handover by Dr. Layla Haddad"
+    }
+  ]
+}

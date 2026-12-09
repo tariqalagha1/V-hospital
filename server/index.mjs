@@ -43,6 +43,9 @@ import { facilityProfile, listResources, createResource, setWorkHours, openSlots
 import { createPlan, setPlanItem, addMember, coverageFor, createClaim, getClaim, listClaims,
          submitClaim, adjudicateLine, voidClaim, plans } from './insurance.mjs';
 import { board, createWard, addBed, admit, getAdmission, transfer, discharge, admissions } from './wards.mjs';
+import { listBoms, bomDetail, addBom, issueMaterials, materialsFor, returnMaterial } from './materials.mjs';
+import { listTemplates as listPlanTemplates, templateDetail, addTemplate, assignPlan, planDetail,
+         plansFor, completeEntry, dismissEntry, planCodes } from './treatmentplans.mjs';
 import { arrive as arriveCheckin, advance as advanceCheckin, queue as checkinQueue, waitingTimes } from './checkins.mjs';
 import { recordVitals, latestVitals, recordFluid, fluidSummary, createTask, completeTask, nursingTasks,
          nursingTemplates, addNursingNote, nursingNotes, addHandover, handovers } from './nursing.mjs';
@@ -852,6 +855,82 @@ export async function createServer(options = {}) {
         const actor = requirePermission(db, req, 'stock.manage');
         const body = await readBody(req);
         return send(res, 201, addDrug(db, { ...body, actorId: actor.id }));
+      }
+
+      // ---- patient materials: kits issued to a patient (HM7-25) -----------------------------------
+      if (pathname === '/api/boms' && method === 'GET') {
+        requirePermission(db, req, 'stock.read');
+        return send(res, 200, listBoms(db));
+      }
+      if (pathname === '/api/boms' && method === 'POST') {
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req);
+        return send(res, 201, addBom(db, { ...body, actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/boms\/([^/]+)$/) && method === 'GET') {
+        requirePermission(db, req, 'stock.read');
+        return send(res, 200, bomDetail(db, decodeURIComponent(pathname.match(/^\/api\/boms\/([^/]+)$/)[1])));
+      }
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/materials$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/materials$/);
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req);
+        return send(res, 201, issueMaterials(db, { encounterId: Number(m[1]), ...body, actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/materials$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/materials$/);
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, materialsFor(db, { encounterId: Number(m[1]) }));
+      }
+      if (pathname.match(/^\/api\/materials\/(\d+)\/return$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/materials\/(\d+)\/return$/);
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req);
+        return send(res, 200, returnMaterial(db, { materialId: Number(m[1]), ...body, actorId: actor.id }));
+      }
+
+      // ---- the treatment-plan code workflow (HM7-27) ----------------------------------------------
+      if (pathname === '/api/treatment-plans/templates' && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, listPlanTemplates(db));
+      }
+      if (pathname === '/api/treatment-plans/templates' && method === 'POST') {
+        const actor = requirePermission(db, req, 'form.manage');
+        const body = await readBody(req);
+        return send(res, 201, addTemplate(db, { ...body, actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/treatment-plans\/templates\/([^/]+)$/) && method === 'GET') {
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, templateDetail(db, decodeURIComponent(pathname.match(/^\/api\/treatment-plans\/templates\/([^/]+)$/)[1])));
+      }
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/treatment-plan$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/treatment-plan$/);
+        const actor = requirePermission(db, req, 'order.create');
+        const body = await readBody(req);
+        return send(res, 201, assignPlan(db, { encounterId: Number(m[1]), ...body, actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/encounters\/(\d+)\/treatment-plan$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/encounters\/(\d+)\/treatment-plan$/);
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, plansFor(db, { encounterId: Number(m[1]) }));
+      }
+      if (pathname.match(/^\/api\/treatment-plans\/(\d+)\/codes$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/treatment-plans\/(\d+)\/codes$/);
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, planCodes(db, Number(m[1])));
+      }
+      if (pathname.match(/^\/api\/treatment-plans\/(\d+)$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/treatment-plans\/(\d+)$/);
+        requirePermission(db, req, 'patient.read');
+        return send(res, 200, planDetail(db, Number(m[1])));
+      }
+      if (pathname.match(/^\/api\/treatment-plans\/(\d+)\/entries\/(\d+)\/(complete|dismiss)$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/treatment-plans\/(\d+)\/entries\/(\d+)\/(complete|dismiss)$/);
+        const actor = requirePermission(db, req, 'order.create');
+        const body = await readBody(req).catch(() => ({}));
+        const args = { planId: Number(m[1]), entryId: Number(m[2]), actorId: actor.id,
+          ...(m[3] === 'complete' ? { note: body.note ?? null } : { reason: body.reason ?? null }) };
+        return send(res, 200, m[3] === 'complete' ? completeEntry(db, args) : dismissEntry(db, args));
       }
 
       // ---- opening stock (HM7-31) -----------------------------------------------------------------

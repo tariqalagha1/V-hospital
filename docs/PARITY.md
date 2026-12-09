@@ -4,14 +4,14 @@ Generated from `docs/parity.json` by `scripts/render-parity.mjs`. Do not hand-ed
 
 ## Score
 
-**31.3% weighted feature parity** — 21.0 of 67 units.
+**32.8% weighted feature parity** — 22.0 of 67 units.
 
 | status | count | weight |
 |---|---|---|
 | MATCHED | 5 | 1 |
 | ENHANCED | 3 | 1 |
-| PARTIAL | 26 | 0.5 |
-| MISSING | 33 | 0 |
+| PARTIAL | 28 | 0.5 |
+| MISSING | 31 | 0 |
 | UNVERIFIED | 0 | 0 |
 | BLOCKED | 0 | 0 |
 
@@ -31,7 +31,7 @@ Evidence:
 
 | module | features | weighted | parity | breakdown |
 |---|---|---|---|---|
-| Medical | 27 | 10.5 | 39% | matc 4, part 13, miss 10 |
+| Medical | 27 | 11.5 | 43% | matc 4, part 15, miss 8 |
 | ERP | 16 | 4.0 | 25% | part 8, miss 8 |
 | Base | 6 | 1.0 | 17% | part 2, miss 4 |
 | Office | 4 | 0.5 | 13% | part 1, miss 3 |
@@ -67,13 +67,13 @@ Evidence:
 | Medical | NurseInventoryRemoval | **PARTIAL** | write-offs and returns post ledger entries with a required reason and an audit row | no approval workflow for write-offs above a threshold, no wastage report by reason |
 | Medical | NursePrescriptions | **MISSING** | — | no nurse prescribing |
 | Medical | NurseTransferRequests | **MISSING** | — | no bed transfer requests |
-| Medical | PatientMaterials | **MISSING** | — | no materials/stock issue to patient |
+| Medical | PatientMaterials | **PARTIAL** | kits defined from catalogue items; issuing a kit draws each component from stock, records the lots drawn and their cost, charges from the drug tariff once per material row, and a return restores the same lots and reverses the charge | the reference allows editing and deleting an issue (`Medical_PatientMaterials_Edit`/_Delete`); here correction is a reasoned return, and the issue is never deleted |
 | Medical | PatientsBiometrics | **MISSING** | — | no fingerprint identification (HM7 ships ZKTeco integration) |
-| Medical | TreatmentPlanCodesWorkflow | **MISSING** | — | no treatment-plan templates |
+| Medical | TreatmentPlanCodesWorkflow | **PARTIAL** | plan templates of coded steps with day offsets; assignment turns the offsets into due dates; each step is completed or dismissed with the reason kept, the plan closes itself, and the code list is printable | the reference allows completion/dismissal without authentication; here both need the clinical role |
 | ERP | CompanyModule | **PARTIAL** | company record (name, legal name, tax id, commercial registration, contact and address, currency, default tax), bank master with SWIFT, the accounts held at those banks, and — as an approved enhancement — a verified double-entry general ledger with periods, reversals, trial balance and reconciliations | not reproduced: BOMs and recipes (`ERP_CompanyModule_BOMs`, `ERP_CompanyModule_Recipes`), the initial-stock edit screen (`CompanyModule_InitialStock_Edit`) and the company reports (`Base_ReportsCompanyModule_Access`), which the reference lists as UI permissions |
 | ERP | CompanyModule_Transfer | **PARTIAL** | transfers between the company's accounts with separate source and destination amounts (a charge or conversion is recorded rather than rounded away), a shared transfer group, the free-text "transferred by", both legs written atomically, and the difference booked against the bank-charge account when a ledger exists | the reference also permits editing and deleting a transfer (`ERP_CompanyModule_Transfer_Edit`/`_Delete`); this system keeps money movements append-only and offers no edit or delete — a deliberate divergence recorded rather than copied |
 | ERP | BankingModule | **MISSING** | — | no banking |
-| ERP | InitialStock | **PARTIAL** | opening quantities stated once per drug and lot with their cost, append-only, accepted only into an empty shelf; batches and on-hand written together | no per-location stock ledger — the opening is hospital-wide |
+| ERP | InitialStock | **PARTIAL** | opening quantities stated once per drug and lot with their cost, append-only, accepted only into an empty shelf; batches and on-hand written together | opening stock is recorded once and cannot be edited; the reference keeps `CompanyModule_InitialStock__Edit`, so editing an opening is a difference, not a gap to be filled silently |
 | ERP | PurchasesModule | **MISSING** | — | no purchasing |
 | ERP | PurchasesModule_Invoices | **MISSING** | — | no purchasing |
 | ERP | PurchasesModule_Orders | **MISSING** | — | no purchasing |
@@ -94,7 +94,7 @@ Evidence:
 | Base | TouchApp | **MISSING** | — | no kiosk/touch surface |
 | Office | Calendar | **PARTIAL** | resources (room/chair/bed/bay/equipment), opening hours per weekday, holiday closure, 30-minute slot derivation, booking, reschedule with version guard, cancel/complete/no-show, append-only appointment history (trigger-protected), role-based permissions | no calendar UI (API only); no recurrence, reminders or drag-and-drop; no multi-resource day view; slots are fixed at 30 minutes |
 | Office | Contacts | **MISSING** | — | no contact directory beyond staff |
-| Office | Checkins | **MISSING** | an arrival per encounter with a daily queue number and stamped transitions (waiting → called → in consultation → done/left), a status board and a derived waiting time | no automatic check-in from an appointment and no display board |
+| Office | Checkins | **MISSING** | an arrival per encounter with a daily queue number and stamped transitions (waiting → called → in consultation → done/left), a status board and a derived waiting time | transitions and a timed board exist; the reference also offers edit, delete and a per-medic view (`Medical_Checkins_Edit`, `_Delete`, `_ViewAllMedics`), which are not reproduced |
 | Office | OfficeModule | **MISSING** | — | module absent |
 | Communication | CommunicationModule | **MISSING** | — | no internal messaging / campaigns |
 | Messaging | MessagingModule | **MISSING** | — | HL7 v2 message transport (interface engine) is still absent: VH has the HL7 tables and a parser but no inbound/outbound transport. The internal communications module (threads, participants, unread marks) is an approved enhancement and deliberately NOT counted here. |
@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-12-09T16:54:32.221Z._
+_Generated 2026-12-09T18:23:01.369Z._

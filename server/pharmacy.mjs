@@ -367,7 +367,10 @@ function cancelPrescriptionTx(db, { prescriptionId, reason, actorId }) {
   if (rx.status === 'dispensed') throw new HttpError(409, 'already_dispensed', 'A dispensed prescription cannot be cancelled.');
   if (rx.status === 'cancelled') throw new HttpError(409, 'already_cancelled', 'That prescription is already cancelled.');
 
-  db.prepare("update prescription set status = 'cancelled', cancelled_by = ?, cancel_reason = ? where id = ?")
+  // an amendment is a cancellation plus a new prescription, so the check that released the old one must not
+  // survive it: a cancellation voids the verification explicitly rather than relying on the new row being blank
+  db.prepare(`update prescription set status = 'cancelled', cancelled_by = ?, cancel_reason = ?,
+              verified_by = null, verified_at = null, verification_note = null where id = ?`)
     .run(actorId, String(reason).trim(), prescriptionId);
   audit(db, {
     actorId, actorLabel: label(db, actorId), action: 'prescription.cancel',

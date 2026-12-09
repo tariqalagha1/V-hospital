@@ -1,10 +1,10 @@
 {
   "requirement": "HM7-15",
   "scenario": "tariffs",
-  "build": "fba1eb3f0bffd3db",
+  "build": "0680004de9bf2c12",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T17:22:32.160Z",
+  "capturedAt": "2026-12-09T18:12:37.278Z",
   "steps": [
     {
       "step": "sign-in",

@@ -182,7 +182,7 @@ export function deduct(db, { drugCode, units, reference = null, actorId = null }
   let remaining = qty;
   const today = new Date().toISOString().slice(0, 10);
   // FEFO, but expired stock is not dispensable: a batch past its expiry is quarantined, not sold.
-  const batches = db.prepare(`select id, qty, lot, expires_on from stock_batch
+  const batches = db.prepare(`select id, qty, lot, expires_on, unit_cost_cents from stock_batch
                               where drug_code = ? and qty > 0 and (expires_on is null or expires_on >= ?)
                               order by expires_on asc, id asc`).all(drugCode, today);
   if (!batches.reduce((s, b) => s + b.qty, 0) && qty > 0) {
@@ -204,7 +204,8 @@ export function deduct(db, { drugCode, units, reference = null, actorId = null }
     if (!taken) continue;
     db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, at)
                 values (?,?,?,?,?,?,?)`).run(drugCode, batch.id, 'dispense', -take, reference, actorId, now());
-    draws.push({ batchId: batch.id, lot: batch.lot ?? null, expiresOn: batch.expires_on ?? null, qty: take });
+    draws.push({ batchId: batch.id, lot: batch.lot ?? null, expiresOn: batch.expires_on ?? null, qty: take,
+      unitCostCents: batch.unit_cost_cents ?? null });
     remaining -= take;
   }
   hit('stock.deduct.after_item_update');
@@ -339,15 +340,22 @@ export const openingStock = (db, { lines = [], location = null, note = null, act
     if (!Number.isInteger(cost) || cost < 0) throw new HttpError(400, 'bad_cost', 'Opening cost must be integer cents ≥ 0.');
     const lot = String(line.lot ?? '').trim();
     if (!lot) throw new HttpError(400, 'lot_required', 'Opening stock needs a lot number.');
-    const expires = line.expiresOn == null || String(line.expiresOn).trim() === '' ? null : String(line.expiresOn).trim();
-    if (expires && !/^\d{4}-\d{2}-\d{2}$/.test(expires)) throw new HttpError(400, 'bad_expiry', 'Expiry must be YYYY-MM-DD.');
-    // the shelf must be empty: any live batch means this is a receipt, not an opening
-    const live = db.prepare('select coalesce(sum(qty),0) as q from stock_batch where drug_code = ?').get(code).q;
-    const openedHere = [...seen].filter((k) => k.startsWith(code + '\u0000')).length;
-    if (live > 0 && openedHere === 0) {
-      throw new HttpError(409, 'opening_not_empty', `${code} already has stock: record a receipt, not an opening.`);
+    const expires = line.expiresOn == null ? '' : String(line.expiresOn).trim();
+    // every batch carries an expiry: stock without one cannot be rotated by FEFO and would silently never expire
+    if (!expires) throw new HttpError(400, 'expiry_required', 'Opening stock needs an expiry date for its lot.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expires)) throw new HttpError(400, 'bad_expiry', 'Expiry must be YYYY-MM-DD.');
+    // Opening stock is a one-off statement about what existed before the system was used. It is accepted only for a
+    // drug the system has never held: a live batch, an exhausted batch or an earlier opening all disqualify it.
+    // Checking only live quantity was the hole — dispensing the opening down to zero would have made the drug
+    // "empty" again and let the same stock be declared a second time.
+    const everHeld = db.prepare('select count(*) as n from stock_batch where drug_code = ?').get(code).n;
+    const openedBefore = db.prepare('select count(*) as n from stock_opening where drug_code = ?').get(code).n;
+    if (everHeld > 0 || openedBefore > 0) {
+      throw new HttpError(409, 'opening_not_empty', `${code} has been held before: record a receipt, not a second opening.`);
     }
-    seen.add(code + '\u0000' + lot);
+    const key = code + ' ' + lot;
+    if (seen.has(key)) throw new HttpError(400, 'duplicate_lot', `${code} lot ${lot} appears twice in the opening.`);
+    seen.add(key);
     return { code, qty, cost, lot, expires };
   });
 
@@ -378,4 +386,22 @@ export function openingStockRecords(db, { drugCode = null, limit = 100 } = {}) {
                      join drug_catalogue d on d.code = o.drug_code
                      join app_user u on u.id = o.actor_id
                      ${where} order by o.at desc, o.id desc limit ?`).all(...params);
+}
+
+/**
+ * Put units back into the exact lot they came from. A return that cannot name its batch would have to guess a lot, and
+ * a guess is how the wrong expiry ends up on a shelf.
+ */
+export function restockBatch(db, { batchId, units, actorId = null, reference = null }) {
+  const qty = Number(units);
+  if (!Number.isInteger(qty) || qty <= 0) throw new HttpError(400, 'bad_units', 'Restock units must be a positive integer.');
+  const batch = db.prepare('select * from stock_batch where id = ?').get(batchId);
+  if (!batch) throw new HttpError(404, 'batch_not_found', 'No such batch.');
+  db.prepare('update stock_batch set qty = qty + ? where id = ?').run(qty, batchId);
+  db.prepare(`insert into stock_item (drug_code, on_hand, updated_at) values (?, ?, ?)
+              on conflict(drug_code) do update set on_hand = on_hand + ?, updated_at = ?`)
+    .run(batch.drug_code, qty, now(), qty, now());
+  audit(db, { actorId, action: 'stock.restock', entity: 'stock_batch', entityId: batchId,
+    detail: { drugCode: batch.drug_code, units: qty, lot: batch.lot, reference } });
+  return { batchId, drugCode: batch.drug_code, units: qty };
 }

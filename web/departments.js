@@ -184,7 +184,7 @@ async function wards() {
     el('div', { class: 'form-grid' },
       el('label', { class: 'field' }, el('span', { text: 'Admit a patient' }), search),
       el('label', { class: 'field' }, el('span', { text: 'Status' }), status)),
-    hits, boardWrap, nursingCard());
+    hits, boardWrap, nursingCard(), materialsCard());
   await load();
 }
 
@@ -2203,6 +2203,125 @@ function checkinCard() {
       el('label', { class: 'field' }, el('span', { text: 'Room' }), room)),
     go, msg, wrap);
   load().catch(() => {});
+  return card;
+}
+
+
+/* ---------------------------------------------------------------- materials and the plan workflow (HM7-25/27) */
+
+function materialsCard() {
+  const enc = el('input', { type: 'number', min: '1', id: 'mat-enc', placeholder: 'encounter #', style: 'width:120px' });
+  const bom = el('select', { id: 'mat-bom' });
+  const msg = el('p', { class: 'hint', id: 'mat-msg' });
+  const list = el('div', { id: 'mat-list' });
+
+  const tpl = el('select', { id: 'plan-tpl' });
+  const start = el('input', { type: 'date', id: 'plan-start' });
+  const planMsg = el('p', { class: 'hint', id: 'plan-msg' });
+  const planWrap = el('div', { id: 'plan-list' });
+
+  const loadBoms = async () => {
+    const rows = await getJSON('/api/boms').catch(() => []);
+    bom.replaceChildren(...rows.map((b) => el('option', { value: b.code, text: b.name + ' (' + b.lines + ' items)' })));
+  };
+  const loadTemplates = async () => {
+    const rows = await getJSON('/api/treatment-plans/templates').catch(() => []);
+    tpl.replaceChildren(...rows.map((t) => el('option', { value: t.code, text: t.name + ' (' + t.steps + ' steps)' })));
+  };
+  const loadMaterials = async () => {
+    if (!enc.value) return;
+    const rows = await getJSON('/api/encounters/' + Number(enc.value) + '/materials').catch(() => []);
+    if (!rows.length) { list.replaceChildren(hint('No materials issued for that encounter.')); return; }
+    list.replaceChildren(table(['Item', 'Qty', 'Cost/unit', 'Charged', 'Status', 'Return'], rows.map((m) => [
+      m.item_name, String(m.qty), money(m.unit_cost_cents), money(m.charged_cents), m.status,
+      m.status === 'issued'
+        ? el('button', { class: 'btn ghost sm', type: 'button', text: 'Return', id: 'mat-return-' + m.id,
+            onclick: async () => {
+              const reason = window.prompt('Why is this material being returned?');
+              if (!reason) { msg.textContent = 'A return needs a reason.'; return; }
+              try {
+                await postJSON('/api/materials/' + m.id + '/return', { reason });
+                msg.textContent = 'Returned ' + m.item_name;
+                await loadMaterials();
+              } catch (err) { msg.textContent = 'Refused: ' + (err.body?.error || err.message); }
+            } })
+        : el('span', { class: 'chip', text: m.status }),
+    ])));
+  };
+  const loadPlan = async () => {
+    if (!enc.value) return;
+    const rows = await getJSON('/api/encounters/' + Number(enc.value) + '/treatment-plan').catch(() => []);
+    const active = rows.find((r) => r.status === 'active') ?? rows[0];
+    if (!active) { planWrap.replaceChildren(hint('No treatment plan for that encounter.')); return; }
+    const plan = await getJSON('/api/treatment-plans/' + active.id).catch(() => null);
+    if (!plan) { planWrap.replaceChildren(hint('Could not read the plan.')); return; }
+    planWrap.replaceChildren(table(['Due', 'Code', 'Step', 'Status', 'Action'], plan.entries.map((e) => [
+      e.due_on, e.code, e.name, e.status,
+      e.status === 'pending'
+        ? el('span', { class: 'row' },
+          el('button', { class: 'btn primary sm', type: 'button', text: 'Done', id: 'plan-done-' + e.id,
+            onclick: async () => {
+              try {
+                await postJSON('/api/treatment-plans/' + plan.id + '/entries/' + e.id + '/complete', {});
+                planMsg.textContent = 'Completed ' + e.name;
+                await loadPlan();
+              } catch (err) { planMsg.textContent = 'Refused: ' + (err.body?.error || err.message); }
+            } }),
+          el('button', { class: 'btn ghost sm', type: 'button', text: 'Dismiss', id: 'plan-dismiss-' + e.id,
+            onclick: async () => {
+              const reason = window.prompt('Why is this step dismissed?');
+              if (!reason) { planMsg.textContent = 'A dismissal needs a reason.'; return; }
+              try {
+                await postJSON('/api/treatment-plans/' + plan.id + '/entries/' + e.id + '/dismiss', { reason });
+                planMsg.textContent = 'Dismissed ' + e.name;
+                await loadPlan();
+              } catch (err) { planMsg.textContent = 'Refused: ' + (err.body?.error || err.message); }
+            } }))
+        : el('span', { class: 'chip', text: e.status }),
+    ])));
+  };
+
+  const issue = el('button', { class: 'btn primary sm', type: 'button', text: 'Issue kit', id: 'mat-issue',
+    onclick: async (ev) => {
+      ev.target.disabled = true;
+      try {
+        const out = await postJSON('/api/encounters/' + Number(enc.value) + '/materials', { bomCode: bom.value });
+        msg.textContent = 'Issued ' + out.issued.length + ' item(s) — charged ' + money(out.chargedCents);
+        await loadMaterials();
+      } catch (err) { msg.textContent = 'Refused: ' + (err.body?.error || err.message); }
+      ev.target.disabled = false;
+    } });
+
+  const assign = el('button', { class: 'btn primary sm', type: 'button', text: 'Assign plan', id: 'plan-assign',
+    onclick: async (ev) => {
+      ev.target.disabled = true;
+      try {
+        const out = await postJSON('/api/encounters/' + Number(enc.value) + '/treatment-plan',
+          { templateCode: tpl.value, startDate: start.value || null });
+        planMsg.textContent = 'Plan ' + out.id + ' assigned with ' + out.entries.length + ' step(s)';
+        await loadPlan();
+      } catch (err) {
+        planMsg.textContent = err.body?.error === 'plan_active' ? 'That encounter already has an active plan'
+          : 'Refused: ' + (err.body?.error || err.message);
+      }
+      ev.target.disabled = false;
+    } });
+
+  const card = el('section', { class: 'card', id: 'materials-card' },
+    el('h2', { text: 'Materials and treatment plan' }),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Encounter' }), enc),
+      el('label', { class: 'field' }, el('span', { text: 'Kit' }), bom)),
+    issue, msg,
+    el('h2', { text: 'Issued materials' }), list,
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'field' }, el('span', { text: 'Plan template' }), tpl),
+      el('label', { class: 'field' }, el('span', { text: 'Start' }), start)),
+    assign, planMsg,
+    el('h2', { text: 'Plan steps' }), planWrap);
+
+  Promise.all([loadBoms(), loadTemplates()]).catch(() => {});
+  enc.addEventListener('change', () => { loadMaterials().catch(() => {}); loadPlan().catch(() => {}); });
   return card;
 }
 

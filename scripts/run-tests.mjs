@@ -51,11 +51,13 @@ for (const [name, file] of SUITES) {
   const { code, stdout, stderr } = await run(file);
   const parsed = parse(stdout) ?? parse(stderr);
   const failures = [...(stdout + stderr).matchAll(/^FAIL\s+(.+)$/gm)].map((m) => m[1].trim());
+  // cleanup problems are warnings, not verdicts — but they are never swallowed
+  const warnings = [...(stdout + stderr).matchAll(/^WARN\s+(.+)$/gm)].map((m) => m[1].trim());
   const verdict = parsed === null ? 'UNPARSED'
     : (parsed.passed === parsed.total && code === 0 && failures.length === 0) ? 'PASS' : 'FAIL';
   results.push({ suite: name, file, exitCode: code, ...(parsed ?? { passed: null, total: null }),
-    failures, verdict });
-  console.log(`${verdict}  ${parsed ? `${parsed.passed}/${parsed.total}` : 'no summary'}${failures.length ? `  ${failures.length} FAIL line(s)` : ''}`);
+    failures, warnings, verdict });
+  console.log(`${verdict}  ${parsed ? `${parsed.passed}/${parsed.total}` : 'no summary'}${failures.length ? `  ${failures.length} FAIL line(s)` : ''}${warnings.length ? `  ${warnings.length} warning(s): ${warnings[0]}` : ''}`);
 }
 
 const summary = summarise(results);

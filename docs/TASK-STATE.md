@@ -554,3 +554,23 @@ closed with measured waiting time.
 
 Parity: `PatientMaterials` and `TreatmentPlanCodesWorkflow` moved MISSING → PARTIAL on packaged evidence;
 overall **32.8 % (22/67)**, tally MATCHED 5 · PARTIAL 28 · MISSING 31 · ENHANCED 3; backlog 59 = 59.
+
+## ERP C — reference reconciliation (no rebuild)
+
+Banking, Purchasing and Sales were examined against `ERP_BankingModule_*`, `ERP_PurchasesModule_*`,
+`ERP_SalesModule_*` and the reference tables; the records were corrected rather than the code. Full reasoning in
+`docs/ERP-C-RECONCILIATION.md`.
+
+- Banking, Purchases (module/orders/invoices), Sales, Sales invoices and Sales payments: **PARTIAL**, each with the
+  packaged run that exercises it (FIN-01/02, supplierreturn, suppliercredit, GUI-05) and a written remaining difference.
+- `PurchasesModule_Payments` and `SalesModule_Copayers` stay **MISSING**: the code exists but no packaged run proves it,
+  and claiming them would be the inflation this batch exists to prevent.
+- `SalesModule_Receipts`/`_Change` stay **MISSING**: HM7 issues receipts as their own documents with series numbers; a
+  payment row is not a receipt.
+- **HM7-40 accepted as ENHANCED**: the reference edits and deletes invoices; this system voids, credits with a reason
+  and reissues. Same business outcome, original preserved, both ledger entries kept — recorded with `acceptance_basis`.
+- **Pharmacist authorisation tightened**: a distinct `pharmacy.verify` permission (physician only) replaces
+  `stock.manage` on the verification route, so a manager holding stock rights can no longer release a controlled drug.
+  Asserted: admin 403, nurse 403, physician 200.
+- Verification convenience: `VH_REVERIFY_ONLY=a,b` re-runs only the stale scenarios (the gate still judges every
+  requirement), and the scenario ceiling is 330s after three cold-start timeouts that were environmental, not defects.

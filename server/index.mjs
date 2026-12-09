@@ -1004,7 +1004,8 @@ export async function createServer(options = {}) {
       // ---- pharmacist verification and the controlled-drug register (HM7-13) ----------------------
       if (pathname.match(/^\/api\/prescriptions\/(\d+)\/verify$/) && method === 'POST') {
         const m = pathname.match(/^\/api\/prescriptions\/(\d+)\/verify$/);
-        const actor = requirePermission(db, req, 'stock.manage');
+        // releasing a controlled drug is a clinical act: stock.manage is not enough on its own
+        const actor = requirePermission(db, req, 'pharmacy.verify');
         const body = await readBody(req).catch(() => ({}));
         return send(res, 200, verifyPrescription(db, { prescriptionId: Number(m[1]), note: body.note ?? null, actorId: actor.id }));
       }

@@ -1,0 +1,42 @@
+{
+  "requirement": "HM7-25",
+  "scenario": "medicalC",
+  "build": "0680004de9bf2c12",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-09T18:14:09.763Z",
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "physician"
+    },
+    {
+      "step": "stage-a-kit-and-a-plan",
+      "value": "staged KIT-SCN + PLAN-SCN"
+    },
+    {
+      "step": "open-wards",
+      "value": "wards"
+    },
+    {
+      "step": "issue-the-kit",
+      "value": "PASS Issued 2 item(s) — charged $0.00"
+    },
+    {
+      "step": "return-one-material",
+      "value": "PASS Returned Ibuprofen"
+    },
+    {
+      "step": "assign-the-plan",
+      "value": "PASS Plan 1 assigned with 2 step(s)"
+    },
+    {
+      "step": "complete-the-first-step",
+      "value": "PASS Completed First step · 1 pending"
+    },
+    {
+      "step": "the-record-carries-both",
+      "value": "PASS 2 materials (1 returned), plan active with 1 pending"
+    }
+  ]
+}

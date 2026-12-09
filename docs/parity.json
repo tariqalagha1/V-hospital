@@ -266,10 +266,14 @@
     {
       "module": "ERP",
       "feature": "BankingModule",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no banking",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "bank accounts with kinds and balances, postings, fees, transfers between accounts, manual statement reference on reconcile, cash position and patient-payment deposits",
+      "gap": "no bank-statement import or automatic matching, and no cheque/clearing lifecycle",
+      "examined": true,
+      "evidence": [
+        "FIN-01",
+        "FIN-02"
+      ]
     },
     {
       "module": "ERP",
@@ -282,34 +286,43 @@
     {
       "module": "ERP",
       "feature": "PurchasesModule",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no purchasing",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "suppliers with terms, purchase orders, goods receipts that compare ordered with delivered, supplier invoices matched against both, approval before payment",
+      "gap": "no requisition or multi-step purchase approval chain",
+      "examined": true,
+      "evidence": [
+        "supplierreturn scenario (packaged)"
+      ]
     },
     {
       "module": "ERP",
       "feature": "PurchasesModule_Invoices",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no purchasing",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "supplier invoice with three-way match against order and receipt, approval, outstanding tracking and credits against it",
+      "gap": "no supplier-invoice edit; correction is a credit or a void, keeping the original",
+      "examined": true,
+      "evidence": [
+        "suppliercredit scenario (packaged)"
+      ]
     },
     {
       "module": "ERP",
       "feature": "PurchasesModule_Orders",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no purchasing",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "draft order, marking ordered, partial and full receipts, received-vs-ordered comparison",
+      "gap": "no order amendment history beyond the status trail",
+      "examined": true,
+      "evidence": [
+        "supplierreturn scenario (packaged)"
+      ]
     },
     {
       "module": "ERP",
       "feature": "PurchasesModule_Payments",
       "status": "MISSING",
-      "vh": null,
-      "gap": "no purchasing",
-      "examined": false
+      "vh": "supplier payments with allocation to invoices exist in the code and in the accounting suite",
+      "gap": "no packaged run exercises a supplier payment end to end, so it is not claimed here",
+      "examined": true
     },
     {
       "module": "ERP",
@@ -322,58 +335,70 @@
     {
       "module": "ERP",
       "feature": "SalesModule",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no sales/retail",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "the patient billing surface: invoice creation from lines or tariffs, payments, refunds, credit notes, voids, daily shift and takings",
+      "gap": "no retail point-of-sale dashboard or \"today only\" view equivalent to ERP_SalesModule_AccessDashboard",
+      "examined": true,
+      "evidence": [
+        "GUI-05"
+      ]
     },
     {
       "module": "ERP",
       "feature": "SalesModule_Copayers",
       "status": "MISSING",
-      "vh": null,
-      "gap": "no insurance copay plans",
-      "examined": false
+      "vh": "insurance plans with per-item percentages, caps and members, plus claim creation and adjudication exist in the code",
+      "gap": "no packaged run and no copay-plan screen equivalent to VS_CopayerPlan",
+      "examined": true
     },
     {
       "module": "ERP",
       "feature": "SalesModule_Invoices",
       "status": "PARTIAL",
-      "vh": "invoice per patient/encounter with lines, server-computed totals in integer cents, atomic per-day numbering, optimistic version concurrency, audited",
-      "gap": "no price list/tariffs, no tax handling, no multi-currency, no printed invoice layout, no credit notes",
-      "examined": true
+      "vh": "numbered invoices with tariff-backed lines, voids, credit notes, tax default on the company record and the invoice rendered for the patient",
+      "gap": "no multi-currency invoice and no tax-inclusive/exclusive switch per line",
+      "examined": true,
+      "evidence": [
+        "GUI-05"
+      ]
     },
     {
       "module": "ERP",
       "feature": "SalesModule_Invoices_Change",
-      "status": "PARTIAL",
-      "vh": "add/change/remove lines with a version guard (409 on a stale write), refused below the amount already paid, every change audited, invoices voidable with a reason",
+      "status": "ENHANCED",
+      "vh": "a wrong invoice is corrected by voiding it and issuing a credit note plus a replacement \u2014 the original number, its lines and the reason stay in the record, and the ledger sees both entries",
       "gap": "no line-level credit notes, no adjustments history view, no approval workflow",
-      "examined": true
+      "examined": true,
+      "evidence": [
+        "GUI-05"
+      ]
     },
     {
       "module": "ERP",
       "feature": "SalesModule_Payments",
       "status": "PARTIAL",
-      "vh": "append-only payments (trigger-blocked edits), overpayment impossible under concurrency, partial payments, status moves to paid at balance zero",
-      "gap": "no payment reversal/refund row, no cash drawer or shift reconciliation, no card terminal integration",
-      "examined": true
+      "vh": "part payments, settlement, refund against a specific payment with a reason, reversal, shift summary",
+      "gap": "no cash-drawer reconciliation screen beyond the shift totals",
+      "examined": true,
+      "evidence": [
+        "GUI-05"
+      ]
     },
     {
       "module": "ERP",
       "feature": "SalesModule_Receipts",
-      "status": "PARTIAL",
-      "vh": "each payment is attributable to a taker and appears on the invoice with a timestamp",
-      "gap": "no printable receipt, no receipt numbering, no email/SMS delivery",
+      "status": "MISSING",
+      "vh": "a payment is recorded and shown against its invoice",
+      "gap": "there is no separate receipt document, receipt series/number or printed receipt",
       "examined": true
     },
     {
       "module": "ERP",
       "feature": "SalesModule_Receipts_Change",
       "status": "MISSING",
-      "vh": null,
-      "gap": "no receipts",
-      "examined": false
+      "vh": "a receipt cannot be changed because there is no receipt document",
+      "gap": "receipts as documents (with their own series and changes) are not reproduced; the payment reversal is the correction path",
+      "examined": true
     },
     {
       "module": "Base",

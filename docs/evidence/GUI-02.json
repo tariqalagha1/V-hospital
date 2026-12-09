@@ -1,10 +1,10 @@
 {
   "requirement": "GUI-02",
   "scenario": "laboratory",
-  "build": "0680004de9bf2c12",
+  "build": "70a86092a235e98a",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T18:05:21.780Z",
+  "capturedAt": "2026-12-09T18:40:27.051Z",
   "steps": [
     {
       "step": "sign-in",

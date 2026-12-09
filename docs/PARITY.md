@@ -4,14 +4,14 @@ Generated from `docs/parity.json` by `scripts/render-parity.mjs`. Do not hand-ed
 
 ## Score
 
-**32.8% weighted feature parity** — 22.0 of 67 units.
+**36.6% weighted feature parity** — 24.5 of 67 units.
 
 | status | count | weight |
 |---|---|---|
 | MATCHED | 5 | 1 |
-| ENHANCED | 3 | 1 |
-| PARTIAL | 28 | 0.5 |
-| MISSING | 31 | 0 |
+| ENHANCED | 4 | 1 |
+| PARTIAL | 31 | 0.5 |
+| MISSING | 27 | 0 |
 | UNVERIFIED | 0 | 0 |
 | BLOCKED | 0 | 0 |
 
@@ -32,7 +32,7 @@ Evidence:
 | module | features | weighted | parity | breakdown |
 |---|---|---|---|---|
 | Medical | 27 | 11.5 | 43% | matc 4, part 15, miss 8 |
-| ERP | 16 | 4.0 | 25% | part 8, miss 8 |
+| ERP | 16 | 6.5 | 41% | part 11, miss 4, enha 1 |
 | Base | 6 | 1.0 | 17% | part 2, miss 4 |
 | Office | 4 | 0.5 | 13% | part 1, miss 3 |
 | Communication | 1 | 0.0 | 0% | miss 1 |
@@ -72,20 +72,20 @@ Evidence:
 | Medical | TreatmentPlanCodesWorkflow | **PARTIAL** | plan templates of coded steps with day offsets; assignment turns the offsets into due dates; each step is completed or dismissed with the reason kept, the plan closes itself, and the code list is printable | the reference allows completion/dismissal without authentication; here both need the clinical role |
 | ERP | CompanyModule | **PARTIAL** | company record (name, legal name, tax id, commercial registration, contact and address, currency, default tax), bank master with SWIFT, the accounts held at those banks, and — as an approved enhancement — a verified double-entry general ledger with periods, reversals, trial balance and reconciliations | not reproduced: BOMs and recipes (`ERP_CompanyModule_BOMs`, `ERP_CompanyModule_Recipes`), the initial-stock edit screen (`CompanyModule_InitialStock_Edit`) and the company reports (`Base_ReportsCompanyModule_Access`), which the reference lists as UI permissions |
 | ERP | CompanyModule_Transfer | **PARTIAL** | transfers between the company's accounts with separate source and destination amounts (a charge or conversion is recorded rather than rounded away), a shared transfer group, the free-text "transferred by", both legs written atomically, and the difference booked against the bank-charge account when a ledger exists | the reference also permits editing and deleting a transfer (`ERP_CompanyModule_Transfer_Edit`/`_Delete`); this system keeps money movements append-only and offers no edit or delete — a deliberate divergence recorded rather than copied |
-| ERP | BankingModule | **MISSING** | — | no banking |
+| ERP | BankingModule | **PARTIAL** | bank accounts with kinds and balances, postings, fees, transfers between accounts, manual statement reference on reconcile, cash position and patient-payment deposits | no bank-statement import or automatic matching, and no cheque/clearing lifecycle |
 | ERP | InitialStock | **PARTIAL** | opening quantities stated once per drug and lot with their cost, append-only, accepted only into an empty shelf; batches and on-hand written together | opening stock is recorded once and cannot be edited; the reference keeps `CompanyModule_InitialStock__Edit`, so editing an opening is a difference, not a gap to be filled silently |
-| ERP | PurchasesModule | **MISSING** | — | no purchasing |
-| ERP | PurchasesModule_Invoices | **MISSING** | — | no purchasing |
-| ERP | PurchasesModule_Orders | **MISSING** | — | no purchasing |
-| ERP | PurchasesModule_Payments | **MISSING** | — | no purchasing |
+| ERP | PurchasesModule | **PARTIAL** | suppliers with terms, purchase orders, goods receipts that compare ordered with delivered, supplier invoices matched against both, approval before payment | no requisition or multi-step purchase approval chain |
+| ERP | PurchasesModule_Invoices | **PARTIAL** | supplier invoice with three-way match against order and receipt, approval, outstanding tracking and credits against it | no supplier-invoice edit; correction is a credit or a void, keeping the original |
+| ERP | PurchasesModule_Orders | **PARTIAL** | draft order, marking ordered, partial and full receipts, received-vs-ordered comparison | no order amendment history beyond the status trail |
+| ERP | PurchasesModule_Payments | **MISSING** | supplier payments with allocation to invoices exist in the code and in the accounting suite | no packaged run exercises a supplier payment end to end, so it is not claimed here |
 | ERP | PurchasesModule_Returns | **PARTIAL** | Supplier returns name the goods-receipt line and batch, cap at received−returned, take units out of that batch, and now become an AP credit memo: supplier_credit per return (one only, append-only), allocations against supplier invoices that reduce outstanding without any cash movement, a separately authorised supplier refund that deposits through the ledger, and invoice balances that count credits alongside payments (v33). Stock-take re-baselining keeps the count as history and forces a recount (v34). | The original return and credit-note screens, their printed documents and the GL posting of the credit are not reproduced; the credit is an AP document only until the general ledger exists (HM7-28/29). |
-| ERP | SalesModule | **MISSING** | — | no sales/retail |
-| ERP | SalesModule_Copayers | **MISSING** | — | no insurance copay plans |
-| ERP | SalesModule_Invoices | **PARTIAL** | invoice per patient/encounter with lines, server-computed totals in integer cents, atomic per-day numbering, optimistic version concurrency, audited | no price list/tariffs, no tax handling, no multi-currency, no printed invoice layout, no credit notes |
-| ERP | SalesModule_Invoices_Change | **PARTIAL** | add/change/remove lines with a version guard (409 on a stale write), refused below the amount already paid, every change audited, invoices voidable with a reason | no line-level credit notes, no adjustments history view, no approval workflow |
-| ERP | SalesModule_Payments | **PARTIAL** | append-only payments (trigger-blocked edits), overpayment impossible under concurrency, partial payments, status moves to paid at balance zero | no payment reversal/refund row, no cash drawer or shift reconciliation, no card terminal integration |
-| ERP | SalesModule_Receipts | **PARTIAL** | each payment is attributable to a taker and appears on the invoice with a timestamp | no printable receipt, no receipt numbering, no email/SMS delivery |
-| ERP | SalesModule_Receipts_Change | **MISSING** | — | no receipts |
+| ERP | SalesModule | **PARTIAL** | the patient billing surface: invoice creation from lines or tariffs, payments, refunds, credit notes, voids, daily shift and takings | no retail point-of-sale dashboard or "today only" view equivalent to ERP_SalesModule_AccessDashboard |
+| ERP | SalesModule_Copayers | **MISSING** | insurance plans with per-item percentages, caps and members, plus claim creation and adjudication exist in the code | no packaged run and no copay-plan screen equivalent to VS_CopayerPlan |
+| ERP | SalesModule_Invoices | **PARTIAL** | numbered invoices with tariff-backed lines, voids, credit notes, tax default on the company record and the invoice rendered for the patient | no multi-currency invoice and no tax-inclusive/exclusive switch per line |
+| ERP | SalesModule_Invoices_Change | **ENHANCED** | a wrong invoice is corrected by voiding it and issuing a credit note plus a replacement — the original number, its lines and the reason stay in the record, and the ledger sees both entries | no line-level credit notes, no adjustments history view, no approval workflow |
+| ERP | SalesModule_Payments | **PARTIAL** | part payments, settlement, refund against a specific payment with a reason, reversal, shift summary | no cash-drawer reconciliation screen beyond the shift totals |
+| ERP | SalesModule_Receipts | **MISSING** | a payment is recorded and shown against its invoice | there is no separate receipt document, receipt series/number or printed receipt |
+| ERP | SalesModule_Receipts_Change | **MISSING** | a receipt cannot be changed because there is no receipt document | receipts as documents (with their own series and changes) are not reproduced; the payment reversal is the correction path |
 | Base | AdministrationModule | **PARTIAL** | user list, role policy, admin password reset, CLI account creation | no UI for user management or per-entity permission matrix |
 | Base | ReportsModule | **MISSING** | — | 86 shipped templates and the RTF/banded designer remain absent; VH now has an authored-template designer over a whitelisted dataset with print and CSV, but no template library to inherit |
 | Base | ReportsCompanyModule | **MISSING** | — | no company/aggregate reporting |
@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-12-09T18:23:01.369Z._
+_Generated 2026-12-09T18:32:07.047Z._

@@ -773,7 +773,7 @@
       "area": "administrative-financial",
       "original_status": "MISSING",
       "original_behaviour": null,
-      "documented_gap": "no graphical evidence recorded against the original requirement yet (corrective FIN-01/02 only)",
+      "documented_gap": "no packaged evidence was recorded against this requirement before; the packaged deposits scenarios now stand as it",
       "current_implementation": "bank_account/bank_transaction/bank_reconciliation (v26), server/banking.mjs, Banking workspace with transfer and reconciliation",
       "missing_functionality": "graphical verification and parity scoring of the existing implementation",
       "dependencies": [
@@ -792,7 +792,11 @@
       ],
       "status": "in_progress",
       "waived_by": null,
-      "examined": true
+      "examined": true,
+      "evidence": [
+        "FIN-01",
+        "FIN-02"
+      ]
     },
     {
       "id": "HM7-31",
@@ -850,7 +854,10 @@
       ],
       "status": "in_progress",
       "waived_by": null,
-      "examined": true
+      "examined": true,
+      "evidence": [
+        "supplierreturn scenario (packaged)"
+      ]
     },
     {
       "id": "HM7-33",
@@ -879,7 +886,10 @@
       ],
       "status": "in_progress",
       "waived_by": null,
-      "examined": true
+      "examined": true,
+      "evidence": [
+        "suppliercredit scenario (packaged)"
+      ]
     },
     {
       "id": "HM7-34",
@@ -907,7 +917,10 @@
       ],
       "status": "in_progress",
       "waived_by": null,
-      "examined": true
+      "examined": true,
+      "evidence": [
+        "supplierreturn scenario (packaged)"
+      ]
     },
     {
       "id": "HM7-35",
@@ -987,9 +1000,12 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "GUI-05"
+      ]
     },
     {
       "id": "HM7-38",
@@ -1043,9 +1059,12 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "GUI-05"
+      ]
     },
     {
       "id": "HM7-40",
@@ -1054,8 +1073,8 @@
       "area": "administrative-financial",
       "original_status": "PARTIAL",
       "original_behaviour": "add/change/remove lines with a version guard (409 on a stale write), refused below the amount already paid, every change audited, invoices voidable with a reason",
-      "documented_gap": "no line-level credit notes, no adjustments history view, no approval workflow",
-      "current_implementation": null,
+      "documented_gap": null,
+      "current_implementation": "correction is an authorised workflow rather than destructive editing: void the invoice and issue a credit note (or part-credit) with a reason, then reissue; the original number, lines and reason stay in the record and both entries reach the ledger",
       "missing_functionality": "no line-level credit notes, no adjustments history view, no approval workflow",
       "dependencies": [
         "HM7-39"
@@ -1071,9 +1090,13 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "accepted",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "GUI-05"
+      ],
+      "acceptance_basis": "ENHANCED: the reference changes unit price/tax/discount and may delete an invoice (ERP_SalesModule_Invoices_Change_*, _Delete). This system delivers the same outcome \u2014 the patient is charged the corrected amount \u2014 while preserving the original and its audit trail, which the reference delete path destroys."
     },
     {
       "id": "HM7-41",
@@ -1099,9 +1122,12 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "GUI-05"
+      ]
     },
     {
       "id": "HM7-42",

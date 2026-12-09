@@ -46,9 +46,9 @@ async function runScenario(kind, port, outFile) {
     detached: true, stdio: 'ignore',
   });
   child.unref();
-  // a scenario on a cold disposable database pays for seeding as well as its own work: 150s was tight enough that
-  // the medication scenario (two dispenses) timed out while running correctly
-  const deadline = Date.now() + 260000;
+  // a scenario on a cold disposable database pays for seeding, first paint and its own work; 260s proved tight for the
+  // tariff scenario while running correctly, so the ceiling is 330s — it never weakens what a scenario must prove
+  const deadline = Date.now() + 330000;
   while (Date.now() < deadline) {
     await sleep(3000);
     if (fs.existsSync(outFile)) {
@@ -70,7 +70,11 @@ const build = (() => {
 
 let failures = 0;
 let port = 4540;
+// Re-running only what is stale is a batched verification, not a weaker one: the filter narrows which scenarios run,
+// never what a scenario has to prove, and the gate still judges every requirement against the recorded evidence.
+const only = String(process.env.VH_REVERIFY_ONLY || '').split(',').map((x) => x.trim()).filter(Boolean);
 for (const [kind, ids] of RUNS) {
+  if (only.length && !only.includes(kind)) continue;
   const file = path.join(SCRATCH, `reverify-${kind}.json`);
   const res = await runScenario(kind, port++, file);
   if (!res) { console.log(`${kind}: NO RESULT — left stale`); failures++; continue; }

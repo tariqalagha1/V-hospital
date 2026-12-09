@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-09T17:58:32.686Z",
-  "finishedAt": "2026-12-09T18:01:30.803Z",
+  "startedAt": "2026-12-09T18:32:25.531Z",
+  "finishedAt": "2026-12-09T18:36:20.592Z",
   "suites": 44,
   "suitesPassed": 44,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 579,
-  "assertionsPassed": 579,
+  "assertions": 580,
+  "assertionsPassed": 580,
   "allGreen": true,
   "results": [
     {
@@ -321,9 +321,9 @@
       "suite": "medical A",
       "file": "test/medical-a-test.mjs",
       "exitCode": 0,
-      "passed": 12,
-      "total": 12,
-      "raw": "12/12 passed",
+      "passed": 13,
+      "total": 13,
+      "raw": "13/13 passed",
       "failures": [],
       "warnings": [
         "teardown: EBUSY"

@@ -268,6 +268,19 @@ await check('cancelling an amended prescription voids the pharmacist check', asy
   return 'verification does not survive an amendment';
 });
 
+
+await check('stock-management rights alone do not authorise releasing a controlled drug', async () => {
+  const mgr = await as('admin');
+  const rxId = stage('AUTHZ-1', 2, true);
+  const refused = await mgr.post(`/api/prescriptions/${rxId}/verify`, {});
+  eq(refused.status, 403, 'a manager holding stock.manage cannot verify');
+  const byNurse = await nurse.post(`/api/prescriptions/${rxId}/verify`, {});
+  eq(byNurse.status, 403, 'nor can a nurse');
+  const byDoctor = await physician.post(`/api/prescriptions/${rxId}/verify`, {});
+  eq(byDoctor.status, 200, 'the clinician with pharmacy.verify can');
+  return 'stock.manage is not clinical authorisation';
+});
+
 /* ------------------------------------------------------------------ HM7-08/09 laboratory */
 
 await check('a specimen is rejected with its reason recorded, and the worklist shows it', async () => {

@@ -1,0 +1,32 @@
+{
+  "requirement": "HM7-21",
+  "scenario": "medicalF",
+  "build": "2e8e62635502eba7",
+  "harness": "ac46f1e271f5c1f2",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-12T20:33:35.202Z",
+  "seconds": 19,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "admin"
+    },
+    {
+      "step": "a-lot-is-stocked-and-then-split-across-wards",
+      "value": "PASS lot split 20=13+7 at MFLOT-10592"
+    },
+    {
+      "step": "the-ward-cannot-overdraw-its-own-shelf",
+      "value": "PASS refused insufficient_location_stock"
+    },
+    {
+      "step": "an-above-threshold-removal-waits-for-a-decision",
+      "value": "PASS single-shot approval · 1"
+    },
+    {
+      "step": "the-approved-loss-carries-the-lot-cost",
+      "value": "PASS 6 units valued at 2000c = 12000"
+    }
+  ]
+}

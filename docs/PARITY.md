@@ -4,14 +4,14 @@ Generated from `docs/parity.json` by `scripts/render-parity.mjs`. Do not hand-ed
 
 ## Score
 
-**38.8% weighted feature parity** — 26.0 of 67 units.
+**40.3% weighted feature parity** — 27.0 of 67 units.
 
 | status | count | weight |
 |---|---|---|
 | MATCHED | 5 | 1 |
 | ENHANCED | 4 | 1 |
-| PARTIAL | 34 | 0.5 |
-| MISSING | 24 | 0 |
+| PARTIAL | 36 | 0.5 |
+| MISSING | 22 | 0 |
 | UNVERIFIED | 0 | 0 |
 | BLOCKED | 0 | 0 |
 
@@ -31,7 +31,7 @@ Evidence:
 
 | module | features | weighted | parity | breakdown |
 |---|---|---|---|---|
-| Medical | 27 | 13.0 | 48% | matc 4, part 18, miss 5 |
+| Medical | 27 | 14.0 | 52% | matc 4, part 20, miss 3 |
 | ERP | 16 | 6.5 | 41% | part 11, miss 4, enha 1 |
 | Base | 6 | 1.0 | 17% | part 2, miss 4 |
 | Office | 4 | 0.5 | 13% | part 1, miss 3 |
@@ -65,8 +65,8 @@ Evidence:
 | Medical | NurseNotes | **PARTIAL** | shift notes from templates, stamped with shift and author and append-only, plus a ward shift handover with open items | no note folders, no search across notes, three starter templates |
 | Medical | NurseInventory | **PARTIAL** | stock held per location: a lot keeps one identity (number, expiry, acquisition cost) while its units sit at the main store or a ward store; transfers consume FEFO lots and re-house the same lot, two linked movements record the pair, MAIN is the implicit remainder so the total can never drift from the sum of locations, and a ward user may only draw from locations they are authorised for | no barcode scanning, no automated reorder, no per-location minimum level — the reference keeps MinimumStock and OKStock per location |
 | Medical | NurseInventoryRemoval | **PARTIAL** | a removal is a document naming drug, location, units, reason and value at request time; above an approval threshold it waits for a decision and moves no stock until then, approval is single-shot (a second decision is refused), and wastage is reported by reason with units and value | no multi-line removal documents, no separate quarantine location, and the threshold is a configured value rather than a per-ward policy |
-| Medical | NursePrescriptions | **MISSING** | — | no nurse prescribing |
-| Medical | NurseTransferRequests | **MISSING** | — | no bed transfer requests |
+| Medical | NursePrescriptions | **PARTIAL** | a nurse records a prescription request against an open encounter with drug, dose, route and frequency; the request creates no order and no charge; only a physician with prescribe may decide; authorising writes one medication order through the ordinary order service, single-shot, and a rejected request stays on record with its reason and no order | no nurse formulary or protocol limits, no electronic countersignature, and requests are not tied to a shift handover |
+| Medical | NurseTransferRequests | **PARTIAL** | a nurse requests a bed move for an admitted patient; the bed is not reserved and availability is settled at approval; approval requires admit.approve and performs the move through the ward transfer service, so occupancy, admission history and audit stay in one path; one pending request per admission | no bed-manager queue or capacity scoring, and no automatic notification to the receiving ward |
 | Medical | PatientMaterials | **PARTIAL** | kits defined from catalogue items; issuing a kit draws each component from stock, records the lots drawn and their cost, charges from the drug tariff once per material row, and a return restores the same lots and reverses the charge | the reference allows editing and deleting an issue (`Medical_PatientMaterials_Edit`/_Delete`); here correction is a reasoned return, and the issue is never deleted |
 | Medical | PatientsBiometrics | **MISSING** | — | no fingerprint identification (HM7 ships ZKTeco integration) |
 | Medical | TreatmentPlanCodesWorkflow | **PARTIAL** | plan templates of coded steps with day offsets; assignment turns the offsets into due dates; each step is completed or dismissed with the reason kept, the plan closes itself, and the code list is printable | the reference allows completion/dismissal without authentication; here both need the clinical role |
@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-12-12T10:38:25.975Z._
+_Generated 2026-12-12T20:34:17.901Z._

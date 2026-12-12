@@ -1,11 +1,11 @@
 {
   "requirement": "HM7-04",
   "scenario": "medicalD",
-  "build": "2ba62817cc9c3447",
-  "harness": "a0aaed92c40afda0",
+  "build": "2e8e62635502eba7",
+  "harness": "ac46f1e271f5c1f2",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-12T11:24:13.121Z",
+  "capturedAt": "2026-12-12T20:32:57.646Z",
   "seconds": 19,
   "steps": [
     {

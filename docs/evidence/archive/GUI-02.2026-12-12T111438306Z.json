@@ -1,0 +1,36 @@
+{
+  "requirement": "GUI-02",
+  "scenario": "laboratory",
+  "build": "2ba62817cc9c3447",
+  "harness": "a0aaed92c40afda0",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-12T11:14:38.306Z",
+  "seconds": 32,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "doctor"
+    },
+    {
+      "step": "stage-order",
+      "value": "201 order=5"
+    },
+    {
+      "step": "open-laboratory",
+      "value": "laboratory"
+    },
+    {
+      "step": "collect-specimen",
+      "value": "Collected specimen for Full blood count"
+    },
+    {
+      "step": "enter-result",
+      "value": "Result saved for Full blood count"
+    },
+    {
+      "step": "database-state",
+      "value": "PASS order=5 status=resulted results=1 flag=none accession=ACC-20261212-00001"
+    }
+  ]
+}

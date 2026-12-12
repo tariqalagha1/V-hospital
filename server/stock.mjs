@@ -270,7 +270,7 @@ export function deduct(db, { drugCode, units, reference = null, actorId = null, 
     db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, at, location_id)
                 values (?,?,?,?,?,?,?,?)`).run(drugCode, batch.id, 'dispense', -take, reference, actorId, now(), at);
     draws.push({ batchId: batch.id, lot: batch.lot ?? null, expiresOn: batch.expires_on ?? null, qty: take,
-      unitCostCents: batch.unit_cost_cents ?? null });
+      unitCostCents: batch.unit_cost_cents ?? null, locationId: at });
     remaining -= take;
   }
   hit('stock.deduct.after_item_update');

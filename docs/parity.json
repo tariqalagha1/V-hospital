@@ -210,18 +210,18 @@
     {
       "module": "Medical",
       "feature": "NursePrescriptions",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no nurse prescribing",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "a nurse records a prescription request against an open encounter with drug, dose, route and frequency; the request creates no order and no charge; only a physician with prescribe may decide; authorising writes one medication order through the ordinary order service, single-shot, and a rejected request stays on record with its reason and no order",
+      "gap": "no nurse formulary or protocol limits, no electronic countersignature, and requests are not tied to a shift handover",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "NurseTransferRequests",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no bed transfer requests",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "a nurse requests a bed move for an admitted patient; the bed is not reserved and availability is settled at approval; approval requires admit.approve and performs the move through the ward transfer service, so occupancy, admission history and audit stay in one path; one pending request per admission",
+      "gap": "no bed-manager queue or capacity scoring, and no automatic notification to the receiving ward",
+      "examined": true
     },
     {
       "module": "Medical",
@@ -595,9 +595,9 @@
     }
   ],
   "score": {
-    "weighted": 26,
+    "weighted": 27,
     "surfaces": 67,
-    "percent": 38.8
+    "percent": 40.3
   },
   "history": [
     {

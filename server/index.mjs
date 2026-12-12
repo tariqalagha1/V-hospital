@@ -2420,6 +2420,7 @@ ${cns ? `<h2 style="font-size:15px">Credit notes</h2><table><tbody>${cns}</tbody
           prescriptionId: Number(dispenseMatch[1]), quantity: body.quantity ?? null,
           units: body.units ?? 1,
           note: body.note ?? null, actorId: actor.id,
+          locationId: body.locationId ?? 1,
         }));
       }
 

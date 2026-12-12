@@ -219,16 +219,24 @@ export function returnDispense(db, { dispenseId, units = null, reason, dispositi
         if (room <= 0) continue;
         const put = Math.min(room, left);
         if (a.batch_id) db.prepare('update stock_batch set qty = qty + ? where id = ?').run(put, a.batch_id);
-        db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, actor_id, reason, at)
-                    values (?,?,?,?,?,?,?)`)
-          .run(row.drug_code, a.batch_id ?? null, 'return', put, actorId ?? null, `${why} (rx ${row.rx_id})`, new Date().toISOString());
+        // back to the location it left: MAIN is implicit (the lot total), anything else gets its holding restored
+        const backTo = Number(a.location_id ?? 1);
+        if (a.batch_id && backTo !== 1) {
+          db.prepare(`insert into stock_batch_location(batch_id, location_id, qty, updated_at)
+                      values (?,?,?,?)
+                      on conflict(batch_id, location_id) do update set qty = qty + excluded.qty, updated_at = excluded.updated_at`)
+            .run(a.batch_id, backTo, put, new Date().toISOString());
+        }
+        db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, actor_id, reason, at, location_id)
+                    values (?,?,?,?,?,?,?,?)`)
+          .run(row.drug_code, a.batch_id ?? null, 'return', put, actorId ?? null, `${why} (rx ${row.rx_id})`, new Date().toISOString(), backTo);
         insRet.run(a.id, Number(dispenseId), put);
         left -= put;
       }
       if (left > 0) {
-        db.prepare(`insert into stock_movement(drug_code, kind, qty, actor_id, reason, at)
-                    values (?,?,?,?,?,?)`)
-          .run(row.drug_code, 'return', left, actorId ?? null, `${why} (rx ${row.rx_id}, no lot)`, new Date().toISOString());
+        db.prepare(`insert into stock_movement(drug_code, kind, qty, actor_id, reason, at, location_id)
+                    values (?,?,?,?,?,?,?)`)
+          .run(row.drug_code, 'return', left, actorId ?? null, `${why} (rx ${row.rx_id}, no lot)`, new Date().toISOString(), 1);
       }
     }
 
@@ -250,7 +258,7 @@ export function returnDispense(db, { dispenseId, units = null, reason, dispositi
   });
 }
 
-function dispenseTx(db, { prescriptionId, quantity, units = 1, note = null, witnessId = null, actorId }) {
+function dispenseTx(db, { prescriptionId, quantity, units = 1, note = null, witnessId = null, actorId, locationId = 1 }) {
   const rx = db.prepare('select * from prescription where id = ? and deleted_at is null').get(prescriptionId);
   if (!rx) throw new HttpError(404, 'prescription_not_found', 'No such prescription.');
   if (rx.status === 'cancelled') throw new HttpError(409, 'prescription_cancelled', 'That prescription was cancelled.');
@@ -293,17 +301,18 @@ function dispenseTx(db, { prescriptionId, quantity, units = 1, note = null, witn
 
   // Stock comes off in the same transaction as the dispense row: a failed deduction must not leave
   // a prescription marked dispensed, and a recorded dispense must always have moved stock.
-  const moved = deduct(db, { drugCode: rx.drug_code, units: requested, reference: `rx:${prescriptionId}`, actorId });
+  const moved = deduct(db, { drugCode: rx.drug_code, units: requested, reference: `rx:${prescriptionId}`, actorId, locationId });
 
   const res = db.prepare('insert into prescription_dispense(prescription_id, quantity, units, dispensed_by, note) values (?,?,?,?,?)')
     .run(prescriptionId, quantity ?? null, moved.units, actorId, note);
   const dispenseId = Number(res.lastInsertRowid);
 
   // which lots paid for this dispense: without this a recall cannot name the patients who received a lot
-  const alloc = db.prepare(`insert into dispense_batch (dispense_id, batch_id, drug_code, lot, expires_on, qty)
-                            values (?,?,?,?,?,?)`);
+  const alloc = db.prepare(`insert into dispense_batch (dispense_id, batch_id, drug_code, lot, expires_on, qty, location_id)
+                            values (?,?,?,?,?,?,?)`);
   for (const d of moved.draws ?? []) {
-    alloc.run(dispenseId, d.batchId, rx.drug_code, d.lot, d.expiresOn, d.qty);
+    // the location travels with the allocation: a return must go back to the shelf the unit left, not to the main store
+    alloc.run(dispenseId, d.batchId, rx.drug_code, d.lot, d.expiresOn, d.qty, d.locationId ?? 1);
   }
   hit('dispense.after_insert');
 

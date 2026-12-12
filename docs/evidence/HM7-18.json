@@ -1,11 +1,11 @@
 {
   "requirement": "HM7-18",
   "scenario": "medicalE",
-  "build": "2ba62817cc9c3447",
-  "harness": "a0aaed92c40afda0",
+  "build": "2e8e62635502eba7",
+  "harness": "ac46f1e271f5c1f2",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-12T11:24:31.857Z",
+  "capturedAt": "2026-12-12T20:33:16.504Z",
   "seconds": 19,
   "steps": [
     {
@@ -14,7 +14,7 @@
     },
     {
       "step": "a-non-billable-drug-is-not-charged",
-      "value": "PASS WARDSAL-67277 created non-billable"
+      "value": "PASS WARDSAL-92411 created non-billable"
     },
     {
       "step": "a-bed-carries-its-day-tariff",

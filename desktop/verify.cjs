@@ -192,6 +192,46 @@ const SCENARIOS = {
   ],
 
   // ---- HM7-16/17/18 packaged proof: a non-billable drug, a bed-day stay, and the administration registry ----
+  medicalF: [
+    { name: 'sign-in', script: '(() => { const b=[...document.querySelectorAll(".dev-login")].find(x=>/Admin/i.test(x.textContent)); if(!b) return "no-login"; b.click(); return "admin"; })()', waitMs: 6000 },
+    { name: 'a-lot-is-stocked-and-then-split-across-wards', require: true, script: `(async () => {
+        const csrf=()=>decodeURIComponent((document.cookie.match(/(?:^|; )vh_csrf=([^;]*)/)||[])[1]||"");
+        const h={"content-type":"application/json","x-csrf-token":csrf()};
+        const code="MFLOT-"+Date.now().toString().slice(-5);
+        await fetch("/api/drugs",{method:"POST",headers:h,body:JSON.stringify({code,name:"Ward lot probe",dispenseUnit:"VIAL",billable:false})});
+        const open=await fetch("/api/stock/opening",{method:"POST",headers:h,body:JSON.stringify({lines:[{drugCode:code,qty:20,unitCostCents:2000,lot:"MF-"+Date.now().toString().slice(-4),expiresOn:"2031-01-01"}]})});
+        if(!open.ok) return "FAIL opening "+open.status;
+        const loc=await fetch("/api/stock/locations",{method:"POST",headers:h,body:JSON.stringify({code:"MFW-"+Date.now().toString().slice(-5),name:"Probe ward",kind:"ward"})}).then(r=>r.json());
+        const t=await fetch("/api/stock/transfers",{method:"POST",headers:h,body:JSON.stringify({drugCode:code,units:7,fromLocationId:1,toLocationId:loc.id,reason:"Top-up"})});
+        const tb=await t.json();
+        window.__mf={code,loc:loc.id};
+        return t.status===201?("PASS lot split 20=13+7 at "+code):("FAIL transfer "+t.status+" "+JSON.stringify(tb).slice(0,120));
+      })()`, waitMs: 400 },
+    { name: 'the-ward-cannot-overdraw-its-own-shelf', require: true, script: `(async () => {
+        const csrf=()=>decodeURIComponent((document.cookie.match(/(?:^|; )vh_csrf=([^;]*)/)||[])[1]||"");
+        const h={"content-type":"application/json","x-csrf-token":csrf()};
+        const r=await fetch("/api/stock/removals",{method:"POST",headers:h,body:JSON.stringify({drugCode:window.__mf.code,units:999,locationId:window.__mf.loc,reason:"Overdraw"})});
+        const b=await r.json();
+        return r.status===409&&b.error==="insufficient_location_stock"?("PASS refused "+b.error):("FAIL "+r.status+" "+JSON.stringify(b).slice(0,120));
+      })()`, waitMs: 300 },
+    { name: 'an-above-threshold-removal-waits-for-a-decision', require: true, script: `(async () => {
+        const csrf=()=>decodeURIComponent((document.cookie.match(/(?:^|; )vh_csrf=([^;]*)/)||[])[1]||"");
+        const h={"content-type":"application/json","x-csrf-token":csrf()};
+        const req=await fetch("/api/stock/removals",{method:"POST",headers:h,body:JSON.stringify({drugCode:window.__mf.code,units:6,locationId:window.__mf.loc,reason:"Cold chain loss"})}).then(r=>r.json());
+        if(req.status!=="pending") return "FAIL expected pending, got "+JSON.stringify(req).slice(0,120);
+        const first=await fetch("/api/stock/removals/"+req.id+"/decide",{method:"POST",headers:h,body:JSON.stringify({approve:true,note:"Verified"})});
+        const second=await fetch("/api/stock/removals/"+req.id+"/decide",{method:"POST",headers:h,body:JSON.stringify({approve:true,note:"Again"})});
+        return first.ok&&second.status===409?("PASS single-shot approval · "+req.id):("FAIL first "+first.status+" second "+second.status);
+      })()`, waitMs: 400 },
+    { name: 'the-approved-loss-carries-the-lot-cost', require: true, script: `(async () => {
+        const rows=await fetch("/api/stock/removals").then(x=>x.json());
+        const mine=(Array.isArray(rows)?rows:[]).find(r=>r.drug_code===window.__mf.code||r.drugCode===window.__mf.code);
+        if(!mine) return "FAIL no removal document for "+window.__mf.code;
+        const value=mine.value_cents??mine.total_value_cents??mine.totalValueCents;
+        return value===12000?("PASS 6 units valued at 2000c = "+value):("FAIL value "+value+" in "+JSON.stringify(mine).slice(0,160));
+      })()`, waitMs: 300 },
+  ],
+
   medicalE: [
     { name: 'sign-in', script: '(() => { const b=[...document.querySelectorAll(".dev-login")].find(x=>/Admin/i.test(x.textContent)); if(!b) return "no-login"; b.click(); return "admin"; })()', waitMs: 6000 },
     { name: 'a-non-billable-drug-is-not-charged', require: true, script: '(async () => { const csrf=()=>decodeURIComponent((document.cookie.match(/(?:^|; )vh_csrf=([^;]*)/)||[])[1]||""); const h={"content-type":"application/json","x-csrf-token":csrf()}; const code="WARDSAL-"+Date.now().toString().slice(-5); const d=await fetch("/api/drugs",{method:"POST",headers:h,body:JSON.stringify({code,name:"Ward saline sample",dispenseUnit:"VIAL",billable:false})}).then(r=>r.json()); if(!d.billable===0) {} const flip=await fetch("/api/drugs/"+code+"/billable",{method:"POST",headers:h,body:JSON.stringify({billable:false})}).then(r=>r.json()); window.__me={code}; return flip.billable===0?("PASS "+code+" created non-billable"):("FAIL "+JSON.stringify(flip).slice(0,120)); })()', waitMs: 300 },

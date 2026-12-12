@@ -1,12 +1,12 @@
 {
   "requirement": "HM7-31",
   "scenario": "medicalB",
-  "build": "2ba62817cc9c3447",
-  "harness": "a0aaed92c40afda0",
+  "build": "2e8e62635502eba7",
+  "harness": "ac46f1e271f5c1f2",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-12T11:22:40.441Z",
-  "seconds": 47,
+  "capturedAt": "2026-12-12T20:31:25.121Z",
+  "seconds": 46,
   "steps": [
     {
       "step": "sign-in",
@@ -14,7 +14,7 @@
     },
     {
       "step": "create-a-drug",
-      "value": "staged drug SCN-29089"
+      "value": "staged drug SCN-53451"
     },
     {
       "step": "open-pharmacy",
@@ -34,7 +34,7 @@
     },
     {
       "step": "price-the-drug",
-      "value": "PASS Saved SCN-29089 at $4.50"
+      "value": "PASS Saved SCN-53451 at $4.50"
     },
     {
       "step": "open-reception",

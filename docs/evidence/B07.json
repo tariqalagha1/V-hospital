@@ -1,11 +1,11 @@
 {
   "requirement": "B07",
   "scenario": "reports",
-  "build": "0c4d58fd3d697099",
+  "build": "2ba62817cc9c3447",
   "harness": "a0aaed92c40afda0",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-12T09:49:09.815Z",
+  "capturedAt": "2026-12-12T11:17:46.467Z",
   "seconds": 37,
   "steps": [
     {
@@ -18,7 +18,7 @@
     },
     {
       "step": "configure-and-save",
-      "value": "PASS Saved “GUI-07 balances 1797068932996” v1"
+      "value": "PASS Saved “GUI-07 balances 1797074247664” v1"
     },
     {
       "step": "render-preview",

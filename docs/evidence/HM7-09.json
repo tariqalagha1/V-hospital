@@ -1,11 +1,11 @@
 {
   "requirement": "HM7-09",
   "scenario": "nursing",
-  "build": "0c4d58fd3d697099",
+  "build": "2ba62817cc9c3447",
   "harness": "a0aaed92c40afda0",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-12T09:58:23.141Z",
+  "capturedAt": "2026-12-12T11:21:21.811Z",
   "seconds": 37,
   "steps": [
     {

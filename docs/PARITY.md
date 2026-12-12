@@ -63,8 +63,8 @@ Evidence:
 | Medical | Administration | **PARTIAL** | the administration area carries external medics (registry with retire/restore) and institution report templates whose body is superseded by version, never overwritten; both are administrator-only | no template designer or print preview, no report scheduling, and the existing user/role screens remain the user-management area rather than being rehomed here |
 | Medical | Checkins | **MISSING** | — | no queue/check-in |
 | Medical | NurseNotes | **PARTIAL** | shift notes from templates, stamped with shift and author and append-only, plus a ward shift handover with open items | no note folders, no search across notes, three starter templates |
-| Medical | NurseInventory | **PARTIAL** | stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative, receipts/returns/adjustments and the expiring report | unchanged this batch: no ward sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder — deferred because it needs location-level lot tracking, not a flag |
-| Medical | NurseInventoryRemoval | **PARTIAL** | write-offs and returns post ledger entries with a required reason and an audit row | unchanged this batch: no approval threshold for large write-offs and no wastage report by reason — deferred with HM7-21 so both read the same removal documents |
+| Medical | NurseInventory | **PARTIAL** | stock held per location: a lot keeps one identity (number, expiry, acquisition cost) while its units sit at the main store or a ward store; transfers consume FEFO lots and re-house the same lot, two linked movements record the pair, MAIN is the implicit remainder so the total can never drift from the sum of locations, and a ward user may only draw from locations they are authorised for | no barcode scanning, no automated reorder, no per-location minimum level — the reference keeps MinimumStock and OKStock per location |
+| Medical | NurseInventoryRemoval | **PARTIAL** | a removal is a document naming drug, location, units, reason and value at request time; above an approval threshold it waits for a decision and moves no stock until then, approval is single-shot (a second decision is refused), and wastage is reported by reason with units and value | no multi-line removal documents, no separate quarantine location, and the threshold is a configured value rather than a per-ward policy |
 | Medical | NursePrescriptions | **MISSING** | — | no nurse prescribing |
 | Medical | NurseTransferRequests | **MISSING** | — | no bed transfer requests |
 | Medical | PatientMaterials | **PARTIAL** | kits defined from catalogue items; issuing a kit draws each component from stock, records the lots drawn and their cost, charges from the drug tariff once per material row, and a return restores the same lots and reverses the charge | the reference allows editing and deleting an issue (`Medical_PatientMaterials_Edit`/_Delete`); here correction is a reasoned return, and the issue is never deleted |
@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-12-12T09:37:58.987Z._
+_Generated 2026-12-12T10:38:25.975Z._

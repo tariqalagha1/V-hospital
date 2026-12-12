@@ -1,11 +1,11 @@
 {
   "requirement": "MED-01",
   "scenario": "medication",
-  "build": "0c4d58fd3d697099",
+  "build": "2ba62817cc9c3447",
   "harness": "a0aaed92c40afda0",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-12T09:39:00.060Z",
+  "capturedAt": "2026-12-12T11:13:29.515Z",
   "seconds": 35,
   "steps": [
     {

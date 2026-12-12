@@ -28,6 +28,12 @@ const args = new Set(process.argv.slice(2));
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } };
 
 /** Hash of the shipped code — what the packaged application was actually assembled from. */
+const HARNESS_SHA = (() => {
+  try {
+    return createHash('sha256').update(readFileSync(path.join(root, 'desktop/verify.cjs'))).digest('hex').slice(0, 16);
+  } catch { return null; }
+})();
+
 function buildHash() {
   const files = [];
   const walk = (dir) => {
@@ -157,6 +163,12 @@ function problems(r) {
     if (!recorded.build) out.push('evidence is not stamped with a build hash');
     else if (recorded.build !== build.id) {
       out.push(`evidence is stale: recorded build ${recorded.build}, current build ${build.id}`);
+    }
+    // The harness is an instrument, so evidence must name the instrument that produced it. A mismatch means the
+    // scenario wording changed after this evidence was captured, and accepting it would credit a run nobody made.
+    if (!recorded.harness) out.push('evidence does not record the harness fingerprint');
+    else if (recorded.harness !== HARNESS_SHA) {
+      out.push(`evidence was produced by harness ${recorded.harness}, current harness is ${HARNESS_SHA}`);
     }
     if (!recorded.capturedAt || !Number.isFinite(Date.parse(recorded.capturedAt))) {
       out.push('evidence has no usable capture time');

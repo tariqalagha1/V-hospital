@@ -1,12 +1,12 @@
 {
   "requirement": "GUI-06",
   "scenario": "messages",
-  "build": "0c4d58fd3d697099",
+  "build": "2ba62817cc9c3447",
   "harness": "a0aaed92c40afda0",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-12T09:48:32.743Z",
-  "seconds": 84,
+  "capturedAt": "2026-12-12T11:17:08.973Z",
+  "seconds": 35,
   "steps": [
     {
       "step": "sign-in",

@@ -47,7 +47,8 @@ export const ROLE_PERMISSIONS = Object.freeze({
     'gl.read', 'gl.post', 'gl.close', 'company.read', 'company.manage'],
   admin: ['patient.search', 'patient.read', 'patient.create', 'patient.override', 'audit.read', 'user.manage', 'password.reset', 'invoice.void', 'stock.read', 'stock.manage',
     'payment.reverse', 'refund.issue', 'creditnote.issue', 'shift.open', 'shift.close', 'shift.read', 'report.read', 'report.manage', 'tariff.manage', 'appointment.read', 'appointment.book', 'resource.manage', 'claim.read', 'claim.manage', 'form.read', 'form.write', 'form.manage', 'purchase.read', 'purchase.manage', 'task.read', 'task.manage', 'comms.read', 'comms.write', 'optical.read', 'optical.manage', 'banking.read', 'banking.manage', 'payables.read', 'payables.manage',
-    'gl.read', 'gl.post', 'gl.close', 'company.read', 'company.manage', 'administration.read', 'administration.manage', 'admit.read', 'admit.manage'],
+    'gl.read', 'gl.post', 'gl.close', 'company.read', 'company.manage', 'administration.read', 'administration.manage', 'admit.read', 'admit.manage',
+    'stock.transfer', 'stock.approve'],
 });
 
 // authorisation follows the permission profile when one is set (a pharmacist is not a physician with stock rights),

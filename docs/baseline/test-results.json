@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-12T09:27:04.200Z",
-  "finishedAt": "2026-12-12T09:30:52.368Z",
-  "suites": 46,
-  "suitesPassed": 46,
+  "startedAt": "2026-12-12T10:44:55.131Z",
+  "finishedAt": "2026-12-12T10:49:25.397Z",
+  "suites": 47,
+  "suitesPassed": 47,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 595,
-  "assertionsPassed": 595,
+  "assertions": 602,
+  "assertionsPassed": 602,
   "allGreen": true,
   "results": [
     {
@@ -376,6 +376,19 @@
       "passed": 8,
       "total": 8,
       "raw": "8/8 passed",
+      "failures": [],
+      "warnings": [
+        "teardown: EBUSY"
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "medical F",
+      "file": "test/medical-f-test.mjs",
+      "exitCode": 0,
+      "passed": 7,
+      "total": 7,
+      "raw": "7/7 passed",
       "failures": [],
       "warnings": [
         "teardown: EBUSY"

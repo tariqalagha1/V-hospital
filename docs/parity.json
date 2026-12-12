@@ -195,16 +195,16 @@
       "module": "Medical",
       "feature": "NurseInventory",
       "status": "PARTIAL",
-      "vh": "stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative, receipts/returns/adjustments and the expiring report",
-      "gap": "unchanged this batch: no ward sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder — deferred because it needs location-level lot tracking, not a flag",
+      "vh": "stock held per location: a lot keeps one identity (number, expiry, acquisition cost) while its units sit at the main store or a ward store; transfers consume FEFO lots and re-house the same lot, two linked movements record the pair, MAIN is the implicit remainder so the total can never drift from the sum of locations, and a ward user may only draw from locations they are authorised for",
+      "gap": "no barcode scanning, no automated reorder, no per-location minimum level — the reference keeps MinimumStock and OKStock per location",
       "examined": true
     },
     {
       "module": "Medical",
       "feature": "NurseInventoryRemoval",
       "status": "PARTIAL",
-      "vh": "write-offs and returns post ledger entries with a required reason and an audit row",
-      "gap": "unchanged this batch: no approval threshold for large write-offs and no wastage report by reason — deferred with HM7-21 so both read the same removal documents",
+      "vh": "a removal is a document naming drug, location, units, reason and value at request time; above an approval threshold it waits for a decision and moves no stock until then, approval is single-shot (a second decision is refused), and wastage is reported by reason with units and value",
+      "gap": "no multi-line removal documents, no separate quarantine location, and the threshold is a configured value rather than a per-ward policy",
       "examined": true
     },
     {

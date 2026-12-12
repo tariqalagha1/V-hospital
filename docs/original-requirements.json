@@ -533,9 +533,9 @@
       "area": "clinical",
       "original_status": "PARTIAL",
       "original_behaviour": "stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative (guarded UPDATE), receipts/returns/adjustments, expiring report",
-      "documented_gap": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder [deferred this batch: ward sub-stores need location-level lot tracking]",
-      "current_implementation": null,
-      "missing_functionality": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder",
+      "documented_gap": "no barcode scanning, no automated reorder, no per-location minimum stock",
+      "current_implementation": "stock_location + stock_batch_location (lot identity preserved, MAIN implicit), POST /api/stock/transfers with paired movements and FEFO, per-user location_access enforced on transfer and removal",
+      "missing_functionality": "no barcode scanning, no automated reorder, no per-location minimum stock",
       "dependencies": [
         "HM7-13",
         "HM7-17"
@@ -551,9 +551,12 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "test/medical-f-test.mjs"
+      ]
     },
     {
       "id": "HM7-22",
@@ -562,9 +565,9 @@
       "area": "clinical",
       "original_status": "PARTIAL",
       "original_behaviour": "write-offs and returns post ledger entries with a required reason and an audit row",
-      "documented_gap": "no approval workflow for write-offs above a threshold, no wastage report by reason [deferred with HM7-21: approval threshold and wastage report read the same removal documents]",
-      "current_implementation": null,
-      "missing_functionality": "no approval workflow for write-offs above a threshold, no wastage report by reason",
+      "documented_gap": "no multi-line removal documents, no quarantine location, threshold is a configured value",
+      "current_implementation": "stock_removal_document with value captured at request time, threshold approval (stock.approve), single-shot decision, wastage report by reason",
+      "missing_functionality": "no multi-line removal documents, no quarantine location, threshold is a configured value",
       "dependencies": [
         "HM7-21"
       ],
@@ -579,9 +582,12 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "test/medical-f-test.mjs"
+      ]
     },
     {
       "id": "HM7-23",

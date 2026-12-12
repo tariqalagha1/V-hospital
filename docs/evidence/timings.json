@@ -544,6 +544,118 @@
           "ok": true
         }
       ]
+    },
+    {
+      "build": "2ba62817cc9c3447",
+      "at": "2026-12-12T11:24:31.860Z",
+      "totalSeconds": 751,
+      "timings": [
+        {
+          "scenario": "deposits",
+          "seconds": 53,
+          "ok": true
+        },
+        {
+          "scenario": "medication",
+          "seconds": 35,
+          "ok": true
+        },
+        {
+          "scenario": "wards",
+          "seconds": 37,
+          "ok": true
+        },
+        {
+          "scenario": "laboratory",
+          "seconds": 32,
+          "ok": true
+        },
+        {
+          "scenario": "radiology",
+          "seconds": 29,
+          "ok": true
+        },
+        {
+          "scenario": "appointments",
+          "seconds": 44,
+          "ok": true
+        },
+        {
+          "scenario": "billing-full",
+          "seconds": 44,
+          "ok": true
+        },
+        {
+          "scenario": "messages",
+          "seconds": 35,
+          "ok": true
+        },
+        {
+          "scenario": "reports",
+          "seconds": 37,
+          "ok": true
+        },
+        {
+          "scenario": "stocktake",
+          "seconds": 31,
+          "ok": true
+        },
+        {
+          "scenario": "supplierreturn",
+          "seconds": 31,
+          "ok": true
+        },
+        {
+          "scenario": "suppliercredit",
+          "seconds": 37,
+          "ok": true
+        },
+        {
+          "scenario": "accounting",
+          "seconds": 44,
+          "ok": true
+        },
+        {
+          "scenario": "company",
+          "seconds": 34,
+          "ok": true
+        },
+        {
+          "scenario": "nursing",
+          "seconds": 37,
+          "ok": true
+        },
+        {
+          "scenario": "tariffs",
+          "seconds": 32,
+          "ok": true
+        },
+        {
+          "scenario": "medicalB",
+          "seconds": 47,
+          "ok": true
+        },
+        {
+          "scenario": "medicalC",
+          "seconds": 40,
+          "ok": true
+        },
+        {
+          "scenario": "pharmacy",
+          "seconds": 34,
+          "ok": true
+        },
+        {
+          "scenario": "medicalD",
+          "seconds": 19,
+          "ok": true
+        },
+        {
+          "scenario": "medicalE",
+          "seconds": 19,
+          "ok": true
+        }
+      ]
     }
   ]
 }

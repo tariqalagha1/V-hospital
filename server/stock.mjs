@@ -148,7 +148,7 @@ function removeUnits(db, { drugCode, units, kind, reference = null, actorId = nu
     if (remaining === 0) break;
     const take = Math.min(batch.qty, remaining);
     const taken = db.prepare('update stock_batch set qty = qty - ? where id = ? and qty >= ?').run(take, batch.id, take).changes;
-    if (!taken) continue;                                    // another writer took from this lot first
+    if (!taken) continue; // another writer took from this lot first
     db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, reason, at)
                 values (?,?,?,?,?,?,?,?)`).run(drugCode, batch.id, kind, -take, reference, actorId, reason, now());
     remaining -= take;
@@ -156,11 +156,22 @@ function removeUnits(db, { drugCode, units, kind, reference = null, actorId = nu
   return remaining;
 }
 
-export function deduct(db, { drugCode, units, reference = null, actorId = null }) {
+export function deduct(db, { drugCode, units, reference = null, actorId = null, locationId = null }) {
   const qty = Number(units);
   if (!Number.isInteger(qty) || qty <= 0) throw new HttpError(400, 'bad_units', 'Dispense units must be a positive integer.');
 
   ensureItem(db, drugCode);
+  // A location-aware deduction must not draw from another ward's shelf even when the hospital total would cover it,
+  // so the location balance is checked before the total and FEFO is restricted to that location's lots.
+  if (locationId != null) {
+    const held = db.prepare('select on_hand from stock_location_balance where drug_code = ? and location_id = ?')
+      .get(drugCode, Number(locationId))?.on_hand ?? 0;
+    if (held < qty) {
+      throw new HttpError(409, 'insufficient_location_stock',
+        `That location holds ${held} unit(s) of ${drugCode}; ${qty} requested.`,
+        { drugCode, locationId: Number(locationId), onHand: held, requested: qty });
+    }
+  }
   const onHand = db.prepare('select on_hand from stock_item where drug_code = ?').get(drugCode).on_hand;
   if (onHand < qty) {
     throw new HttpError(409, 'insufficient_stock',
@@ -184,7 +195,10 @@ export function deduct(db, { drugCode, units, reference = null, actorId = null }
   // FEFO, but expired stock is not dispensable: a batch past its expiry is quarantined, not sold.
   const batches = db.prepare(`select id, qty, lot, expires_on, unit_cost_cents from stock_batch
                               where drug_code = ? and qty > 0 and (expires_on is null or expires_on >= ?)
-                              order by expires_on asc, id asc`).all(drugCode, today);
+                                and (? is null or exists (select 1 from stock_batch_location bl
+                                                            where bl.batch_id = stock_batch.id and bl.location_id = ? and bl.qty > 0))
+                              order by expires_on asc, id asc`)
+    .all(drugCode, today, locationId == null ? null : Number(locationId), locationId == null ? null : Number(locationId));
   if (!batches.reduce((s, b) => s + b.qty, 0) && qty > 0) {
     const expired = db.prepare(`select coalesce(sum(qty),0) q from stock_batch
                                 where drug_code = ? and qty > 0 and expires_on < ?`).get(drugCode, today).q;
@@ -204,6 +218,12 @@ export function deduct(db, { drugCode, units, reference = null, actorId = null }
     if (!taken) continue;
     db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, at)
                 values (?,?,?,?,?,?,?)`).run(drugCode, batch.id, 'dispense', -take, reference, actorId, now());
+    if (locationId != null && Number(locationId) !== 1) {
+      const here = db.prepare(`update stock_batch_location set qty = qty - ?, updated_at = ?
+                               where batch_id = ? and location_id = ? and qty >= ?`)
+        .run(take, now(), batch.id, Number(locationId), take).changes;
+      if (!here) throw new HttpError(409, 'insufficient_location_stock', 'the location ran out during the draw');
+    }
     draws.push({ batchId: batch.id, lot: batch.lot ?? null, expiresOn: batch.expires_on ?? null, qty: take,
       unitCostCents: batch.unit_cost_cents ?? null });
     remaining -= take;
@@ -221,6 +241,12 @@ export function deduct(db, { drugCode, units, reference = null, actorId = null }
     }
     db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, at)
                 values (?,?,?,?,?,?,?)`).run(drugCode, null, 'dispense', -remaining, reference, actorId, now());
+  }
+  if (locationId != null) {
+    const changed = db.prepare(`update stock_location_balance set on_hand = on_hand - ?, updated_at = ?
+                                where drug_code = ? and location_id = ? and on_hand >= ?`)
+      .run(qty, now(), drugCode, Number(locationId), qty).changes;
+    if (!changed) throw new HttpError(409, 'insufficient_location_stock', 'the location balance moved underneath you');
   }
   return { drugCode, units: qty, draws };
 }

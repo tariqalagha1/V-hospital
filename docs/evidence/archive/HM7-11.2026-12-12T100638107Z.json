@@ -1,0 +1,36 @@
+{
+  "requirement": "HM7-11",
+  "scenario": "medicalD",
+  "build": "0c4d58fd3d697099",
+  "harness": "a0aaed92c40afda0",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-12T10:06:38.107Z",
+  "seconds": 41,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "physician"
+    },
+    {
+      "step": "open-a-consultation",
+      "value": "PASS consultation 1"
+    },
+    {
+      "step": "close-and-lock-it",
+      "value": "PASS locked with summary"
+    },
+    {
+      "step": "add-a-problem",
+      "value": "PASS problem Type 2 diabetes"
+    },
+    {
+      "step": "record-an-imaging-study",
+      "value": "PASS CR · 2 series · 4 instances"
+    },
+    {
+      "step": "the-chart-ties-it-together",
+      "value": "PASS 8 events across order, encounter, note, consultation, problem"
+    }
+  ]
+}

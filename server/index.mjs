@@ -39,6 +39,8 @@ import { searchDrugs, prescribe, dispense, cancelPrescription, listPrescriptions
   pendingPrescriptions, returnDispense, verifyPrescription, addDrug, setDrugBillable } from './pharmacy.mjs';
 import { externalMedics, addExternalMedic, setExternalMedicActive, reportTemplates, saveReportTemplate,
   reportTemplateHistory } from './administration.mjs';
+import { locations, createLocation, setLocationAccess, locationAccessFor, transfer as transferStock,
+  requestRemoval, decideRemoval, removals, wastage } from './stock-locations.mjs';
 import { stockLevels, movements, receive, adjust, returnStock, expiringSoon,
   writeOffExpired, expiredBatches, openingStock, openingStockRecords } from './stock.mjs';
 import { facilityProfile, listResources, createResource, setWorkHours, openSlots, bookAppointment, rescheduleAppointment, closeAppointment, listAppointments, appointmentHistory, setHoliday } from './scheduling.mjs';
@@ -1926,6 +1928,48 @@ export async function createServer(options = {}) {
         const actor = requirePermission(db, req, 'nursing.task');
         return send(res, 200, completeTask(db, { taskId: Number(m[1]),
           status: m[2] === 'done' ? 'done' : 'cancelled', actorId: actor.id }));
+      }
+
+      /* ---------------------------------------------------------------- stock locations (HM7-21) */
+      if (pathname === '/api/stock/locations' && method === 'GET') {
+        requirePermission(db, req, 'stock.read');
+        return send(res, 200, locations(db));
+      }
+      if (pathname === '/api/stock/locations' && method === 'POST') {
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, createLocation(db, { ...body, actorId: actor.id }));
+      }
+      if (pathname.startsWith('/api/stock/locations/') && pathname.endsWith('/access') && method === 'POST') {
+        const m = pathname.slice('/api/stock/locations/'.length, -'/access'.length);
+        const actor = requirePermission(db, req, 'stock.approve');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, setLocationAccess(db, { userId: body.userId, locationIds: body.locationIds ?? [], actorId: actor.id }));
+      }
+      if (pathname === '/api/stock/transfers' && method === 'POST') {
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, transferStock(db, { ...body, actorId: actor.id }));
+      }
+      if (pathname === '/api/stock/removals' && method === 'GET') {
+        requirePermission(db, req, 'stock.read');
+        return send(res, 200, removals(db, { status: url.searchParams.get('status') }));
+      }
+      if (pathname === '/api/stock/removals' && method === 'POST') {
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, requestRemoval(db, { ...body, actorId: actor.id }));
+      }
+      if (pathname.startsWith('/api/stock/removals/') && pathname.endsWith('/decide') && method === 'POST') {
+        const m = pathname.slice('/api/stock/removals/'.length, -'/decide'.length);
+        const actor = requirePermission(db, req, 'stock.approve');
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 200, decideRemoval(db, { id: Number(m), approve: body.approve !== false,
+          note: body.note ?? null, actorId: actor.id }));
+      }
+      if (pathname === '/api/stock/wastage' && method === 'GET') {
+        requirePermission(db, req, 'stock.read');
+        return send(res, 200, wastage(db, { from: url.searchParams.get('from'), to: url.searchParams.get('to') }));
       }
 
       /* ---------------------------------------------------------------- wards and admissions */

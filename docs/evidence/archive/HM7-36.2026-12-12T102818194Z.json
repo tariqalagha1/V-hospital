@@ -1,0 +1,40 @@
+{
+  "requirement": "HM7-36",
+  "scenario": "supplierreturn",
+  "build": "0c4d58fd3d697099",
+  "harness": "a0aaed92c40afda0",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-12T10:28:18.194Z",
+  "seconds": 37,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "physician"
+    },
+    {
+      "step": "stage-order",
+      "value": "staged PO-20261212-0001 (12 @ 3.00)"
+    },
+    {
+      "step": "open-procurement",
+      "value": "procurement"
+    },
+    {
+      "step": "receive-through-ui",
+      "value": "PASS received 12 @ cost 300c · Received PO-20261212-0001"
+    },
+    {
+      "step": "return-through-ui",
+      "value": "PASS SR-20261212-0001 credit 3600c · AMOX-500 112 -> 100 · returnable now 0"
+    },
+    {
+      "step": "duplicate-return-blocked",
+      "value": "PASS second return refused 409 over_return"
+    },
+    {
+      "step": "audit-and-valuation",
+      "value": "PASS valuation total 0c · AMOX-500 costed=false unit=0c"
+    }
+  ]
+}

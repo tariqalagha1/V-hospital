@@ -1,0 +1,32 @@
+{
+  "requirement": "HM7-18",
+  "scenario": "medicalE",
+  "build": "0c4d58fd3d697099",
+  "harness": "a0aaed92c40afda0",
+  "ok": true,
+  "failed": [],
+  "capturedAt": "2026-12-12T10:20:09.641Z",
+  "seconds": 38,
+  "steps": [
+    {
+      "step": "sign-in",
+      "value": "admin"
+    },
+    {
+      "step": "a-non-billable-drug-is-not-charged",
+      "value": "PASS WARDSAL-05272 created non-billable"
+    },
+    {
+      "step": "a-bed-carries-its-day-tariff",
+      "value": "PASS bed 5 billed at BED-GEN"
+    },
+    {
+      "step": "discharge-posts-one-bed-day",
+      "value": "PASS 1 bed day · 12000c · invoice 1"
+    },
+    {
+      "step": "an-external-medic-and-a-versioned-template",
+      "value": "PASS medic 1 · template v2 kept v1"
+    }
+  ]
+}

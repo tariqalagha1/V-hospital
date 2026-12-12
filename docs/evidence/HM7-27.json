@@ -1,11 +1,12 @@
 {
   "requirement": "HM7-27",
   "scenario": "medicalC",
-  "build": "b6ac797e50b5f2a9",
+  "build": "0c4d58fd3d697099",
+  "harness": "a0aaed92c40afda0",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T21:51:59.158Z",
-  "seconds": 40,
+  "capturedAt": "2026-12-12T10:00:21.200Z",
+  "seconds": 41,
   "steps": [
     {
       "step": "sign-in",

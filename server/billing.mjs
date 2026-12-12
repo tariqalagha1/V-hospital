@@ -419,6 +419,7 @@ export function reconcileTx(db, { encounterId, actorId = null }) {
                                     join prescription p on p.id = pd.prescription_id
                                     join drug_catalogue d on d.code = p.drug_code
                                    where p.encounter_id = ?
+                                     and d.billable = 1
                                      and p.status in ('partially_dispensed','dispensed')`).all(Number(encounterId));
 
     const added = [];
@@ -455,7 +456,7 @@ export function billableItems(db, encounterId) {
     union all
     select 'drug' as kind, p.id as ref_id, d.name || ' ' || p.dose as description, 1 as qty
     from prescription p join drug_catalogue d on d.code = p.drug_code
-    where p.encounter_id = ? and p.status in ('dispensed','active')
+    where p.encounter_id = ? and d.billable = 1 and p.status in ('dispensed','active')
     order by kind, ref_id`).all(encounterId, encounterId);
 }
 

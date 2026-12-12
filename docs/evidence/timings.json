@@ -408,6 +408,142 @@
           "ok": true
         }
       ]
+    },
+    {
+      "build": "0c4d58fd3d697099",
+      "at": "2026-12-12T10:12:13.966Z",
+      "totalSeconds": 2070,
+      "timings": [
+        {
+          "scenario": "deposits",
+          "seconds": 42,
+          "ok": true
+        },
+        {
+          "scenario": "medication",
+          "seconds": 35,
+          "ok": true
+        },
+        {
+          "scenario": "wards",
+          "seconds": 38,
+          "ok": true
+        },
+        {
+          "scenario": "laboratory",
+          "seconds": 31,
+          "ok": true
+        },
+        {
+          "scenario": "radiology",
+          "seconds": 35,
+          "ok": true
+        },
+        {
+          "scenario": "appointments",
+          "seconds": 48,
+          "ok": true
+        },
+        {
+          "scenario": "billing-full",
+          "seconds": 337,
+          "ok": false
+        },
+        {
+          "scenario": "messages",
+          "seconds": 84,
+          "ok": true
+        },
+        {
+          "scenario": "reports",
+          "seconds": 37,
+          "ok": true
+        },
+        {
+          "scenario": "stocktake",
+          "seconds": 34,
+          "ok": true
+        },
+        {
+          "scenario": "supplierreturn",
+          "seconds": 338,
+          "ok": false
+        },
+        {
+          "scenario": "suppliercredit",
+          "seconds": 65,
+          "ok": true
+        },
+        {
+          "scenario": "accounting",
+          "seconds": 47,
+          "ok": true
+        },
+        {
+          "scenario": "company",
+          "seconds": 31,
+          "ok": true
+        },
+        {
+          "scenario": "nursing",
+          "seconds": 37,
+          "ok": true
+        },
+        {
+          "scenario": "tariffs",
+          "seconds": 28,
+          "ok": true
+        },
+        {
+          "scenario": "medicalB",
+          "seconds": 49,
+          "ok": true
+        },
+        {
+          "scenario": "medicalC",
+          "seconds": 41,
+          "ok": true
+        },
+        {
+          "scenario": "pharmacy",
+          "seconds": 336,
+          "ok": false
+        },
+        {
+          "scenario": "medicalD",
+          "seconds": 41,
+          "ok": true
+        },
+        {
+          "scenario": "medicalE",
+          "seconds": 336,
+          "ok": false
+        }
+      ]
+    },
+    {
+      "build": "0c4d58fd3d697099",
+      "at": "2026-12-12T10:20:09.647Z",
+      "totalSeconds": 38,
+      "timings": [
+        {
+          "scenario": "medicalE",
+          "seconds": 38,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "build": "0c4d58fd3d697099",
+      "at": "2026-12-12T10:28:18.204Z",
+      "totalSeconds": 37,
+      "timings": [
+        {
+          "scenario": "supplierreturn",
+          "seconds": 37,
+          "ok": true
+        }
+      ]
     }
   ]
 }

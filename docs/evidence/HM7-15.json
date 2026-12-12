@@ -1,10 +1,11 @@
 {
   "requirement": "HM7-15",
   "scenario": "tariffs",
-  "build": "b6ac797e50b5f2a9",
+  "build": "0c4d58fd3d697099",
+  "harness": "a0aaed92c40afda0",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T21:50:33.243Z",
+  "capturedAt": "2026-12-12T09:58:51.352Z",
   "seconds": 28,
   "steps": [
     {
@@ -17,7 +18,7 @@
     },
     {
       "step": "bill-the-encounter",
-      "value": "PASS Billed INV-20261209-00001 — $150.00"
+      "value": "PASS Billed INV-20261212-00001 — $150.00"
     },
     {
       "step": "the-same-item-is-not-billed-twice",
@@ -25,7 +26,7 @@
     },
     {
       "step": "the-invoice-carries-its-tariff",
-      "value": "PASS INV-20261209-00001 · ED-CONSULT 15000c · total 15000c"
+      "value": "PASS INV-20261212-00001 · ED-CONSULT 15000c · total 15000c"
     }
   ]
 }

@@ -1,11 +1,12 @@
 {
   "requirement": "HM7-08",
   "scenario": "nursing",
-  "build": "b6ac797e50b5f2a9",
+  "build": "0c4d58fd3d697099",
+  "harness": "a0aaed92c40afda0",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T21:50:05.354Z",
-  "seconds": 34,
+  "capturedAt": "2026-12-12T09:58:23.139Z",
+  "seconds": 37,
   "steps": [
     {
       "step": "sign-in",
@@ -33,7 +34,7 @@
     },
     {
       "step": "reject-the-specimen-with-a-reason",
-      "value": "PASS Rejected ACC-20261209-00001 — Haemolysed on arrival."
+      "value": "PASS Rejected ACC-20261212-00001 — Haemolysed on arrival."
     },
     {
       "step": "the-record-carries-all-three",

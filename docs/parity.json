@@ -154,26 +154,26 @@
     {
       "module": "Medical",
       "feature": "NotBillableDrugs",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no billing catalogue",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "a catalogue entry can be non-billable: prescribing and dispensing it still moves stock (and, when controlled, the register) but never writes an invoice line, and it is excluded from the billable list; billability can be changed by a stock manager and the change is audited",
+      "gap": "no per-prescription override, no dosing/frequency editing surface for non-billable drugs, no copayer split",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "Inpatients",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "encounter.kind supports 'inpatient' but no ward/bed/admission management",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "admission records the admission order and treatment plan, a bed carries the tariff billed for each day of stay, transfer keeps an append-only event trail, and discharge posts exactly one bed-day charge (days counted from the admission, priced at the tariff the bed carried) and frees the bed",
+      "gap": "no mid-stay tariff change history, no discharge medication reconciliation, no admission deletion (cancellation is a discharge with a reason)",
+      "examined": true
     },
     {
       "module": "Medical",
       "feature": "Administration",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no medical administration area",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "the administration area carries external medics (registry with retire/restore) and institution report templates whose body is superseded by version, never overwritten; both are administrator-only",
+      "gap": "no template designer or print preview, no report scheduling, and the existing user/role screens remain the user-management area rather than being rehomed here",
+      "examined": true
     },
     {
       "module": "Medical",
@@ -195,8 +195,8 @@
       "module": "Medical",
       "feature": "NurseInventory",
       "status": "PARTIAL",
-      "vh": "stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative (guarded UPDATE), receipts/returns/adjustments, expiring report",
-      "gap": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder",
+      "vh": "stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative, receipts/returns/adjustments and the expiring report",
+      "gap": "unchanged this batch: no ward sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder — deferred because it needs location-level lot tracking, not a flag",
       "examined": true
     },
     {
@@ -204,7 +204,7 @@
       "feature": "NurseInventoryRemoval",
       "status": "PARTIAL",
       "vh": "write-offs and returns post ledger entries with a required reason and an audit row",
-      "gap": "no approval workflow for write-offs above a threshold, no wastage report by reason",
+      "gap": "unchanged this batch: no approval threshold for large write-offs and no wastage report by reason — deferred with HM7-21 so both read the same removal documents",
       "examined": true
     },
     {
@@ -595,9 +595,9 @@
     }
   ],
   "score": {
-    "weighted": 24.5,
+    "weighted": 26,
     "surfaces": 67,
-    "percent": 36.6
+    "percent": 38.8
   },
   "history": [
     {

@@ -4,14 +4,14 @@ Generated from `docs/parity.json` by `scripts/render-parity.mjs`. Do not hand-ed
 
 ## Score
 
-**36.6% weighted feature parity** — 24.5 of 67 units.
+**38.8% weighted feature parity** — 26.0 of 67 units.
 
 | status | count | weight |
 |---|---|---|
 | MATCHED | 5 | 1 |
 | ENHANCED | 4 | 1 |
-| PARTIAL | 31 | 0.5 |
-| MISSING | 27 | 0 |
+| PARTIAL | 34 | 0.5 |
+| MISSING | 24 | 0 |
 | UNVERIFIED | 0 | 0 |
 | BLOCKED | 0 | 0 |
 
@@ -31,7 +31,7 @@ Evidence:
 
 | module | features | weighted | parity | breakdown |
 |---|---|---|---|---|
-| Medical | 27 | 11.5 | 43% | matc 4, part 15, miss 8 |
+| Medical | 27 | 13.0 | 48% | matc 4, part 18, miss 5 |
 | ERP | 16 | 6.5 | 41% | part 11, miss 4, enha 1 |
 | Base | 6 | 1.0 | 17% | part 2, miss 4 |
 | Office | 4 | 0.5 | 13% | part 1, miss 3 |
@@ -58,13 +58,13 @@ Evidence:
 | Medical | Pharmacy | **PARTIAL** | prescribing with interaction/allergy screening, partial dispensing, returns, a recorded pharmacist verification that binds a controlled dispense to a named person, and an append-only controlled-drug register with the balance struck after each dispense | no e-prescription transmission; interaction coverage is the curated set |
 | Medical | BillableDrugs | **MISSING** | a drug on the price list is billed from it once per dispense: the line keeps the tariff code, the tariff price and units × price; a second reconcile adds nothing | no non-billable drug list (HM7-16) and no package/BOM pricing |
 | Medical | BillableItems | **PARTIAL** | a price list, and encounter billing from it: the line keeps the tariff code and price, quantity multiplies the tariff, unknown codes are refused, and one tariff cannot be billed twice on an encounter | no insurance/copayer split on the generated invoice, no automatic invoice at encounter close |
-| Medical | NotBillableDrugs | **MISSING** | — | no billing catalogue |
-| Medical | Inpatients | **MISSING** | — | encounter.kind supports 'inpatient' but no ward/bed/admission management |
-| Medical | Administration | **MISSING** | — | no medical administration area |
+| Medical | NotBillableDrugs | **PARTIAL** | a catalogue entry can be non-billable: prescribing and dispensing it still moves stock (and, when controlled, the register) but never writes an invoice line, and it is excluded from the billable list; billability can be changed by a stock manager and the change is audited | no per-prescription override, no dosing/frequency editing surface for non-billable drugs, no copayer split |
+| Medical | Inpatients | **PARTIAL** | admission records the admission order and treatment plan, a bed carries the tariff billed for each day of stay, transfer keeps an append-only event trail, and discharge posts exactly one bed-day charge (days counted from the admission, priced at the tariff the bed carried) and frees the bed | no mid-stay tariff change history, no discharge medication reconciliation, no admission deletion (cancellation is a discharge with a reason) |
+| Medical | Administration | **PARTIAL** | the administration area carries external medics (registry with retire/restore) and institution report templates whose body is superseded by version, never overwritten; both are administrator-only | no template designer or print preview, no report scheduling, and the existing user/role screens remain the user-management area rather than being rehomed here |
 | Medical | Checkins | **MISSING** | — | no queue/check-in |
 | Medical | NurseNotes | **PARTIAL** | shift notes from templates, stamped with shift and author and append-only, plus a ward shift handover with open items | no note folders, no search across notes, three starter templates |
-| Medical | NurseInventory | **PARTIAL** | stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative (guarded UPDATE), receipts/returns/adjustments, expiring report | no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder |
-| Medical | NurseInventoryRemoval | **PARTIAL** | write-offs and returns post ledger entries with a required reason and an audit row | no approval workflow for write-offs above a threshold, no wastage report by reason |
+| Medical | NurseInventory | **PARTIAL** | stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative, receipts/returns/adjustments and the expiring report | unchanged this batch: no ward sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder — deferred because it needs location-level lot tracking, not a flag |
+| Medical | NurseInventoryRemoval | **PARTIAL** | write-offs and returns post ledger entries with a required reason and an audit row | unchanged this batch: no approval threshold for large write-offs and no wastage report by reason — deferred with HM7-21 so both read the same removal documents |
 | Medical | NursePrescriptions | **MISSING** | — | no nurse prescribing |
 | Medical | NurseTransferRequests | **MISSING** | — | no bed transfer requests |
 | Medical | PatientMaterials | **PARTIAL** | kits defined from catalogue items; issuing a kit draws each component from stock, records the lots drawn and their cost, charges from the drug tariff once per material row, and a return restores the same lots and reverses the charge | the reference allows editing and deleting an issue (`Medical_PatientMaterials_Edit`/_Delete`); here correction is a reasoned return, and the issue is never deleted |
@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-12-09T20:05:55.778Z._
+_Generated 2026-12-12T09:37:58.987Z._

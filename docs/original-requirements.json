@@ -372,9 +372,9 @@
       "area": "clinical",
       "original_status": "MISSING",
       "original_behaviour": null,
-      "documented_gap": "no billing catalogue",
-      "current_implementation": null,
-      "missing_functionality": "no billing catalogue",
+      "documented_gap": "no dosing/frequency editing specific to non-billable drugs, no copayer selection",
+      "current_implementation": "drug_catalogue.billable, POST /api/drugs/:code/billable (stock.manage, audited), billing reconcile and billable list both exclude non-billable drugs while stock and the controlled register still move",
+      "missing_functionality": "no dosing/frequency editing specific to non-billable drugs, no copayer selection",
       "dependencies": [
         "HM7-13"
       ],
@@ -389,9 +389,13 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "test/medical-e-test.mjs",
+        "medicalE scenario (packaged)"
+      ]
     },
     {
       "id": "HM7-17",
@@ -400,9 +404,9 @@
       "area": "clinical",
       "original_status": "MISSING",
       "original_behaviour": null,
-      "documented_gap": "encounter.kind supports 'inpatient' but no ward/bed/admission management",
-      "current_implementation": null,
-      "missing_functionality": "encounter.kind supports 'inpatient' but no ward/bed/admission management",
+      "documented_gap": "no mid-stay tariff history, no discharge medication reconciliation, no admission deletion",
+      "current_implementation": "admission_order and treatment_text on the admission, bed.admission_day_code tariff, admission_charge posted once on discharge (days from admission, priced at the bed tariff) plus the invoice line, transfer/discharge event trail, occupancy board",
+      "missing_functionality": "no mid-stay tariff history, no discharge medication reconciliation, no admission deletion",
       "dependencies": [
         "HM7-03"
       ],
@@ -417,11 +421,13 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
       "examined": false,
       "evidence": [
-        "GUI-01"
+        "GUI-01",
+        "test/medical-e-test.mjs",
+        "medicalE scenario (packaged)"
       ]
     },
     {
@@ -431,9 +437,9 @@
       "area": "clinical",
       "original_status": "MISSING",
       "original_behaviour": null,
-      "documented_gap": "no medical administration area",
-      "current_implementation": null,
-      "missing_functionality": "no medical administration area",
+      "documented_gap": "no template designer or print preview, no scheduling",
+      "current_implementation": "external medic registry (create, list, retire) and versioned institution report templates (admin_report_template/admin_report_template_version), administrator-only",
+      "missing_functionality": "no template designer or print preview, no scheduling",
       "dependencies": [
         "HM7-03"
       ],
@@ -448,9 +454,13 @@
         "packaged graphical transaction",
         "docs/evidence/<ID>.json"
       ],
-      "status": "open",
+      "status": "in_progress",
       "waived_by": null,
-      "examined": false
+      "examined": false,
+      "evidence": [
+        "test/medical-e-test.mjs",
+        "medicalE scenario (packaged)"
+      ]
     },
     {
       "id": "HM7-19",
@@ -523,7 +533,7 @@
       "area": "clinical",
       "original_status": "PARTIAL",
       "original_behaviour": "stock items, lots with expiry, append-only movement ledger, FEFO deduction inside the dispense transaction, stock never negative (guarded UPDATE), receipts/returns/adjustments, expiring report",
-      "documented_gap": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder",
+      "documented_gap": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder [deferred this batch: ward sub-stores need location-level lot tracking]",
       "current_implementation": null,
       "missing_functionality": "no ward-level sub-stores, no requisition/transfer between locations, no barcode scanning, no automated reorder",
       "dependencies": [
@@ -552,7 +562,7 @@
       "area": "clinical",
       "original_status": "PARTIAL",
       "original_behaviour": "write-offs and returns post ledger entries with a required reason and an audit row",
-      "documented_gap": "no approval workflow for write-offs above a threshold, no wastage report by reason",
+      "documented_gap": "no approval workflow for write-offs above a threshold, no wastage report by reason [deferred with HM7-21: approval threshold and wastage report read the same removal documents]",
       "current_implementation": null,
       "missing_functionality": "no approval workflow for write-offs above a threshold, no wastage report by reason",
       "dependencies": [

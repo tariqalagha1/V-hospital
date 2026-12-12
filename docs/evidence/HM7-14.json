@@ -1,11 +1,12 @@
 {
   "requirement": "HM7-14",
   "scenario": "medicalB",
-  "build": "b6ac797e50b5f2a9",
+  "build": "0c4d58fd3d697099",
+  "harness": "a0aaed92c40afda0",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T21:51:19.201Z",
-  "seconds": 46,
+  "capturedAt": "2026-12-12T09:59:40.346Z",
+  "seconds": 49,
   "steps": [
     {
       "step": "sign-in",
@@ -13,7 +14,7 @@
     },
     {
       "step": "create-a-drug",
-      "value": "staged drug SCN-47896"
+      "value": "staged drug SCN-46690"
     },
     {
       "step": "open-pharmacy",
@@ -33,7 +34,7 @@
     },
     {
       "step": "price-the-drug",
-      "value": "PASS Saved SCN-47896 at $4.50"
+      "value": "PASS Saved SCN-46690 at $4.50"
     },
     {
       "step": "open-reception",
@@ -41,11 +42,11 @@
     },
     {
       "step": "check-a-patient-in",
-      "value": "PASS Checked in Q-20261209-001 (Yusuf Karam)"
+      "value": "PASS Checked in Q-20261212-001 (Yusuf Karam)"
     },
     {
       "step": "call-and-close-the-visit",
-      "value": "PASS Q-20261209-001 done · waited 0 min"
+      "value": "PASS Q-20261212-001 done · waited 0 min"
     },
     {
       "step": "the-record-carries-all-three",

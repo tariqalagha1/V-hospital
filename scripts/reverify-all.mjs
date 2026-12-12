@@ -4,6 +4,7 @@ import { spawn, execSync } from 'node:child_process';
 import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const EXE = 'F:/VH-portable-test/VH Hospital Manager.exe';
 const SCRATCH = 'C:/Users/tariq/AppData/Local/hermes/cache/scratch';
@@ -28,6 +29,7 @@ const RUNS = [
   ['medicalC', ['HM7-25', 'HM7-27']],
   ['pharmacy', ['HM7-13']],
   ['medicalD', ['HM7-03', 'HM7-04', 'HM7-10', 'HM7-11']],
+  ['medicalE', ['HM7-16', 'HM7-17', 'HM7-18']],
 ];
 
 const kill = () => {
@@ -70,6 +72,10 @@ const build = (() => {
   return (out.match(/build ([0-9a-f]+)/) || [])[1];
 })();
 
+// The harness is the instrument, not the product: it is fingerprinted separately so evidence can say which
+// wording of the scenarios produced it without that changing what "the build" means.
+const harnessSha = createHash('sha256').update(fs.readFileSync('C:/Users/tariq/Documents/VH/desktop/verify.cjs')).digest('hex').slice(0, 16);
+
 let failures = 0;
 let port = 4540;
 const timings = [];
@@ -94,7 +100,7 @@ for (const [kind, ids] of RUNS) {
       }
     }
     fs.writeFileSync(ev, JSON.stringify({
-      requirement: id, scenario: kind, build, ok: res.ok, failed: res.failed,
+      requirement: id, scenario: kind, build, harness: harnessSha, ok: res.ok, failed: res.failed,
       capturedAt: new Date().toISOString(),
       seconds,
       steps: res.results.map((r) => ({ step: r.step, value: String(r.value).slice(0, 200) })),

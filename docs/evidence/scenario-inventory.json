@@ -1,0 +1,272 @@
+{
+  "at": "2026-12-12T10:28:50.543Z",
+  "harnessSha256": "a0aaed92c40afda0",
+  "defined": 29,
+  "executed": 21,
+  "auxiliary": 8,
+  "orphans": [],
+  "missingFromHarness": [],
+  "rows": [
+    {
+      "scenario": "sign-in",
+      "executed": false,
+      "requirements": [],
+      "role": "auxiliary",
+      "reason": "login smoke probe: the sign-in screen itself, no clinical transaction"
+    },
+    {
+      "scenario": "dashboard",
+      "executed": false,
+      "requirements": [],
+      "role": "auxiliary",
+      "reason": "smoke probe for the landing screen, superseded by the departmental scenarios"
+    },
+    {
+      "scenario": "chart",
+      "executed": false,
+      "requirements": [],
+      "role": "auxiliary",
+      "reason": "early chart probe, superseded by medicalD which asserts the timeline"
+    },
+    {
+      "scenario": "deposits",
+      "executed": true,
+      "requirements": [
+        "FIN-01",
+        "FIN-02"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "medication",
+      "executed": true,
+      "requirements": [
+        "MED-01",
+        "MED-02",
+        "MED-03"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "wards",
+      "executed": true,
+      "requirements": [
+        "GUI-01"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "laboratory",
+      "executed": true,
+      "requirements": [
+        "GUI-02"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "radiology",
+      "executed": true,
+      "requirements": [
+        "GUI-03"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "appointments",
+      "executed": true,
+      "requirements": [
+        "GUI-04"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "billing-full",
+      "executed": true,
+      "requirements": [
+        "GUI-05"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "company",
+      "executed": true,
+      "requirements": [
+        "HM7-28",
+        "HM7-29"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "nursing",
+      "executed": true,
+      "requirements": [
+        "HM7-13",
+        "HM7-20",
+        "HM7-08",
+        "HM7-09"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "tariffs",
+      "executed": true,
+      "requirements": [
+        "HM7-15"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "medicalB",
+      "executed": true,
+      "requirements": [
+        "HM7-31",
+        "HM7-14",
+        "HM7-19"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "medicalC",
+      "executed": true,
+      "requirements": [
+        "HM7-25",
+        "HM7-27"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "pharmacy",
+      "executed": true,
+      "requirements": [
+        "HM7-13"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "medicalD",
+      "executed": true,
+      "requirements": [
+        "HM7-03",
+        "HM7-04",
+        "HM7-10",
+        "HM7-11"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "medicalE",
+      "executed": true,
+      "requirements": [
+        "HM7-16",
+        "HM7-17",
+        "HM7-18"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "accounting",
+      "executed": true,
+      "requirements": [
+        "HM7-28",
+        "HM7-29"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "suppliercredit",
+      "executed": true,
+      "requirements": [
+        "HM7-36"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "supplierreturn",
+      "executed": true,
+      "requirements": [
+        "HM7-36"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "stocktake",
+      "executed": true,
+      "requirements": [
+        "HM7-31"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "reports",
+      "executed": true,
+      "requirements": [
+        "B07"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "messages",
+      "executed": true,
+      "requirements": [
+        "GUI-06"
+      ],
+      "role": "evidence",
+      "reason": null
+    },
+    {
+      "scenario": "payables",
+      "executed": false,
+      "requirements": [],
+      "role": "auxiliary",
+      "reason": "payables probe, exercised through accounting for evidence"
+    },
+    {
+      "scenario": "procurement",
+      "executed": false,
+      "requirements": [],
+      "role": "auxiliary",
+      "reason": "purchase-order probe, exercised through suppliercredit/supplierreturn for evidence"
+    },
+    {
+      "scenario": "banking",
+      "executed": false,
+      "requirements": [],
+      "role": "auxiliary",
+      "reason": "banking probe, exercised through accounting/company for evidence"
+    },
+    {
+      "scenario": "dispense",
+      "executed": false,
+      "requirements": [],
+      "role": "auxiliary",
+      "reason": "dispensing probe, the pharmacy scenario asserts the same path with the pharmacist role"
+    },
+    {
+      "scenario": "departments",
+      "executed": false,
+      "requirements": [],
+      "role": "auxiliary",
+      "reason": "rail/navigation probe, not a clinical transaction"
+    }
+  ]
+}

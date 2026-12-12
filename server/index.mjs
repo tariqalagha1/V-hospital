@@ -36,13 +36,15 @@ import { getCompany, updateCompany, listCompanyBanks, createCompanyBank, listCom
 import { reconcile as reconcileLedger, openingProposal } from './gl-recon.mjs';
 import { searchDiagnoses, searchTests, getTest, addDiagnosis, listDocuments, saveDocument, readDocument, softDeleteDocument } from './catalogue.mjs';
 import { searchDrugs, prescribe, dispense, cancelPrescription, listPrescriptions,
-  pendingPrescriptions, returnDispense, verifyPrescription, addDrug } from './pharmacy.mjs';
+  pendingPrescriptions, returnDispense, verifyPrescription, addDrug, setDrugBillable } from './pharmacy.mjs';
+import { externalMedics, addExternalMedic, setExternalMedicActive, reportTemplates, saveReportTemplate,
+  reportTemplateHistory } from './administration.mjs';
 import { stockLevels, movements, receive, adjust, returnStock, expiringSoon,
   writeOffExpired, expiredBatches, openingStock, openingStockRecords } from './stock.mjs';
 import { facilityProfile, listResources, createResource, setWorkHours, openSlots, bookAppointment, rescheduleAppointment, closeAppointment, listAppointments, appointmentHistory, setHoliday } from './scheduling.mjs';
 import { createPlan, setPlanItem, addMember, coverageFor, createClaim, getClaim, listClaims,
          submitClaim, adjudicateLine, voidClaim, plans } from './insurance.mjs';
-import { board, createWard, addBed, admit, getAdmission, transfer, discharge, admissions } from './wards.mjs';
+import { board, createWard, addBed, admit, getAdmission, transfer, discharge, admissions, setBedTariff } from './wards.mjs';
 import { chartFor, addProblem, problemsFor, resolveProblem, startConsultation, closeConsultation,
          unlockConsultation, amendConsultation, consultationsFor, addImagingStudy, imagingStudies } from './clinical.mjs';
 import { listBoms, bomDetail, addBom, issueMaterials, materialsFor, returnMaterial } from './materials.mjs';
@@ -857,6 +859,13 @@ export async function createServer(options = {}) {
         const actor = requirePermission(db, req, 'stock.manage');
         const body = await readBody(req);
         return send(res, 201, addDrug(db, { ...body, actorId: actor.id }));
+      }
+
+      if (pathname.startsWith('/api/drugs/') && pathname.endsWith('/billable') && method === 'POST') {
+        const code = decodeURIComponent(pathname.slice('/api/drugs/'.length, -'/billable'.length));
+        const actor = requirePermission(db, req, 'stock.manage');
+        const body = await readBody(req);
+        return send(res, 200, setDrugBillable(db, { code, billable: body.billable !== false, actorId: actor.id }));
       }
 
       // ---- the integrated chart, problems and consultations (HM7-03/04) ---------------------------
@@ -1951,7 +1960,47 @@ export async function createServer(options = {}) {
         const body = await readBody(req, 32 * 1024);
         return send(res, 201, admit(db, { patientId: body.patientId, bedId: body.bedId,
           encounterId: body.encounterId ?? null, attendingId: body.attendingId ?? null,
-          reason: body.reason ?? null, actorId: actor.id }));
+          reason: body.reason ?? null, admissionOrder: body.admissionOrder ?? null,
+          treatmentText: body.treatmentText ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/beds\/(\d+)\/tariff$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/beds\/(\d+)\/tariff$/);
+        const actor = requirePermission(db, req, 'tariff.manage');
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 200, setBedTariff(db, { bedId: Number(m[1]), code: body.code ?? null, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/administration/external-medics' && method === 'GET') {
+        requirePermission(db, req, 'administration.read');
+        return send(res, 200, externalMedics(db, { q: url.searchParams.get('q'),
+          active: url.searchParams.get('active') == null ? null : url.searchParams.get('active') === 'true' }));
+      }
+      if (pathname === '/api/administration/external-medics' && method === 'POST') {
+        const actor = requirePermission(db, req, 'administration.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, addExternalMedic(db, { ...body, actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/administration\/external-medics\/(\d+)\/active$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/administration\/external-medics\/(\d+)\/active$/);
+        const actor = requirePermission(db, req, 'administration.manage');
+        const body = await readBody(req, 8 * 1024);
+        return send(res, 200, setExternalMedicActive(db, { id: Number(m[1]), active: body.active !== false, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/administration/report-templates' && method === 'GET') {
+        requirePermission(db, req, 'administration.read');
+        return send(res, 200, reportTemplates(db, { kind: url.searchParams.get('kind') }));
+      }
+      if (pathname === '/api/administration/report-templates' && method === 'POST') {
+        const actor = requirePermission(db, req, 'administration.manage');
+        const body = await readBody(req, 64 * 1024);
+        return send(res, 200, saveReportTemplate(db, { ...body, actorId: actor.id }));
+      }
+      if (pathname.match(/^\/api\/administration\/report-templates\/(\d+)\/history$/) && method === 'GET') {
+        const m = pathname.match(/^\/api\/administration\/report-templates\/(\d+)\/history$/);
+        requirePermission(db, req, 'administration.read');
+        return send(res, 200, reportTemplateHistory(db, { id: Number(m[1]) }));
       }
 
       if (pathname.match(/^\/api\/admissions\/(\d+)$/) && method === 'GET') {

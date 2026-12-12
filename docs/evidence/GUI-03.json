@@ -1,11 +1,12 @@
 {
   "requirement": "GUI-03",
   "scenario": "radiology",
-  "build": "b6ac797e50b5f2a9",
+  "build": "0c4d58fd3d697099",
+  "harness": "a0aaed92c40afda0",
   "ok": true,
   "failed": [],
-  "capturedAt": "2026-12-09T21:44:08.088Z",
-  "seconds": 28,
+  "capturedAt": "2026-12-12T09:40:44.369Z",
+  "seconds": 35,
   "steps": [
     {
       "step": "sign-in",

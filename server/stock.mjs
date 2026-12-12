@@ -139,14 +139,44 @@ export function returnToSupplierBatch(db, { batchId, units, reason, actorId = nu
  * The caller must already be inside a transaction. Returns the units that no lot could cover —
  * loose stock, which the item balance still accounts for.
  */
+
+/**
+ * MAIN availability is the lot total less everything already allocated to another location. Every writer that does not
+ * name a location is drawing from the main store, so it must be refused when only ward stock remains — otherwise a
+ * supplier return or a stocktake could quietly consume a ward's shelf and the location split would stop meaning
+ * anything.
+ */
+function mainAvailable(db, drugCode) {
+  const total = db.prepare('select on_hand from stock_item where drug_code = ?').get(drugCode)?.on_hand ?? 0;
+  const elsewhere = db.prepare(`select coalesce(sum(bl.qty),0) n from stock_batch_location bl
+                                join stock_batch b on b.id = bl.batch_id
+                                where b.drug_code = ? and bl.location_id <> 1`).get(drugCode).n;
+  return total - elsewhere;
+}
+
+function lotRemainderAtMain(db, batchId) {
+  const lot = db.prepare('select qty from stock_batch where id = ?').get(batchId);
+  if (!lot) return 0;
+  const elsewhere = db.prepare('select coalesce(sum(qty),0) n from stock_batch_location where batch_id = ?').get(batchId).n;
+  return lot.qty - elsewhere;
+}
+
 function removeUnits(db, { drugCode, units, kind, reference = null, actorId = null, reason = null }) {
+  const available = mainAvailable(db, drugCode);
+  if (available < units) {
+    throw new HttpError(409, 'insufficient_main_stock',
+      `The main store holds ${available} unit(s) of ${drugCode}; ${units} requested.`,
+      { drugCode, available, requested: units });
+  }
   db.prepare('update stock_item set on_hand = on_hand - ?, updated_at = ? where drug_code = ? and on_hand >= ?')
     .run(units, now(), drugCode, units);
   let remaining = units;
   const batches = db.prepare('select id, qty from stock_batch where drug_code = ? and qty > 0 order by expires_on asc, id asc').all(drugCode);
   for (const batch of batches) {
     if (remaining === 0) break;
-    const take = Math.min(batch.qty, remaining);
+    // a lot's MAIN remainder is what a main-store removal may take; the ward's share of it is not ours to spend
+    const take = Math.min(lotRemainderAtMain(db, batch.id), remaining);
+    if (take <= 0) continue;
     const taken = db.prepare('update stock_batch set qty = qty - ? where id = ? and qty >= ?').run(take, batch.id, take).changes;
     if (!taken) continue; // another writer took from this lot first
     db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, reason, at)
@@ -163,7 +193,7 @@ export function deduct(db, { drugCode, units, reference = null, actorId = null, 
   ensureItem(db, drugCode);
   // A location-aware deduction must not draw from another ward's shelf even when the hospital total would cover it,
   // so the location balance is checked before the total and FEFO is restricted to that location's lots.
-  if (locationId != null) {
+  if (locationId != null && Number(locationId) !== 1) {
     const held = db.prepare('select on_hand from stock_location_balance where drug_code = ? and location_id = ?')
       .get(drugCode, Number(locationId))?.on_hand ?? 0;
     if (held < qty) {

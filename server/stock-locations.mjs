@@ -157,8 +157,9 @@ export const transfer = (db, { drugCode, units, fromLocationId, toLocationId, re
     }
     if (remaining !== 0) throw new HttpError(409, 'lot_shortfall', 'the lots at that location do not cover the transfer');
 
-    moveBalance(db, code, from.id, -qty);
-    moveBalance(db, code, to.id, qty);
+    // MAIN's balance is implicit (lot total less other locations), so only a named store has a row to move
+    if (from.id !== MAIN) moveBalance(db, code, from.id, -qty);
+    if (to.id !== MAIN) moveBalance(db, code, to.id, qty);
     audit(db, { actorId, action: 'stock.transfer', entity: 'stock_location', entityId: from.id,
       detail: { drugCode: code, units: qty, from: from.code, to: to.code, lots: moved.length } });
     return { drugCode: code, units: qty, from: from.code, to: to.code, lots: moved };

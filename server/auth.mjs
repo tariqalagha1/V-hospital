@@ -33,7 +33,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
     'order.create', 'order.cancel', 'specimen.collect', 'result.enter', 'result.finalize',
     'diagnosis.create', 'document.upload', 'document.delete', 'prescribe', 'dispense', 'encounter.create',
     'stock.read', 'stock.manage', 'appointment.read', 'appointment.book',
-    'admit.read', 'admit.manage', 'nursing.record', 'nursing.task',
+    'admit.read', 'admit.manage', 'admit.approve', 'nursing.record', 'nursing.task',
     'form.read', 'form.write', 'form.manage', 'specimen.process', 'purchase.read', 'purchase.manage',
     'task.read', 'task.manage', 'comms.read', 'comms.write', 'optical.read', 'optical.manage',
   ],

@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-12T14:23:06.555Z",
-  "finishedAt": "2026-12-12T14:27:09.666Z",
-  "suites": 48,
-  "suitesPassed": 48,
+  "startedAt": "2026-12-12T18:34:30.721Z",
+  "finishedAt": "2026-12-12T18:37:38.661Z",
+  "suites": 49,
+  "suitesPassed": 49,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 607,
-  "assertionsPassed": 607,
+  "assertions": 615,
+  "assertionsPassed": 615,
   "allGreen": true,
   "results": [
     {
@@ -402,6 +402,19 @@
       "passed": 5,
       "total": 5,
       "raw": "5/5 passed",
+      "failures": [],
+      "warnings": [
+        "teardown: EBUSY"
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "medical H",
+      "file": "test/medical-h-test.mjs",
+      "exitCode": 0,
+      "passed": 8,
+      "total": 8,
+      "raw": "8/8 passed",
       "failures": [],
       "warnings": [
         "teardown: EBUSY"

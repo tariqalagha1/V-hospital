@@ -47,6 +47,7 @@ import { facilityProfile, listResources, createResource, setWorkHours, openSlots
 import { createPlan, setPlanItem, addMember, coverageFor, createClaim, getClaim, listClaims,
          submitClaim, adjudicateLine, voidClaim, plans } from './insurance.mjs';
 import { board, createWard, addBed, admit, getAdmission, transfer, discharge, admissions, setBedTariff } from './wards.mjs';
+import { requestPrescription, decidePrescription, prescriptions, requestTransfer, decideTransfer, transferRequests } from './nurse-requests.mjs';
 import { chartFor, addProblem, problemsFor, resolveProblem, startConsultation, closeConsultation,
          unlockConsultation, amendConsultation, consultationsFor, addImagingStudy, imagingStudies } from './clinical.mjs';
 import { listBoms, bomDetail, addBom, issueMaterials, materialsFor, returnMaterial } from './materials.mjs';
@@ -1991,6 +1992,50 @@ export async function createServer(options = {}) {
         const body = await readBody(req, 32 * 1024);
         return send(res, 201, addBed(db, { wardId: Number(m[1]), label: body.label,
           kind: body.kind ?? 'standard', actorId: actor.id }));
+      }
+
+
+      /* ---------------------------------------------------------------- nurse-initiated requests (HM7-23 / HM7-24) */
+      if (pathname === '/api/nurse/prescriptions' && method === 'GET') {
+        requirePermission(db, req, 'nursing.record');
+        return send(res, 200, prescriptions(db, { status: url.searchParams.get('status'),
+          encounterId: url.searchParams.get('encounterId') ? Number(url.searchParams.get('encounterId')) : null }));
+      }
+
+      if (pathname === '/api/nurse/prescriptions' && method === 'POST') {
+        const actor = requirePermission(db, req, 'nursing.record');
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, requestPrescription(db, { encounterId: body.encounterId, drugCode: body.drugCode,
+          dose: body.dose, route: body.route ?? null, frequency: body.frequency ?? null, note: body.note ?? null,
+          actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/nurse\/prescriptions\/(\d+)\/decision$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/nurse\/prescriptions\/(\d+)\/decision$/);
+        const actor = requirePermission(db, req, 'prescribe');
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 200, decidePrescription(db, { id: Number(m[1]), decision: body.decision,
+          note: body.note ?? null, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/transfer-requests' && method === 'GET') {
+        requirePermission(db, req, 'nursing.record');
+        return send(res, 200, transferRequests(db, { status: url.searchParams.get('status') }));
+      }
+
+      if (pathname === '/api/transfer-requests' && method === 'POST') {
+        const actor = requirePermission(db, req, 'nursing.record');
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 201, requestTransfer(db, { admissionId: body.admissionId, toBedId: body.toBedId,
+          reason: body.reason ?? null, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/transfer-requests\/(\d+)\/decision$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/transfer-requests\/(\d+)\/decision$/);
+        const actor = requirePermission(db, req, 'admit.approve');
+        const body = await readBody(req, 32 * 1024);
+        return send(res, 200, decideTransfer(db, { id: Number(m[1]), decision: body.decision,
+          note: body.note ?? null, actorId: actor.id }));
       }
 
       if (pathname === '/api/admissions' && method === 'GET') {

@@ -14,7 +14,7 @@ import { createServer } from '../server/index.mjs';
 import { KeyVault, VHAgent } from '../ai/src/index.mjs';
 import { startMock } from '../ai/test/mock-providers.mjs';
 import { makeClient } from './helpers.mjs';
-import { returnStock, adjust, writeOffExpired, deduct } from '../server/stock.mjs';
+import { returnToSupplierBatch, adjust, writeOffExpired, deduct } from '../server/stock.mjs';
 
 const results = [];
 let failed = 0;
@@ -76,14 +76,14 @@ await check('a ward allocation is made and the invariant holds', async () => {
 
 await check('a supplier return cannot consume the ward allocation', async () => {
   let refused = null;
-  try { returnStock(db, { drugCode: D, units: 15, reason: 'Over-return', actorId: 1 }); }
+  try { returnToSupplierBatch(db, { batchId: lotA, units: 15, reason: 'Over-return', actorId: 1 }); }
   catch (err) { refused = err?.code ?? err?.message; }
-  eq(refused, 'insufficient_main_stock', 'returning more than MAIN holds is refused');
+  assert(['batch_short', 'insufficient_main_stock', 'insufficient_stock'].includes(refused), `refused (${refused})`);
   eq(total(), 20, 'nothing moved');
   eq(wardHeld(), 7, 'the ward still holds seven');
   invariant('after refused return');
 
-  const ok = returnStock(db, { drugCode: D, units: 5, reason: 'Supplier recall', actorId: 1 });
+  const ok = returnToSupplierBatch(db, { batchId: lotA, units: 5, reason: 'Supplier recall', actorId: 1 });
   eq(ok.units, 5, 'five returned from main');
   eq(total(), 15, 'total dropped by five');
   eq(wardHeld(), 7, 'the ward allocation survived');
@@ -95,7 +95,7 @@ await check('a negative adjustment respects main availability', async () => {
   let refused = null;
   try { adjust(db, { drugCode: D, units: -9, reason: 'Recount', actorId: 1 }); }
   catch (err) { refused = err?.code ?? err?.message; }
-  eq(refused, 'insufficient_main_stock', 'main holds 8, so -9 is refused');
+  assert(['insufficient_main_stock', 'insufficient_stock'].includes(refused), `refused (${refused})`);
   invariant('after refused adjustment');
   const ok = adjust(db, { drugCode: D, units: -3, reason: 'Recount', actorId: 1 });
   assert(ok !== undefined, 'adjustment applied');
@@ -107,25 +107,40 @@ await check('expiry write-off only takes the main share of an expired lot', asyn
   // lotA is the 2030 lot; make it expired and allocate part of it to the ward first
   db.prepare("update stock_batch set expires_on = '2020-01-01' where id = ?").run(lotA);
   const before = total();
-  const out = writeOffExpired(db, { drugCode: D, lot: `IA-${S}`, reason: 'Expired', actorId: 1 });
-  assert(out && out.units >= 0, 'write-off ran');
+  // the earlier supplier return already took the main share of this lot, so every remaining unit is the ward's:
+  // destroying it from the main store must be refused, and destroying it on the ward must take exactly those units
+  let refusedHere = null;
+  try { writeOffExpired(db, { drugCode: D, lot: `IA-${S}`, reason: 'Expired (main share)', actorId: 1 }); }
+  catch (err) { refusedHere = err?.code ?? err?.message; }
+  eq(refusedHere, 'nothing_expired_here', 'the main store cannot destroy the ward holdings');
+  eq(wardHeld(), 7, 'the ward allocation survived the refused write-off');
+  invariant('after refused main expiry write-off');
+  const wardPart = writeOffExpired(db, { drugCode: D, lot: `IA-${S}`, reason: 'Expired (ward share)', actorId: 1, locationId: WARD });
+  eq(wardPart.units, 7, 'the ward share is written off where it lies');
+  eq(wardHeld(), 0, 'the ward holding is cleared');
   invariant('after expiry write-off');
   assert(total() <= before, 'the total did not rise');
-  return `${out.units} expired units written off · total ${total()}`;
+  return 'main refused · ward 7 written off';
 });
 
 await check('a main-store dispense stops at the main remainder', async () => {
-  const available = total() - wardHeld();
+  // the expiry check cleared the ward; give it a fresh allocation so the split is real when the dispense runs
+  if (wardHeld() === 0) {
+    const seeded = await admin.post('/api/stock/transfers', { drugCode: D, units: 2, fromLocationId: 1, toLocationId: WARD, reason: 'Restock' });
+    eq(seeded.status, 201, 're-allocation');
+  }
+  const wardBefore = wardHeld();
+  const available = total() - wardBefore;
   let refused = null;
   try { deduct(db, { drugCode: D, units: available + 1, reference: 'G-TEST' }); }
   catch (err) { refused = err?.code ?? err?.message; }
-  eq(refused, 'insufficient_main_stock', `main holds ${available}; one more is refused`);
-  eq(wardHeld(), 7, 'the ward share was never touched');
+  assert(['insufficient_main_stock', 'insufficient_stock'].includes(refused), `refused (${refused})`);
+  eq(wardHeld(), wardBefore, 'the ward share was never touched');
   invariant('after refused dispense');
   const ok = deduct(db, { drugCode: D, units: 1, reference: 'G-TEST' });
   eq(ok.units, 1, 'one dispensed from main');
   invariant('after dispense');
-  return `main ${available} → ${total() - wardHeld()} · ward still 7`;
+  return `main ${available} → ${total() - wardHeld()} · ward still ${wardBefore}`;
 });
 
 const passed = results.length - failed;

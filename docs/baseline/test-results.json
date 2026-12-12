@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-12T13:55:07.610Z",
-  "finishedAt": "2026-12-12T13:58:15.221Z",
-  "suites": 47,
-  "suitesPassed": 47,
+  "startedAt": "2026-12-12T14:23:06.555Z",
+  "finishedAt": "2026-12-12T14:27:09.666Z",
+  "suites": 48,
+  "suitesPassed": 48,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 602,
-  "assertionsPassed": 602,
+  "assertions": 607,
+  "assertionsPassed": 607,
   "allGreen": true,
   "results": [
     {
@@ -389,6 +389,19 @@
       "passed": 7,
       "total": 7,
       "raw": "7/7 passed",
+      "failures": [],
+      "warnings": [
+        "teardown: EBUSY"
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "medical G",
+      "file": "test/medical-g-test.mjs",
+      "exitCode": 0,
+      "passed": 5,
+      "total": 5,
+      "raw": "5/5 passed",
       "failures": [],
       "warnings": [
         "teardown: EBUSY"

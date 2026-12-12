@@ -113,21 +113,29 @@ export function receive(db, { drugCode, units, lot, expiresOn, unit = null, reas
  * balance must fall by exactly that much. Taking the units off whichever lot expires first would send back a
  * different delivery from the one the credit is claimed against.
  */
-export function returnToSupplierBatch(db, { batchId, units, reason, actorId = null }) {
+export function returnToSupplierBatch(db, { batchId, units, reason, actorId = null, locationId = null }) {
   const qty = Number(units);
   if (!Number.isInteger(qty) || qty <= 0) throw new HttpError(400, 'bad_units', 'A return needs a positive whole number of units.');
   const batch = db.prepare('select * from stock_batch where id = ?').get(Number(batchId));
   if (!batch) throw new HttpError(404, 'batch_not_found', 'That batch does not exist.');
-  if (batch.qty < qty) throw new HttpError(409, 'batch_short', `Batch ${batch.lot} holds ${batch.qty}, not ${qty}.`, { lot: batch.lot, qty: batch.qty });
-  db.prepare('update stock_batch set qty = qty - ? where id = ?').run(qty, batch.id);
+  // A return leaves the location the goods actually sit in. When none is named it leaves the main store, and it may not
+  // reach into units already allocated to a ward — that allocation belongs to the ward, not to purchasing.
+  const from = locationId == null ? 1 : Number(locationId);
+  const held = locationQty(db, batch.id, from);
+  if (held < qty) {
+    throw new HttpError(409, 'batch_short', `Lot ${batch.lot} holds ${held} at that location, not ${qty}.`,
+      { lot: batch.lot, locationId: from, available: held, requested: qty });
+  }
+  takeFromLot(db, { batchId: batch.id, locationId: from, units: qty });
   const changed = db.prepare('update stock_item set on_hand = on_hand - ?, updated_at = ? where drug_code = ? and on_hand >= ?')
     .run(qty, now(), batch.drug_code, qty).changes;
   if (changed !== 1) throw new HttpError(409, 'insufficient_stock', `The balance cannot cover a return of ${qty}.`, { drugCode: batch.drug_code });
-  db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, reason, at)
-              values (?,?,?,?,?,?,?,?)`).run(batch.drug_code, batch.id, 'return', -qty, `lot:${batch.lot}`, actorId ?? null, reason, now());
+  db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, reason, at, location_id)
+              values (?,?,?,?,?,?,?,?,?)`).run(batch.drug_code, batch.id, 'return', -qty, `lot:${batch.lot}`, actorId ?? null, reason, now(), from);
   audit(db, { actorId, actorLabel: label(db, actorId), action: 'stock.return_supplier', entity: 'stock_batch', entityId: String(batch.id),
     detail: { drugCode: batch.drug_code, lot: batch.lot, units: qty, reason } });
-  return { batchId: batch.id, lot: batch.lot, drugCode: batch.drug_code, units: qty, unitCostCents: batch.unit_cost_cents };
+  return { batchId: batch.id, lot: batch.lot, drugCode: batch.drug_code, units: qty,
+    unitCostCents: batch.unit_cost_cents, locationId: from };
 }
 
 /**
@@ -139,6 +147,33 @@ export function returnToSupplierBatch(db, { batchId, units, reason, actorId = nu
  * The caller must already be inside a transaction. Returns the units that no lot could cover —
  * loose stock, which the item balance still accounts for.
  */
+
+
+/** How many of this lot sit at a named location (MAIN is implicit: total less every other location). */
+export function locationQty(db, batchId, locationId) {
+  const lot = db.prepare('select qty from stock_batch where id = ?').get(Number(batchId));
+  if (!lot) return 0;
+  if (Number(locationId) === 1) return lotRemainderAtMain(db, Number(batchId));
+  return db.prepare('select coalesce(qty,0) q from stock_batch_location where batch_id = ? and location_id = ?')
+    .get(Number(batchId), Number(locationId))?.q ?? 0;
+}
+
+/** Take units out of one location's holding of one lot, keeping both sides in step. */
+function takeFromLot(db, { batchId, locationId, units }) {
+  const at = locationQty(db, batchId, locationId);
+  if (at < units) {
+    throw new HttpError(409, 'insufficient_location_stock',
+      `That location holds ${at} unit(s) of lot ${batchId}; ${units} requested.`,
+      { batchId: Number(batchId), locationId: Number(locationId), available: at, requested: units });
+  }
+  db.prepare('update stock_batch set qty = qty - ? where id = ?').run(units, Number(batchId));
+  if (Number(locationId) !== 1) {
+    const changed = db.prepare(`update stock_batch_location set qty = qty - ?, updated_at = ?
+                                where batch_id = ? and location_id = ? and qty >= ?`)
+      .run(units, now(), Number(batchId), Number(locationId), units).changes;
+    if (!changed) throw new HttpError(409, 'insufficient_location_stock', 'the location holding moved underneath you');
+  }
+}
 
 /**
  * MAIN availability is the lot total less everything already allocated to another location. Every writer that does not
@@ -186,74 +221,54 @@ function removeUnits(db, { drugCode, units, kind, reference = null, actorId = nu
   return remaining;
 }
 
-export function deduct(db, { drugCode, units, reference = null, actorId = null, locationId = null }) {
+export function deduct(db, { drugCode, units, reference = null, actorId = null, locationId = 1 }) {
   const qty = Number(units);
   if (!Number.isInteger(qty) || qty <= 0) throw new HttpError(400, 'bad_units', 'Dispense units must be a positive integer.');
 
   ensureItem(db, drugCode);
-  // A location-aware deduction must not draw from another ward's shelf even when the hospital total would cover it,
-  // so the location balance is checked before the total and FEFO is restricted to that location's lots.
-  if (locationId != null && Number(locationId) !== 1) {
-    const held = db.prepare('select on_hand from stock_location_balance where drug_code = ? and location_id = ?')
-      .get(drugCode, Number(locationId))?.on_hand ?? 0;
-    if (held < qty) {
-      throw new HttpError(409, 'insufficient_location_stock',
-        `That location holds ${held} unit(s) of ${drugCode}; ${qty} requested.`,
-        { drugCode, locationId: Number(locationId), onHand: held, requested: qty });
-    }
-  }
-  const onHand = db.prepare('select on_hand from stock_item where drug_code = ?').get(drugCode).on_hand;
-  if (onHand < qty) {
-    throw new HttpError(409, 'insufficient_stock',
-      `Only ${onHand} unit(s) of ${drugCode} in stock; ${qty} requested.`,
-      { drugCode, onHand, requested: qty });
+  const at = locationId == null ? 1 : Number(locationId);
+  const available = at === 1 ? mainAvailable(db, drugCode)
+    : db.prepare('select on_hand from stock_location_balance where drug_code = ? and location_id = ?')
+      .get(drugCode, at)?.on_hand ?? 0;
+  // Checked before anything is written, for the location that is actually being drawn from. An unnamed deduction is a
+  // main-store deduction: the hospital total is not the authority, because part of it may already belong to a ward.
+  if (available < qty) {
+    // MAIN keeps the original code so existing callers and contracts are unchanged; the location is in the detail.
+    throw new HttpError(409, at === 1 ? 'insufficient_stock' : 'insufficient_location_stock',
+      at === 1 ? `The main store holds ${available} unit(s) of ${drugCode}; ${qty} requested.`
+        : `That location holds ${available} unit(s) of ${drugCode}; ${qty} requested.`,
+      { drugCode, locationId: at, onHand: available, requested: qty });
   }
 
-  // Guarded in the WHERE clause: two processes cannot both satisfy `on_hand >= qty` at the moment
-  // they write, so the balance can never go negative even if the read above was stale.
+  // Guarded in the WHERE clause: two processes cannot both satisfy `on_hand >= qty` at the moment they write.
   const moved = db.prepare('update stock_item set on_hand = on_hand - ?, updated_at = ? where drug_code = ? and on_hand >= ?')
     .run(qty, now(), drugCode, qty).changes;
   if (!moved) {
     const fresh = db.prepare('select on_hand from stock_item where drug_code = ?').get(drugCode)?.on_hand ?? 0;
     throw new HttpError(409, 'insufficient_stock',
-      `Only ${fresh} unit(s) of ${drugCode} in stock; ${qty} requested.`,
-      { drugCode, onHand: fresh, requested: qty });
+      `Only ${fresh} unit(s) of ${drugCode} in stock; ${qty} requested.`, { drugCode, onHand: fresh, requested: qty });
   }
 
   let remaining = qty;
   const today = new Date().toISOString().slice(0, 10);
-  // FEFO, but expired stock is not dispensable: a batch past its expiry is quarantined, not sold.
-  const batches = db.prepare(`select id, qty, lot, expires_on, unit_cost_cents from stock_batch
-                              where drug_code = ? and qty > 0 and (expires_on is null or expires_on >= ?)
-                                and (? is null or exists (select 1 from stock_batch_location bl
-                                                            where bl.batch_id = stock_batch.id and bl.location_id = ? and bl.qty > 0))
-                              order by expires_on asc, id asc`)
-    .all(drugCode, today, locationId == null ? null : Number(locationId), locationId == null ? null : Number(locationId));
-  if (!batches.reduce((s, b) => s + b.qty, 0) && qty > 0) {
-    const expired = db.prepare(`select coalesce(sum(qty),0) q from stock_batch
-                                where drug_code = ? and qty > 0 and expires_on < ?`).get(drugCode, today).q;
-    if (expired >= qty) {
-      // give the stock back: the balance was already reduced above
-      db.prepare('update stock_item set on_hand = on_hand + ? where drug_code = ?').run(qty, drugCode);
-      throw new HttpError(409, 'expired_batch',
-        `All ${drugCode} on hand is expired; ${expired} unit(s) must be written off.`,
-        { drugCode, expiredUnits: expired });
-    }
-  }
+  // FEFO inside the authorised location only, and expired stock is never dispensable.
+  const candidates = db.prepare(`select id, qty, lot, expires_on, unit_cost_cents from stock_batch
+                                 where drug_code = ? and qty > 0 and (expires_on is null or expires_on >= ?)
+                                 order by expires_on asc, id asc`).all(drugCode, today);
   const draws = [];
-  for (const batch of batches) {
+  for (const batch of candidates) {
     if (remaining === 0) break;
-    const take = Math.min(batch.qty, remaining);
-    const taken = db.prepare('update stock_batch set qty = qty - ? where id = ? and qty >= ?').run(take, batch.id, take).changes;
-    if (!taken) continue;
-    db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, at)
-                values (?,?,?,?,?,?,?)`).run(drugCode, batch.id, 'dispense', -take, reference, actorId, now());
-    if (locationId != null && Number(locationId) !== 1) {
-      const here = db.prepare(`update stock_batch_location set qty = qty - ?, updated_at = ?
-                               where batch_id = ? and location_id = ? and qty >= ?`)
-        .run(take, now(), batch.id, Number(locationId), take).changes;
-      if (!here) throw new HttpError(409, 'insufficient_location_stock', 'the location ran out during the draw');
+    const here = locationQty(db, batch.id, at);
+    if (here <= 0) continue;
+    const take = Math.min(here, remaining);
+    try {
+      takeFromLot(db, { batchId: batch.id, locationId: at, units: take });
+    } catch (err) {
+      if (err?.code) throw err;      // a real refusal
+      continue;                      // another writer took this lot first
     }
+    db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, at, location_id)
+                values (?,?,?,?,?,?,?,?)`).run(drugCode, batch.id, 'dispense', -take, reference, actorId, now(), at);
     draws.push({ batchId: batch.id, lot: batch.lot ?? null, expiresOn: batch.expires_on ?? null, qty: take,
       unitCostCents: batch.unit_cost_cents ?? null });
     remaining -= take;
@@ -261,6 +276,18 @@ export function deduct(db, { drugCode, units, reference = null, actorId = null, 
   hit('stock.deduct.after_item_update');
 
   if (remaining !== 0) {
+    // Everything dispensable was consumed but the balance still shows units: if those units are expired stock, say so
+    // rather than blaming the lots — the shelf needs a write-off, not a recount.
+    const expiredLeft = db.prepare(`select coalesce(sum(qty),0) q from stock_batch
+                                    where drug_code = ? and qty > 0 and expires_on is not null and expires_on < ?`)
+      .get(drugCode, today).q;
+    if (expiredLeft >= remaining) {
+      db.prepare('update stock_item set on_hand = on_hand + ?, updated_at = ? where drug_code = ?')
+        .run(remaining, now(), drugCode);
+      throw new HttpError(409, 'expired_batch',
+        `All ${drugCode} remaining in stock is expired; ${expiredLeft} unit(s) must be written off.`,
+        { drugCode, expiredUnits: expiredLeft });
+    }
     // Units that belong to no lot: legitimate only when the balance says so (see adjust()).
     const batched = db.prepare('select coalesce(sum(qty), 0) as n from stock_batch where drug_code = ?').get(drugCode).n;
     const balance = db.prepare('select on_hand from stock_item where drug_code = ?').get(drugCode).on_hand;
@@ -272,10 +299,11 @@ export function deduct(db, { drugCode, units, reference = null, actorId = null, 
     db.prepare(`insert into stock_movement(drug_code, batch_id, kind, qty, reference, actor_id, at)
                 values (?,?,?,?,?,?,?)`).run(drugCode, null, 'dispense', -remaining, reference, actorId, now());
   }
-  if (locationId != null) {
+  // the location view and the authoritative total move together: catch a drift here rather than in a report later
+  if (at !== 1) {
     const changed = db.prepare(`update stock_location_balance set on_hand = on_hand - ?, updated_at = ?
                                 where drug_code = ? and location_id = ? and on_hand >= ?`)
-      .run(qty, now(), drugCode, Number(locationId), qty).changes;
+      .run(qty, now(), drugCode, at, qty).changes;
     if (!changed) throw new HttpError(409, 'insufficient_location_stock', 'the location balance moved underneath you');
   }
   return { drugCode, units: qty, draws };
@@ -299,22 +327,30 @@ export function returnStock(db, { drugCode, units, reason, actorId }) {
  * destroy record can be traced back to what arrived and when. A reason is mandatory: an unexplained
  * write-off is indistinguishable from theft.
  */
-export function writeOffExpired(db, { drugCode, lot = null, reason, actorId = null }) {
+export function writeOffExpired(db, { drugCode, lot = null, reason, actorId = null, locationId = null }) {
   const why = String(reason ?? '').trim();
   if (!why) throw new HttpError(400, 'reason_required', 'A write-off needs a reason.');
   const today = new Date().toISOString().slice(0, 10);
 
   return withTx(db, () => {
-    const batches = db.prepare(`select id, lot, qty, expires_on from stock_batch
+    const expired = db.prepare(`select id, lot, qty, expires_on from stock_batch
                                 where drug_code = ? and qty > 0 and expires_on < ?
                                   ${lot ? 'and lot = ?' : ''}
                                 order by expires_on asc`).all(drugCode, today, ...(lot ? [lot] : []));
-    if (!batches.length) {
+    if (!expired.length) {
       throw new HttpError(409, 'nothing_expired', `No expired stock on hand for ${drugCode}.`, { drugCode });
     }
-    const units = batches.reduce((s, b) => s + b.qty, 0);
+    // Expired units are destroyed where they lie. Only the MAIN share is written off by default: a ward's allocation is
+    // that ward's to write off (or to return), and reaching into it here would break the location split silently.
+    const at = locationId == null ? 1 : Number(locationId);
+    const batches = expired.map((b) => ({ ...b, take: locationQty(db, b.id, at) })).filter((b) => b.take > 0);
+    if (!batches.length) {
+      throw new HttpError(409, 'nothing_expired_here',
+        `Expired ${drugCode} is allocated to another location; write it off there.`, { drugCode, locationId: at });
+    }
+    const units = batches.reduce((s, b) => s + b.take, 0);
     for (const b of batches) {
-      db.prepare('update stock_batch set qty = 0 where id = ?').run(b.id);
+      takeFromLot(db, { batchId: b.id, locationId: at, units: b.take });
     }
     db.prepare('update stock_item set on_hand = max(0, on_hand - ?), updated_at = ? where drug_code = ?')
       .run(units, now(), drugCode);

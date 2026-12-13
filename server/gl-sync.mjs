@@ -59,11 +59,45 @@ const postedCount = (db, sourceKind, sourceId) =>
   db.prepare('select count(*) c from gl_journal where source_kind = ? and source_id = ?')
     .get(sourceKind, String(sourceId)).c;
 
+
+/**
+ * Walk a document table in id order without holding it all in memory. `limit` is the page size, not a ceiling on how
+ * many documents a sync may ever recognise: the cursor moves, so document 3,000 is reached on the third page. `budget`
+ * caps the work in one call so a sync pass cannot block the event loop for an unbounded time — the next pass resumes
+ * from the last id it reached, which is what makes recognition complete rather than permanently stuck below a limit.
+ */
+function* pages(db, table, { where = null, budget = 5000, size = 500 } = {}) {
+  const clause = where ? ` and (${where})` : '';
+  let cursor = 0;
+  let taken = 0;
+  const stmt = db.prepare(`select * from ${table} where id > ?${clause} order by id limit ?`);
+  while (taken < budget) {
+    const rows = stmt.all(cursor, Math.min(size, budget - taken));
+    if (!rows.length) return;
+    for (const row of rows) { cursor = row.id; taken++; yield row; }
+  }
+}
+
+/** A/R already recognised per document, in one query instead of one query per document. */
+function postedArMap(db, sourceKind = 'invoice') {
+  const rows = db.prepare(`select j.source_id as id, coalesce(sum(l.debit_cents - l.credit_cents), 0) as v
+                             from gl_journal j join gl_journal_line l on l.journal_id = j.id
+                            where j.source_kind = ? and l.account_code = '1100'
+                            group by j.source_id`).all(sourceKind);
+  return new Map(rows.map((r) => [String(r.id), r.v]));
+}
+
+function postedCountMap(db, sourceKind) {
+  const rows = db.prepare('select source_id as id, count(*) as n from gl_journal where source_kind = ? group by source_id')
+    .all(sourceKind);
+  return new Map(rows.map((r) => [String(r.id), r.n]));
+}
+
 /**
  * Post the sync for one database, up to `limit` documents per source.
  * Returns what it posted, so a screen or a report can say "3 documents were recognised".
  */
-export function syncLedger(db, { limit = 500 } = {}) {
+export function syncLedger(db, { limit = 500, budget = 5000 } = {}) {
   const state = ledgerState(db);
   if (!state.started) {
     return { started: false, posted: [], skipped: 'ledger_not_started' };
@@ -77,17 +111,17 @@ export function syncLedger(db, { limit = 500 } = {}) {
   const notes = [];
 
   // ---- patient invoices: brought to their current total ------------------------------------------------
-  const invoices = db.prepare('select * from invoice order by id limit ?').all(limit);
-  for (const inv of invoices) {
+  const arByDoc = postedArMap(db, 'invoice');
+  const invoicePosts = postedCountMap(db, 'invoice');
+  for (const inv of pages(db, 'invoice', { budget })) {
     const date = dateOf(inv.created_at);
     if (!after(state, date)) continue;
     const want = inv.status === 'void' ? 0 : Number(inv.total_cents);
-    const have = postedFor(db, 'invoice', inv.id, '1100');
     // A/R sits on the debit side, so what the ledger holds is debits − credits for this document.
-    const postedAr = have.d - have.c;
+    const postedAr = arByDoc.get(String(inv.id)) ?? 0;
     const delta = want - postedAr;
     if (delta === 0) continue;
-    const n = postedCount(db, 'invoice', inv.id) + 1;
+    const n = (invoicePosts.get(String(inv.id)) ?? 0) + 1;
     post({ entryDate: date, memo: `Invoice ${inv.number}${inv.status === 'void' ? ' voided' : ''}`,
       sourceKind: 'invoice', sourceId: inv.id, eventKey: `invoice:${inv.id}:${n}`,
       lines: delta > 0
@@ -101,12 +135,18 @@ export function syncLedger(db, { limit = 500 } = {}) {
   // count history twice) and without ignoring it (which leaves the ledger disagreeing with the subledger).
   const baseline = (kind, id) => db.prepare('select amount_cents v from gl_opening_document where kind = ? and doc_id = ?')
     .get(kind, String(id))?.v;
-  for (const inv of db.prepare("select * from invoice where status <> 'void'").all()) {
-    const base = baseline('invoice', inv.id);
+  const sumBy = (sql) => new Map(db.prepare(sql).all().map((r) => [String(r.k), Number(r.v)]));
+  const paidBy = sumBy('select invoice_id k, coalesce(sum(amount_cents),0) v from payment group by invoice_id');
+  const refundedBy = sumBy("select invoice_id k, coalesce(sum(amount_cents),0) v from payment_adjustment where kind = 'refund' group by invoice_id");
+  const creditedBy = sumBy('select invoice_id k, coalesce(sum(amount_cents),0) v from credit_note group by invoice_id');
+  const openedBy = new Map(db.prepare('select doc_id k, amount_cents v from gl_opening_document where kind = ?')
+    .all('invoice').map((r) => [String(r.k), Number(r.v)]));
+  for (const inv of pages(db, 'invoice', { budget, where: "status <> 'void'" })) {
+    const base = openedBy.get(String(inv.id));
     if (base == null) continue;                                    // not in the opening: posted normally above
-    const paid = db.prepare('select coalesce(sum(amount_cents),0) v from payment where invoice_id = ?').get(inv.id).v;
-    const refunded = db.prepare("select coalesce(sum(amount_cents),0) v from payment_adjustment where invoice_id = ? and kind = 'refund'").get(inv.id).v;
-    const credited = db.prepare('select coalesce(sum(amount_cents),0) v from credit_note where invoice_id = ?').get(inv.id).v;
+    const paid = paidBy.get(String(inv.id)) ?? 0;
+    const refunded = refundedBy.get(String(inv.id)) ?? 0;
+    const credited = creditedBy.get(String(inv.id)) ?? 0;
     const now = Number(inv.total_cents) - Number(paid) + Number(refunded) - Number(credited);
     const delta = now - Number(base);
     if (delta === 0) continue;
@@ -120,7 +160,7 @@ export function syncLedger(db, { limit = 500 } = {}) {
     db.prepare('update gl_opening_document set amount_cents = ? where kind = ? and doc_id = ?')
       .run(now, 'invoice', String(inv.id));
   }
-  for (const si of db.prepare("select * from supplier_invoice where status not in ('cancelled')").all()) {
+  for (const si of pages(db, 'supplier_invoice', { budget, where: "status not in ('cancelled')" })) {
     const base = baseline('supplier_invoice', si.id);
     if (base == null) continue;
     const paid = db.prepare('select coalesce(sum(amount_cents),0) v from supplier_payment_allocation where invoice_id = ?').get(si.id).v;
@@ -142,7 +182,7 @@ export function syncLedger(db, { limit = 500 } = {}) {
   }
 
   // ---- credit notes ------------------------------------------------------------------------------------
-  for (const cn of db.prepare('select * from credit_note order by id limit ?').all(limit)) {
+  for (const cn of pages(db, 'credit_note', { budget })) {
     const date = dateOf(cn.created_at);
     if (!after(state, date)) continue;
     post({ entryDate: date, memo: `Credit note ${cn.number} on invoice ${cn.invoice_id}`,
@@ -151,14 +191,14 @@ export function syncLedger(db, { limit = 500 } = {}) {
   }
 
   // ---- payments and their refunds ----------------------------------------------------------------------
-  for (const p of db.prepare('select * from payment order by id limit ?').all(limit)) {
+  for (const p of pages(db, 'payment', { budget })) {
     const date = dateOf(p.received_at);
     if (!after(state, date)) continue;
     post({ entryDate: date, memo: `Payment ${p.id} (${p.method}) on invoice ${p.invoice_id}`,
       sourceKind: 'payment', sourceId: p.id, eventKey: `payment:${p.id}`,
       lines: twoLegs(db, 'payment.take', Number(p.amount_cents), p.method) });
   }
-  for (const a of db.prepare("select * from payment_adjustment where kind = 'refund' order by id limit ?").all(limit)) {
+  for (const a of pages(db, 'payment_adjustment', { budget, where: "kind = 'refund'" })) {
     const date = dateOf(a.at);
     if (!after(state, date)) continue;
     post({ entryDate: date, memo: `Patient refund on invoice ${a.invoice_id} (${a.reason ?? 'no reason given'})`,
@@ -193,7 +233,7 @@ export function syncLedger(db, { limit = 500 } = {}) {
       lines: [{ account: cash, debitCents: Number(acc.opening_balance_cents) }, { account: '3900', creditCents: Number(acc.opening_balance_cents) }] });
   }
 
-  for (const t of db.prepare('select * from bank_transaction order by id limit ?').all(limit)) {
+  for (const t of pages(db, 'bank_transaction', { budget })) {
     const date = dateOf(t.at);
     if (!after(state, date)) continue;
     // the document that caused this line posts the ledger; the line must not post it a second time

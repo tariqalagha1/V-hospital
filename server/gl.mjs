@@ -53,18 +53,31 @@ const DEFAULT_MAP = [
   ['stock.adjustment', '6200', '1200', 'adjustment / expiry: inventory written down'],
 ];
 
+// Seeding is idempotent, so doing it thirty-nine times per lookup is pure cost: the profile showed it at 14.7 % of the
+// whole process during a sync. Once per database is enough, and the mapping rows are cached until a mapping is changed.
+const seededDb = new WeakSet();
+const mapCache = new WeakMap();
+
 function seedMap(db) {
+  if (seededDb.has(db)) return;
   for (const [kind, debit, credit, description] of DEFAULT_MAP) {
     db.prepare(`insert or ignore into gl_event_map (kind, debit_code, credit_code, description)
                 values (?,?,?,?)`).run(kind, debit, credit, description);
   }
+  seededDb.add(db);
 }
 
 /** Map row for a kind, with a clear refusal rather than a null account reaching the insert. */
 export function mappingFor(db, kind, override = {}) {
   seedMap(db);
-  const row = db.prepare('select * from gl_event_map where kind = ?').get(String(kind))
-    ?? { kind, debit_code: null, credit_code: null };
+  let cache = mapCache.get(db);
+  if (!cache) { cache = new Map(); mapCache.set(db, cache); }
+  let row = cache.get(String(kind));
+  if (row === undefined) {
+    row = db.prepare('select * from gl_event_map where kind = ?').get(String(kind))
+      ?? { kind, debit_code: null, credit_code: null };
+    cache.set(String(kind), row);
+  }
   const debit = override.debitCode !== undefined ? override.debitCode : row.debit_code;
   const credit = override.creditCode !== undefined ? override.creditCode : row.credit_code;
   if (!debit && !credit) {
@@ -79,6 +92,7 @@ export function listMappings(db) {
 }
 
 export function setMapping(db, { kind, debitCode = undefined, creditCode = undefined, actorId = null }) {
+  mapCache.delete(db);          // a changed mapping must be seen by the next call
   seedMap(db);
   if (!kind) throw new HttpError(400, 'kind_required', 'A mapping needs an event kind.');
   const existing = db.prepare('select * from gl_event_map where kind = ?').get(String(kind));

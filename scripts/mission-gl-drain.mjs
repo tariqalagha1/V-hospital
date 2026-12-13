@@ -7,7 +7,7 @@ import { createServer } from '../server/index.mjs';
 import { makeClient } from '../test/helpers.mjs';
 import { DatabaseSync } from 'node:sqlite';
 
-const DB = 'C:/Users/tariq/Documents/VH/data/mission-40.db';
+const DB = process.argv[2] ?? 'C:/Users/tariq/Documents/VH/data/mission-40.db';
 const app = await createServer({ dbFile: DB, allowInsecureConfig: true, env: { ...process.env, VH_LOG_LEVEL: 'error' } });
 await new Promise((r) => app.server.listen(4640, '127.0.0.1', r));
 const base = 'http://127.0.0.1:4640';

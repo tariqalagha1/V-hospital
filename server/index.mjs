@@ -48,6 +48,7 @@ import { createPlan, setPlanItem, addMember, coverageFor, createClaim, getClaim,
          submitClaim, adjudicateLine, voidClaim, plans } from './insurance.mjs';
 import { board, createWard, addBed, admit, getAdmission, transfer, discharge, admissions, setBedTariff } from './wards.mjs';
 import { requestPrescription, decidePrescription, prescriptions, requestTransfer, decideTransfer, transferRequests } from './nurse-requests.mjs';
+import { grantConsent, withdrawConsent, enroll, revoke, identify, enrollments, consents, createSimulatedAdapter } from './biometrics.mjs';
 import { chartFor, addProblem, problemsFor, resolveProblem, startConsultation, closeConsultation,
          unlockConsultation, amendConsultation, consultationsFor, addImagingStudy, imagingStudies } from './clinical.mjs';
 import { listBoms, bomDetail, addBom, issueMaterials, materialsFor, returnMaterial } from './materials.mjs';
@@ -1995,6 +1996,57 @@ export async function createServer(options = {}) {
           kind: body.kind ?? 'standard', actorId: actor.id }));
       }
 
+
+
+      /* ---------------------------------------------------------------- biometrics (HM7-26) */
+      if (pathname === '/api/biometrics/consent' && method === 'POST') {
+        const actor = requirePermission(db, req, 'biometric.enroll');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 201, grantConsent(db, { subjectKind: body.subjectKind ?? 'patient', subjectId: body.subjectId,
+          note: body.note ?? null, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/biometrics/consent/withdraw' && method === 'POST') {
+        const actor = requirePermission(db, req, 'biometric.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, withdrawConsent(db, { subjectKind: body.subjectKind ?? 'patient', subjectId: body.subjectId,
+          reason: body.reason, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/biometrics/consent' && method === 'GET') {
+        requirePermission(db, req, 'biometric.identify');
+        return send(res, 200, consents(db, { subjectKind: url.searchParams.get('subjectKind'),
+          subjectId: url.searchParams.get('subjectId') ? Number(url.searchParams.get('subjectId')) : null }));
+      }
+
+      if (pathname === '/api/biometrics/enrollments' && method === 'GET') {
+        requirePermission(db, req, 'biometric.identify');
+        return send(res, 200, enrollments(db, { subjectKind: url.searchParams.get('subjectKind'),
+          subjectId: url.searchParams.get('subjectId') ? Number(url.searchParams.get('subjectId')) : null }));
+      }
+
+      if (pathname === '/api/biometrics/enrollments' && method === 'POST') {
+        const actor = requirePermission(db, req, 'biometric.enroll');
+        const body = await readBody(req, 16 * 1024);
+        // the shipped sensor is simulated; a seed makes the synthetic template reproducible in tests, nothing else
+        const adapter = createSimulatedAdapter({ seed: body.seed ?? null, quality: body.quality ?? 90 });
+        return send(res, 201, enroll(db, { subjectKind: body.subjectKind ?? 'patient', subjectId: body.subjectId,
+          adapter, actorId: actor.id }));
+      }
+
+      if (pathname.match(/^\/api\/biometrics\/enrollments\/(\d+)\/revoke$/) && method === 'POST') {
+        const m = pathname.match(/^\/api\/biometrics\/enrollments\/(\d+)\/revoke$/);
+        const actor = requirePermission(db, req, 'biometric.manage');
+        const body = await readBody(req, 16 * 1024);
+        return send(res, 200, revoke(db, { enrollmentId: Number(m[1]), reason: body.reason, actorId: actor.id }));
+      }
+
+      if (pathname === '/api/biometrics/identify' && method === 'POST') {
+        requirePermission(db, req, 'biometric.identify');
+        const body = await readBody(req, 16 * 1024);
+        const adapter = createSimulatedAdapter({ seed: body.seed ?? null, quality: body.quality ?? 90 });
+        return send(res, 200, identify(db, { adapter, threshold: body.threshold ?? 85, subjectKind: body.subjectKind ?? null }));
+      }
 
       /* ---------------------------------------------------------------- nurse-initiated requests (HM7-23 / HM7-24) */
       if (pathname === '/api/nurse/prescriptions' && method === 'GET') {

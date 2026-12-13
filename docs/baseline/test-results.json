@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-13T13:11:30.445Z",
-  "finishedAt": "2026-12-13T13:15:38.725Z",
-  "suites": 51,
-  "suitesPassed": 51,
+  "startedAt": "2026-12-13T14:24:19.401Z",
+  "finishedAt": "2026-12-13T14:27:37.962Z",
+  "suites": 52,
+  "suitesPassed": 52,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 625,
-  "assertionsPassed": 625,
+  "assertions": 631,
+  "assertionsPassed": 631,
   "allGreen": true,
   "results": [
     {
@@ -441,6 +441,19 @@
       "passed": 5,
       "total": 5,
       "raw": "5/5 passed",
+      "failures": [],
+      "warnings": [
+        "EBUSY"
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "medical K",
+      "file": "test/medical-k-test.mjs",
+      "exitCode": 0,
+      "passed": 6,
+      "total": 6,
+      "raw": "6/6 passed",
       "failures": [],
       "warnings": [
         "EBUSY"

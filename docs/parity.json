@@ -234,10 +234,10 @@
     {
       "module": "Medical",
       "feature": "PatientsBiometrics",
-      "status": "MISSING",
-      "vh": null,
-      "gap": "no fingerprint identification (HM7 ships ZKTeco integration)",
-      "examined": false
+      "status": "PARTIAL",
+      "vh": "biometric enrolment gated on recorded consent (with the note saying how it was given), templates stored AES-256-GCM encrypted with only a SHA-256 fingerprint and metadata ever returned, 1:N identification against a pluggable sensor adapter returning candidates and a score, reasoned single-shot revocation, and consent withdrawal that revokes every template it covered in the same transaction; identification never issues a session, so a false match cannot become access, and MRN or name identification is untouched",
+      "gap": "the shipped adapter is simulated and produces synthetic templates; ZKTeco device compatibility and certification are explicitly outstanding, so matching accuracy against real sensors is unproven and no hardware equivalence is claimed",
+      "examined": true
     },
     {
       "module": "Medical",
@@ -595,9 +595,9 @@
     }
   ],
   "score": {
-    "weighted": 28,
+    "weighted": 28.5,
     "surfaces": 67,
-    "percent": 41.8
+    "percent": 42.5
   },
   "history": [
     {

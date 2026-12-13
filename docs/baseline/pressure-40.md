@@ -81,6 +81,25 @@ faults: when a sync pass blocks the event loop, in-flight HTTP requests stall fo
 CPU percentage recorded by the harness (27,410 %) is an artefact of timer starvation during those same stalls; the
 profile and RSS are the reliable figures.
 
+
+## D3 (recorded during the repair, separately) — activating the ledger on a populated book double-counts pre-start payments
+
+Observed on the TEST-002 database after the pagination repair: net A/R **2,455,400** against invoices **4,827,600** and
+payments **2,983,000**, an excess of **610,800**. Cause: `startLedger` records each pre-existing invoice's opening
+baseline as *total − paid + refunded − credited* (a net figure), while the invoice pass posts the **gross** total because
+posted A/R starts at zero. Invoices paid before activation are therefore recognised at full value and the payment that
+already reduced them is never posted (payments before the cutoff are filtered out). Nothing is lost or duplicated at the
+journal level — every journal balances, and total debits equal total credits — but the A/R and revenue balances are
+overstated by exactly the pre-activation payments.
+
+This is distinct from D1: D1 made documents beyond 500 unreachable; D3 mis-measures the documents that are reachable when
+the ledger is started against a book that already has money in it. It does not affect TEST-003, where the ledger is
+activated on an empty book before the first invoice exists.
+
+Repair direction (authorised, applied after TEST-003): store the **gross** document total as the opening baseline, skip
+normal posting for documents the opening covers, and let the amendment pass post only changes in the gross total, with
+payments/refunds/credits recognised solely as post-cutoff events.
+
 ## Verdict
 
 - **Capacity**: 25 employees / 250 actions-per-minute is sustainable with P95 under 15 ms. **40 employees / 400 per

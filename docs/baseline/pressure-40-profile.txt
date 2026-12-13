@@ -1,0 +1,40 @@
+profile data/profiles/mission-002.cpuprofile duration(s) 3609.9422999999997 samples 1984612
+top self-time:
+1060209.1 ms 29.4% postedFor @ server/gl-sync.mjs:50
+ 812458.7 ms 22.5% (idle) @ :-1
+ 530350.7 ms 14.7% seedMap @ server/gl.mjs:55
+ 234396.8 ms 6.5% getJournal @ server/gl.mjs:311
+ 226790.7 ms 6.3% (anonymous) @ server/gl.mjs:239
+ 183474.4 ms 5.1% (garbage collector) @ :-1
+ 112486.5 ms 3.1% (anonymous) @ server/gl.mjs:188
+ 106227.7 ms 2.9% syncLedger @ server/gl-sync.mjs:65
+  57461.8 ms 1.6% withTx @ db/tx.mjs:10
+    54208 ms 1.5% baseline @ server/gl-sync.mjs:101
+  51127.1 ms 1.4% mappingFor @ server/gl.mjs:63
+  32999.5 ms 0.9% resolveSession @ server/auth.mjs:101
+  29775.2 ms 0.8% postJournal @ server/gl.mjs:224
+  16330.9 ms 0.5% costOfBatch @ server/gl-sync.mjs:261
+   6392.4 ms 0.2% audit @ db/lib.mjs:58
+   6103.5 ms 0.2% (anonymous) @ server/billing.mjs:288
+   5066.6 ms 0.1% lineKey @ server/gl.mjs:182
+   5048.8 ms 0.1% twoLegs @ server/gl-sync.mjs:34
+     4789 ms 0.1% getInvoice @ server/billing.mjs:133
+   4193.8 ms 0.1% (program) @ :-1
+   3751.9 ms 0.1% (anonymous) @ server/gl.mjs:320
+   3599.9 ms 0.1% (anonymous) @ server/patients.mjs:70
+   3008.4 ms 0.1% dateOf @ server/gl-sync.mjs:23
+   2831.5 ms 0.1% (anonymous) @ server/index.mjs:179
+   2708.3 ms 0.1% nextMrn @ server/patients.mjs:21
+by file:
+1247170.9 ms 34.5% server/gl-sync.mjs
+1196469.1 ms 33.1% server/gl.mjs
+1006194.2 ms 27.9% 
+  57461.8 ms 1.6% db/tx.mjs
+    34553 ms 1.0% server/auth.mjs
+  17485.6 ms 0.5% server/billing.mjs
+     7868 ms 0.2% node
+   6919.4 ms 0.2% db/lib.mjs
+   6602.1 ms 0.2% undici/undici
+   6355.2 ms 0.2% server/patients.mjs
+   4247.1 ms 0.1% server/index.mjs
+   3318.1 ms 0.1% server/pharmacy.mjs

@@ -41,6 +41,7 @@ export const SUITES = [
   ['returns', 'test/returns-test.mjs'],
   ['credits', 'test/credits-test.mjs'],
   ['general ledger', 'test/gl-test.mjs'],
+  ['gl sync', 'test/gl-sync-test.mjs'],
   ['company', 'test/company-test.mjs'],
   ['medical A', 'test/medical-a-test.mjs'],
   ['medical B', 'test/medical-b-test.mjs'],

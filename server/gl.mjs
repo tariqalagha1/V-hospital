@@ -500,11 +500,12 @@ export function startLedger(db, { cutoff, balances: opening = [], reason, actorI
     // what the opening states per document, so a later amendment can be measured against it instead of being
     // posted whole or dropped
     const bal = db.prepare(`insert or replace into gl_opening_document (kind, doc_id, amount_cents) values (?,?,?)`);
+    // The baseline is the document's GROSS total: that is the value the subledger will still report, and it is what a
+    // later amendment must be measured against. Payments already made before activation belong in the operator's opening
+    // A/R figure, not in this row — storing a net figure here made the first sync post the gross total on top of a baseline
+    // that had already deducted the same payments (D3: 610,800c overstated on the TEST-002 book).
     for (const inv of db.prepare("select * from invoice where status <> 'void'").all()) {
-      const paid = db.prepare('select coalesce(sum(amount_cents),0) v from payment where invoice_id = ?').get(inv.id).v;
-      const refunded = db.prepare("select coalesce(sum(amount_cents),0) v from payment_adjustment where invoice_id = ? and kind = 'refund'").get(inv.id).v;
-      const credited = db.prepare('select coalesce(sum(amount_cents),0) v from credit_note where invoice_id = ?').get(inv.id).v;
-      bal.run('invoice', String(inv.id), Number(inv.total_cents) - Number(paid) + Number(refunded) - Number(credited));
+      bal.run('invoice', String(inv.id), Number(inv.total_cents));
     }
     for (const si of db.prepare("select * from supplier_invoice where status not in ('cancelled')").all()) {
       const paid = db.prepare('select coalesce(sum(amount_cents),0) v from supplier_payment_allocation where invoice_id = ?').get(si.id).v;

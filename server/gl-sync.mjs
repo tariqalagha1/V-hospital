@@ -66,15 +66,14 @@ const postedCount = (db, sourceKind, sourceId) =>
  * caps the work in one call so a sync pass cannot block the event loop for an unbounded time — the next pass resumes
  * from the last id it reached, which is what makes recognition complete rather than permanently stuck below a limit.
  */
-function* pages(db, table, { where = null, budget = 5000, size = 500 } = {}) {
+function* pages(db, table, { where = null, size = 500 } = {}) {
   const clause = where ? ` and (${where})` : '';
   let cursor = 0;
-  let taken = 0;
   const stmt = db.prepare(`select * from ${table} where id > ?${clause} order by id limit ?`);
-  while (taken < budget) {
-    const rows = stmt.all(cursor, Math.min(size, budget - taken));
+  for (;;) {
+    const rows = stmt.all(cursor, size);
     if (!rows.length) return;
-    for (const row of rows) { cursor = row.id; taken++; yield row; }
+    for (const row of rows) { cursor = row.id; yield row; }
   }
 }
 
@@ -103,6 +102,8 @@ export function syncLedger(db, { limit = 500, budget = 5000 } = {}) {
     return { started: false, posted: [], skipped: 'ledger_not_started' };
   }
   const posted = [];
+  const spent = () => posted.length >= budget;
+  let deferred = false;
   const post = (args) => {
     const res = postJournal(db, { ...args, actorId: null });
     if (!res.idempotentReplay) posted.push({ number: res.journal.number, ...args });
@@ -111,9 +112,13 @@ export function syncLedger(db, { limit = 500, budget = 5000 } = {}) {
   const notes = [];
 
   // ---- patient invoices: brought to their current total ------------------------------------------------
+  const openedInvoices = new Set(db.prepare("select doc_id from gl_opening_document where kind = 'invoice'").all().map((r) => String(r.doc_id)));
   const arByDoc = postedArMap(db, 'invoice');
   const invoicePosts = postedCountMap(db, 'invoice');
-  for (const inv of pages(db, 'invoice', { budget })) {
+  for (const inv of pages(db, 'invoice')) {
+    if (spent()) { deferred = true; break; }
+    // already carried in the opening journal: the operator's opening A/R owns it, and posting it again would double it
+    if (openedInvoices.has(String(inv.id))) continue;
     const date = dateOf(inv.created_at);
     if (!after(state, date)) continue;
     const want = inv.status === 'void' ? 0 : Number(inv.total_cents);
@@ -141,13 +146,11 @@ export function syncLedger(db, { limit = 500, budget = 5000 } = {}) {
   const creditedBy = sumBy('select invoice_id k, coalesce(sum(amount_cents),0) v from credit_note group by invoice_id');
   const openedBy = new Map(db.prepare('select doc_id k, amount_cents v from gl_opening_document where kind = ?')
     .all('invoice').map((r) => [String(r.k), Number(r.v)]));
-  for (const inv of pages(db, 'invoice', { budget, where: "status <> 'void'" })) {
+  for (const inv of pages(db, 'invoice', { where: "status <> 'void'" })) {
+    if (spent()) { deferred = true; break; }
     const base = openedBy.get(String(inv.id));
     if (base == null) continue;                                    // not in the opening: posted normally above
-    const paid = paidBy.get(String(inv.id)) ?? 0;
-    const refunded = refundedBy.get(String(inv.id)) ?? 0;
-    const credited = creditedBy.get(String(inv.id)) ?? 0;
-    const now = Number(inv.total_cents) - Number(paid) + Number(refunded) - Number(credited);
+    const now = Number(inv.total_cents);          // gross, to match the baseline; payments are posted on their own
     const delta = now - Number(base);
     if (delta === 0) continue;
     const n = postedCount(db, 'amendment', `invoice:${inv.id}`) + 1;
@@ -160,7 +163,8 @@ export function syncLedger(db, { limit = 500, budget = 5000 } = {}) {
     db.prepare('update gl_opening_document set amount_cents = ? where kind = ? and doc_id = ?')
       .run(now, 'invoice', String(inv.id));
   }
-  for (const si of pages(db, 'supplier_invoice', { budget, where: "status not in ('cancelled')" })) {
+  for (const si of pages(db, 'supplier_invoice', { where: "status not in ('cancelled')" })) {
+    if (spent()) { deferred = true; break; }
     const base = baseline('supplier_invoice', si.id);
     if (base == null) continue;
     const paid = db.prepare('select coalesce(sum(amount_cents),0) v from supplier_payment_allocation where invoice_id = ?').get(si.id).v;
@@ -182,7 +186,8 @@ export function syncLedger(db, { limit = 500, budget = 5000 } = {}) {
   }
 
   // ---- credit notes ------------------------------------------------------------------------------------
-  for (const cn of pages(db, 'credit_note', { budget })) {
+  for (const cn of pages(db, 'credit_note')) {
+    if (spent()) { deferred = true; break; }
     const date = dateOf(cn.created_at);
     if (!after(state, date)) continue;
     post({ entryDate: date, memo: `Credit note ${cn.number} on invoice ${cn.invoice_id}`,
@@ -191,14 +196,16 @@ export function syncLedger(db, { limit = 500, budget = 5000 } = {}) {
   }
 
   // ---- payments and their refunds ----------------------------------------------------------------------
-  for (const p of pages(db, 'payment', { budget })) {
+  for (const p of pages(db, 'payment')) {
+    if (spent()) { deferred = true; break; }
     const date = dateOf(p.received_at);
     if (!after(state, date)) continue;
     post({ entryDate: date, memo: `Payment ${p.id} (${p.method}) on invoice ${p.invoice_id}`,
       sourceKind: 'payment', sourceId: p.id, eventKey: `payment:${p.id}`,
       lines: twoLegs(db, 'payment.take', Number(p.amount_cents), p.method) });
   }
-  for (const a of pages(db, 'payment_adjustment', { budget, where: "kind = 'refund'" })) {
+  for (const a of pages(db, 'payment_adjustment', { where: "kind = 'refund'" })) {
+    if (spent()) { deferred = true; break; }
     const date = dateOf(a.at);
     if (!after(state, date)) continue;
     post({ entryDate: date, memo: `Patient refund on invoice ${a.invoice_id} (${a.reason ?? 'no reason given'})`,
@@ -233,7 +240,8 @@ export function syncLedger(db, { limit = 500, budget = 5000 } = {}) {
       lines: [{ account: cash, debitCents: Number(acc.opening_balance_cents) }, { account: '3900', creditCents: Number(acc.opening_balance_cents) }] });
   }
 
-  for (const t of pages(db, 'bank_transaction', { budget })) {
+  for (const t of pages(db, 'bank_transaction')) {
+    if (spent()) { deferred = true; break; }
     const date = dateOf(t.at);
     if (!after(state, date)) continue;
     // the document that caused this line posts the ledger; the line must not post it a second time
@@ -339,7 +347,7 @@ export function syncLedger(db, { limit = 500, budget = 5000 } = {}) {
       sourceKind: 'stock', sourceId: m.id, eventKey: `stock_movement:${m.id}`, lines });
   }
 
-  return { started: true, posted, notes, cutoff: state.cutoff };
+  return { started: true, posted, notes, cutoff: state.cutoff, more: deferred };
 }
 
 /** How many subledger documents are waiting to be recognised — what an operator sees before pressing sync. */

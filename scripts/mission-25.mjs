@@ -88,7 +88,7 @@ const GL = args.includes('--gl');
 const glStart = async () => {
   if (!GL) return null;
   const admin = clients.find((c) => c.role === 'admin')?.client ?? clients[0].client;
-  const r = await admin.post('/api/gl/start', { cutoff: '2026-01-01', balances: [], reason: 'Pressure test ledger activation' });
+  const r = await admin.post('/api/gl/start', { cutoff: '2026-01-01', balances: [{ account: '1010', amountCents: 1000000, side: 'debit' }, { account: '3900', amountCents: 1000000, side: 'credit' }], reason: 'Pressure test ledger activation' });
   return r.status;
 };
 const glSync = async () => {

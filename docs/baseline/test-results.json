@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-13T14:24:19.401Z",
-  "finishedAt": "2026-12-13T14:27:37.962Z",
-  "suites": 52,
-  "suitesPassed": 52,
+  "startedAt": "2026-12-13T19:30:53.306Z",
+  "finishedAt": "2026-12-13T19:34:11.623Z",
+  "suites": 53,
+  "suitesPassed": 53,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 631,
-  "assertionsPassed": 631,
+  "assertions": 638,
+  "assertionsPassed": 638,
   "allGreen": true,
   "results": [
     {
@@ -302,6 +302,17 @@
       "passed": 28,
       "total": 28,
       "raw": "28/28 passed",
+      "failures": [],
+      "warnings": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "gl sync",
+      "file": "test/gl-sync-test.mjs",
+      "exitCode": 0,
+      "passed": 7,
+      "total": 7,
+      "raw": "7/7 passed",
       "failures": [],
       "warnings": [],
       "verdict": "PASS"

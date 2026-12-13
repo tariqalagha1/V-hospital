@@ -1,0 +1,85 @@
+{
+  "capturedAt": "2026-12-13T15:14:31.549955Z",
+  "tool": "rea 7.1.0",
+  "operation": "inspect-managed-members",
+  "target_root": "C:/Users/tariq/Documents/HM7-binary/app",
+  "artifacts": [
+    {
+      "assembly": "VertikalSystems.Data",
+      "evidence_id": "ev_7dc9936ea19f07d3b5ec2084ecb90293a64c1ff1ae2fa1e9cac338e8d9088f11",
+      "sha256": "c70afeca8ccd0887ae66f1cc3c1b5ba0512dc9156363c62f6cb275f4551272f4",
+      "types": 101,
+      "methods": 659
+    },
+    {
+      "assembly": "VertikalSystems.Module.AI",
+      "evidence_id": "ev_dc38a679540670687211e93adb24d85a3d3bab3d56ceb5ab746c4e5119803260",
+      "sha256": "dfe70a3cb5125d8ad93db312eaf4d08c905cf8a15c5e9cecb620bf8e8d39c0c6",
+      "types": 22,
+      "methods": 135
+    },
+    {
+      "assembly": "VertikalSystems.Module.Base",
+      "evidence_id": "ev_a75057f4748f043e4d9b343c0b8616bc1d6383d25e4007a8af658edce97ed187",
+      "sha256": "3ef3a4b15ad84be2d9639b7c0a0343a359475a78e33f26343dc8c6f154483a98",
+      "types": 368,
+      "methods": 2723
+    },
+    {
+      "assembly": "VertikalSystems.Module.Biometrics",
+      "evidence_id": "ev_35d98f655999447d7eee067b261ef1fb918b722bbc735e8723136fadccdb326d",
+      "sha256": "4b1564d5fad7ecf6077bed0b874648a04daf143bd9c829f367d12d18244292bd",
+      "types": 23,
+      "methods": 114
+    },
+    {
+      "assembly": "VertikalSystems.Module.ERP",
+      "evidence_id": "ev_b7e4ec2dc6fb05ebb8eb5aaf9d0c92e432322c8dc801db132a5e3b5d0935d6dc",
+      "sha256": "d38359506aab3a8cd653905ca3931e968a52d7874724f21279878a8e143ddadf",
+      "types": 646,
+      "methods": 4784
+    },
+    {
+      "assembly": "VertikalSystems.Module.Forms",
+      "evidence_id": "ev_c99de503638318df90c9153efc9d4c54063ca25d1b04a8a59f80a5f96deed8d3",
+      "sha256": "d0683c32b1a8865f357156b445c1d7f29436018efd223a2cfc743743ce3f8f55",
+      "types": 39,
+      "methods": 248
+    },
+    {
+      "assembly": "VertikalSystems.Module.Imaging",
+      "evidence_id": "ev_0427fbe69ad68a102317b85487a29c8a9f12150d5d40d28bd6bb559b7a786e61",
+      "sha256": "c9c14cc4faaf0ee156d1104d9ce70e9943ac17525f286c04636ead562a6589b0",
+      "types": 21,
+      "methods": 160
+    },
+    {
+      "assembly": "VertikalSystems.Module.Medical.Forms",
+      "evidence_id": "ev_f2607b0a921837b1c594d5be805bd11f9170aac9274ece31fb4c6e43f6cb999e",
+      "sha256": "20363ac9195e8dc5d71e8b42e5644dcc03a838e61f4cf182482264a0b171fbe1",
+      "types": 1415,
+      "methods": 12338
+    },
+    {
+      "assembly": "VertikalSystems.Module.Messaging",
+      "evidence_id": "ev_7d300d77bc9154afab68bf1d2fab2d96cc1a6ef0b9b7f9fe45d0266bd4878569",
+      "sha256": "0b4fe93f7db3a7b103bfa1cc77b20589cef2d0df4661f26fa71fb65ac2fa7f84",
+      "types": 60,
+      "methods": 457
+    },
+    {
+      "assembly": "VertikalSystems.Module.Office",
+      "evidence_id": "ev_d6e03af7109028cef8d1a25f94ad68d8a750ab86fa6d8cd11f43341bf619ee49",
+      "sha256": "a141324be7936b7caa4652c8dfe6ecea70a7a01c792cf55539a6fbc1551a620e",
+      "types": 131,
+      "methods": 994
+    },
+    {
+      "assembly": "VertikalSystems.Module.Medical",
+      "evidence_id": "ev_6a71552e65cc9c5866dde12b5b1ddf499c9214f3fb09d4ead8e87f55ceaefce1",
+      "sha256": "ba71411f7ade951f8225e2c42ead85d6456117498e04b444b16db1a60903f78e",
+      "types": 1119,
+      "methods": 9213
+    }
+  ]
+}

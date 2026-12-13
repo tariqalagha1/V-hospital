@@ -1,0 +1,1005 @@
+{
+  "mission": "VH-PRESSURE-TEST-001",
+  "startedAt": "2026-12-13T15:32:33.591Z",
+  "minutesPlanned": 30,
+  "minutesActual": 30,
+  "workers": 25,
+  "ratePerMinutePerWorker": 10,
+  "targetActions": 7500,
+  "counters": {
+    "total": 7524,
+    "ok": 7459,
+    "business": 65,
+    "fault": 0,
+    "busy": 0,
+    "byAction": {
+      "registrar.ok": {
+        "n": 1202,
+        "ok": 1202,
+        "business": 0,
+        "fault": 0,
+        "p50": 3.7,
+        "p95": 12,
+        "p99": 26.3
+      },
+      "physician.ok": {
+        "n": 1207,
+        "ok": 1207,
+        "business": 0,
+        "fault": 0,
+        "p50": 3.9,
+        "p95": 11.9,
+        "p99": 20.8
+      },
+      "nurse.ok": {
+        "n": 1200,
+        "ok": 1200,
+        "business": 0,
+        "fault": 0,
+        "p50": 3.3,
+        "p95": 11,
+        "p99": 20.1
+      },
+      "lab.ok": {
+        "n": 1204,
+        "ok": 1204,
+        "business": 0,
+        "fault": 0,
+        "p50": 5.6,
+        "p95": 15.2,
+        "p99": 34.1
+      },
+      "pharmacist.ok": {
+        "n": 843,
+        "ok": 843,
+        "business": 0,
+        "fault": 0,
+        "p50": 6.4,
+        "p95": 15.5,
+        "p99": 35.5
+      },
+      "billing.ok": {
+        "n": 900,
+        "ok": 900,
+        "business": 0,
+        "fault": 0,
+        "p50": 8.9,
+        "p95": 22.3,
+        "p99": 49.2
+      },
+      "admin.ok": {
+        "n": 903,
+        "ok": 903,
+        "business": 0,
+        "fault": 0,
+        "p50": 2.5,
+        "p95": 9.9,
+        "p99": 17.2
+      },
+      "pharmacist.refused": {
+        "n": 65,
+        "ok": 0,
+        "business": 65,
+        "fault": 0,
+        "p50": 3.3,
+        "p95": 11.1,
+        "p99": 22
+      }
+    }
+  },
+  "latencyMs": {
+    "p50": 4.9,
+    "p95": 14.9,
+    "p99": 29.7,
+    "max": 514
+  },
+  "throughputPerMinute": 250.8,
+  "warmupFaults": 0,
+  "stopped": "completed",
+  "host": {
+    "platform": "win32",
+    "release": "10.0.19045",
+    "cpus": 4,
+    "model": "Intel(R) Core(TM) i3-4170 CPU @ 3.70GHz",
+    "totalMemMb": 8151,
+    "node": "v22.23.5"
+  },
+  "resources": {
+    "samples": [
+      {
+        "at": 1797175956762,
+        "rssMb": 64.6,
+        "heapMb": 14.8,
+        "cpuPct": 8.8,
+        "dbMb": 1.46
+      },
+      {
+        "at": 1797175971769,
+        "rssMb": 59.4,
+        "heapMb": 13.3,
+        "cpuPct": 26.9,
+        "dbMb": 1.48
+      },
+      {
+        "at": 1797175986780,
+        "rssMb": 61.3,
+        "heapMb": 15,
+        "cpuPct": 3.6,
+        "dbMb": 1.52
+      },
+      {
+        "at": 1797176001786,
+        "rssMb": 63.2,
+        "heapMb": 17,
+        "cpuPct": 28.4,
+        "dbMb": 1.52
+      },
+      {
+        "at": 1797176016796,
+        "rssMb": 65.4,
+        "heapMb": 19,
+        "cpuPct": 4.3,
+        "dbMb": 1.57
+      },
+      {
+        "at": 1797176031801,
+        "rssMb": 66.5,
+        "heapMb": 13.4,
+        "cpuPct": 29.8,
+        "dbMb": 1.57
+      },
+      {
+        "at": 1797176046805,
+        "rssMb": 66,
+        "heapMb": 14.9,
+        "cpuPct": 5.9,
+        "dbMb": 1.62
+      },
+      {
+        "at": 1797176061815,
+        "rssMb": 66.8,
+        "heapMb": 16.7,
+        "cpuPct": 30.7,
+        "dbMb": 1.62
+      },
+      {
+        "at": 1797176076821,
+        "rssMb": 66.8,
+        "heapMb": 18.5,
+        "cpuPct": 7.6,
+        "dbMb": 1.66
+      },
+      {
+        "at": 1797176091825,
+        "rssMb": 67.1,
+        "heapMb": 20.4,
+        "cpuPct": 31.8,
+        "dbMb": 1.72
+      },
+      {
+        "at": 1797176106839,
+        "rssMb": 67.1,
+        "heapMb": 14.5,
+        "cpuPct": 8.8,
+        "dbMb": 1.72
+      },
+      {
+        "at": 1797176121851,
+        "rssMb": 67.1,
+        "heapMb": 16.8,
+        "cpuPct": 33.2,
+        "dbMb": 1.75
+      },
+      {
+        "at": 1797176136855,
+        "rssMb": 67.1,
+        "heapMb": 18.2,
+        "cpuPct": 9.9,
+        "dbMb": 1.75
+      },
+      {
+        "at": 1797176151861,
+        "rssMb": 67.9,
+        "heapMb": 20.3,
+        "cpuPct": 34.5,
+        "dbMb": 1.8
+      },
+      {
+        "at": 1797176166874,
+        "rssMb": 67.8,
+        "heapMb": 13.5,
+        "cpuPct": 11.3,
+        "dbMb": 1.8
+      },
+      {
+        "at": 1797176181878,
+        "rssMb": 68.3,
+        "heapMb": 15,
+        "cpuPct": 35.9,
+        "dbMb": 1.84
+      },
+      {
+        "at": 1797176196889,
+        "rssMb": 68.4,
+        "heapMb": 16.9,
+        "cpuPct": 13.3,
+        "dbMb": 1.91
+      },
+      {
+        "at": 1797176211890,
+        "rssMb": 68.1,
+        "heapMb": 18.6,
+        "cpuPct": 37.3,
+        "dbMb": 1.91
+      },
+      {
+        "at": 1797176226900,
+        "rssMb": 66.9,
+        "heapMb": 12.4,
+        "cpuPct": 15.2,
+        "dbMb": 1.95
+      },
+      {
+        "at": 1797176241901,
+        "rssMb": 67.3,
+        "heapMb": 14.2,
+        "cpuPct": 39.1,
+        "dbMb": 1.95
+      },
+      {
+        "at": 1797176256911,
+        "rssMb": 67.9,
+        "heapMb": 15.8,
+        "cpuPct": 16.3,
+        "dbMb": 2.01
+      },
+      {
+        "at": 1797176271918,
+        "rssMb": 68.3,
+        "heapMb": 18.1,
+        "cpuPct": 40.4,
+        "dbMb": 2.06
+      },
+      {
+        "at": 1797176286920,
+        "rssMb": 68.3,
+        "heapMb": 19.7,
+        "cpuPct": 17.5,
+        "dbMb": 2.06
+      },
+      {
+        "at": 1797176301920,
+        "rssMb": 68.3,
+        "heapMb": 13.7,
+        "cpuPct": 42.2,
+        "dbMb": 2.11
+      },
+      {
+        "at": 1797176316923,
+        "rssMb": 68.4,
+        "heapMb": 15.6,
+        "cpuPct": 18.7,
+        "dbMb": 2.11
+      },
+      {
+        "at": 1797176331938,
+        "rssMb": 68.1,
+        "heapMb": 17.5,
+        "cpuPct": 43.9,
+        "dbMb": 2.14
+      },
+      {
+        "at": 1797176346948,
+        "rssMb": 68.3,
+        "heapMb": 19.1,
+        "cpuPct": 20.1,
+        "dbMb": 2.14
+      },
+      {
+        "at": 1797176361957,
+        "rssMb": 68.1,
+        "heapMb": 12.9,
+        "cpuPct": 45,
+        "dbMb": 2.2
+      },
+      {
+        "at": 1797176376969,
+        "rssMb": 68.4,
+        "heapMb": 14.6,
+        "cpuPct": 21.8,
+        "dbMb": 2.23
+      },
+      {
+        "at": 1797176391970,
+        "rssMb": 68.7,
+        "heapMb": 16.4,
+        "cpuPct": 46.6,
+        "dbMb": 2.23
+      },
+      {
+        "at": 1797176406970,
+        "rssMb": 68.6,
+        "heapMb": 18.4,
+        "cpuPct": 22.8,
+        "dbMb": 2.28
+      },
+      {
+        "at": 1797176421982,
+        "rssMb": 69.1,
+        "heapMb": 19.8,
+        "cpuPct": 48.2,
+        "dbMb": 2.28
+      },
+      {
+        "at": 1797176436991,
+        "rssMb": 68.9,
+        "heapMb": 13.9,
+        "cpuPct": 24.7,
+        "dbMb": 2.33
+      },
+      {
+        "at": 1797176452005,
+        "rssMb": 69.3,
+        "heapMb": 15.4,
+        "cpuPct": 49.1,
+        "dbMb": 2.38
+      },
+      {
+        "at": 1797176467017,
+        "rssMb": 69.5,
+        "heapMb": 17.2,
+        "cpuPct": 26.2,
+        "dbMb": 2.38
+      },
+      {
+        "at": 1797176482021,
+        "rssMb": 69.5,
+        "heapMb": 18.9,
+        "cpuPct": 50,
+        "dbMb": 2.41
+      },
+      {
+        "at": 1797176497030,
+        "rssMb": 68.9,
+        "heapMb": 13.2,
+        "cpuPct": 27.4,
+        "dbMb": 2.46
+      },
+      {
+        "at": 1797176512040,
+        "rssMb": 68.9,
+        "heapMb": 14.5,
+        "cpuPct": 51.5,
+        "dbMb": 2.46
+      },
+      {
+        "at": 1797176527043,
+        "rssMb": 69.4,
+        "heapMb": 16.7,
+        "cpuPct": 29,
+        "dbMb": 2.5
+      },
+      {
+        "at": 1797176542059,
+        "rssMb": 69.6,
+        "heapMb": 18.4,
+        "cpuPct": 52.1,
+        "dbMb": 2.5
+      },
+      {
+        "at": 1797176557070,
+        "rssMb": 69.3,
+        "heapMb": 20.1,
+        "cpuPct": 30.3,
+        "dbMb": 2.54
+      },
+      {
+        "at": 1797176572077,
+        "rssMb": 69.1,
+        "heapMb": 14.2,
+        "cpuPct": 52.8,
+        "dbMb": 2.54
+      },
+      {
+        "at": 1797176587081,
+        "rssMb": 69.4,
+        "heapMb": 15.9,
+        "cpuPct": 32.1,
+        "dbMb": 2.59
+      },
+      {
+        "at": 1797176602084,
+        "rssMb": 69.9,
+        "heapMb": 17.8,
+        "cpuPct": 55.5,
+        "dbMb": 2.64
+      },
+      {
+        "at": 1797176617097,
+        "rssMb": 69.9,
+        "heapMb": 19,
+        "cpuPct": 33.4,
+        "dbMb": 2.64
+      },
+      {
+        "at": 1797176632109,
+        "rssMb": 69.9,
+        "heapMb": 20.9,
+        "cpuPct": 57.6,
+        "dbMb": 2.68
+      },
+      {
+        "at": 1797176647114,
+        "rssMb": 69.9,
+        "heapMb": 14.6,
+        "cpuPct": 36.2,
+        "dbMb": 2.68
+      },
+      {
+        "at": 1797176662116,
+        "rssMb": 70.2,
+        "heapMb": 16.5,
+        "cpuPct": 59.7,
+        "dbMb": 2.73
+      },
+      {
+        "at": 1797176677119,
+        "rssMb": 70.1,
+        "heapMb": 18.7,
+        "cpuPct": 37.8,
+        "dbMb": 2.78
+      },
+      {
+        "at": 1797176692127,
+        "rssMb": 69.9,
+        "heapMb": 20,
+        "cpuPct": 61,
+        "dbMb": 2.78
+      },
+      {
+        "at": 1797176707129,
+        "rssMb": 70.5,
+        "heapMb": 14.6,
+        "cpuPct": 39.8,
+        "dbMb": 2.83
+      },
+      {
+        "at": 1797176722132,
+        "rssMb": 70.1,
+        "heapMb": 16.4,
+        "cpuPct": 62,
+        "dbMb": 2.83
+      },
+      {
+        "at": 1797176737145,
+        "rssMb": 69.8,
+        "heapMb": 18,
+        "cpuPct": 41,
+        "dbMb": 2.87
+      },
+      {
+        "at": 1797176752150,
+        "rssMb": 70.5,
+        "heapMb": 19.6,
+        "cpuPct": 63.5,
+        "dbMb": 2.93
+      },
+      {
+        "at": 1797176767163,
+        "rssMb": 69.9,
+        "heapMb": 13.1,
+        "cpuPct": 42.6,
+        "dbMb": 2.93
+      },
+      {
+        "at": 1797176782174,
+        "rssMb": 62.2,
+        "heapMb": 13.3,
+        "cpuPct": 65.1,
+        "dbMb": 2.97
+      },
+      {
+        "at": 1797176797179,
+        "rssMb": 64.5,
+        "heapMb": 15.2,
+        "cpuPct": 44.9,
+        "dbMb": 2.97
+      },
+      {
+        "at": 1797176812194,
+        "rssMb": 66.6,
+        "heapMb": 17.2,
+        "cpuPct": 67.7,
+        "dbMb": 3.02
+      },
+      {
+        "at": 1797176827201,
+        "rssMb": 68,
+        "heapMb": 19,
+        "cpuPct": 46.5,
+        "dbMb": 3.05
+      },
+      {
+        "at": 1797176842206,
+        "rssMb": 68.9,
+        "heapMb": 13.4,
+        "cpuPct": 69.6,
+        "dbMb": 3.05
+      },
+      {
+        "at": 1797176857214,
+        "rssMb": 69.7,
+        "heapMb": 15.5,
+        "cpuPct": 48,
+        "dbMb": 3.1
+      },
+      {
+        "at": 1797176872220,
+        "rssMb": 69.7,
+        "heapMb": 17.4,
+        "cpuPct": 71.5,
+        "dbMb": 3.15
+      },
+      {
+        "at": 1797176887224,
+        "rssMb": 70.3,
+        "heapMb": 19.2,
+        "cpuPct": 49.4,
+        "dbMb": 3.15
+      },
+      {
+        "at": 1797176902228,
+        "rssMb": 69.8,
+        "heapMb": 13.3,
+        "cpuPct": 72.3,
+        "dbMb": 3.19
+      },
+      {
+        "at": 1797176917231,
+        "rssMb": 69.2,
+        "heapMb": 15.1,
+        "cpuPct": 50.9,
+        "dbMb": 3.19
+      },
+      {
+        "at": 1797176932240,
+        "rssMb": 69.8,
+        "heapMb": 16.7,
+        "cpuPct": 73.3,
+        "dbMb": 3.25
+      },
+      {
+        "at": 1797176947243,
+        "rssMb": 70.2,
+        "heapMb": 18.9,
+        "cpuPct": 52.8,
+        "dbMb": 3.29
+      },
+      {
+        "at": 1797176962248,
+        "rssMb": 70.3,
+        "heapMb": 20.6,
+        "cpuPct": 75.1,
+        "dbMb": 3.29
+      },
+      {
+        "at": 1797176977262,
+        "rssMb": 70.2,
+        "heapMb": 15,
+        "cpuPct": 54.2,
+        "dbMb": 3.36
+      },
+      {
+        "at": 1797176992275,
+        "rssMb": 70.6,
+        "heapMb": 16.4,
+        "cpuPct": 77,
+        "dbMb": 3.39
+      },
+      {
+        "at": 1797177007282,
+        "rssMb": 70.8,
+        "heapMb": 18.5,
+        "cpuPct": 56,
+        "dbMb": 3.39
+      },
+      {
+        "at": 1797177022291,
+        "rssMb": 70.9,
+        "heapMb": 19.6,
+        "cpuPct": 78.1,
+        "dbMb": 3.44
+      },
+      {
+        "at": 1797177037298,
+        "rssMb": 70.9,
+        "heapMb": 13.5,
+        "cpuPct": 57.5,
+        "dbMb": 3.44
+      },
+      {
+        "at": 1797177052301,
+        "rssMb": 70.7,
+        "heapMb": 15.3,
+        "cpuPct": 79.3,
+        "dbMb": 3.48
+      },
+      {
+        "at": 1797177067304,
+        "rssMb": 70.7,
+        "heapMb": 17.1,
+        "cpuPct": 58.2,
+        "dbMb": 3.52
+      },
+      {
+        "at": 1797177082307,
+        "rssMb": 70.6,
+        "heapMb": 18.7,
+        "cpuPct": 80.4,
+        "dbMb": 3.52
+      },
+      {
+        "at": 1797177097314,
+        "rssMb": 70.6,
+        "heapMb": 20.5,
+        "cpuPct": 59.7,
+        "dbMb": 3.57
+      },
+      {
+        "at": 1797177112317,
+        "rssMb": 70.8,
+        "heapMb": 14.4,
+        "cpuPct": 81.3,
+        "dbMb": 3.57
+      },
+      {
+        "at": 1797177127329,
+        "rssMb": 71.1,
+        "heapMb": 16.1,
+        "cpuPct": 60.7,
+        "dbMb": 3.61
+      },
+      {
+        "at": 1797177142339,
+        "rssMb": 71.6,
+        "heapMb": 18.2,
+        "cpuPct": 82.5,
+        "dbMb": 3.65
+      },
+      {
+        "at": 1797177157345,
+        "rssMb": 70.6,
+        "heapMb": 19.8,
+        "cpuPct": 61.6,
+        "dbMb": 3.65
+      },
+      {
+        "at": 1797177172353,
+        "rssMb": 70.9,
+        "heapMb": 13.5,
+        "cpuPct": 83.6,
+        "dbMb": 3.7
+      },
+      {
+        "at": 1797177187364,
+        "rssMb": 70.7,
+        "heapMb": 15.5,
+        "cpuPct": 62.4,
+        "dbMb": 3.7
+      },
+      {
+        "at": 1797177202366,
+        "rssMb": 71.7,
+        "heapMb": 16.9,
+        "cpuPct": 84,
+        "dbMb": 3.74
+      },
+      {
+        "at": 1797177217369,
+        "rssMb": 71.3,
+        "heapMb": 18.9,
+        "cpuPct": 63.4,
+        "dbMb": 3.79
+      },
+      {
+        "at": 1797177232380,
+        "rssMb": 71.3,
+        "heapMb": 20.3,
+        "cpuPct": 85,
+        "dbMb": 3.79
+      },
+      {
+        "at": 1797177247385,
+        "rssMb": 70.9,
+        "heapMb": 14.3,
+        "cpuPct": 64.8,
+        "dbMb": 3.83
+      },
+      {
+        "at": 1797177262394,
+        "rssMb": 71.3,
+        "heapMb": 15.6,
+        "cpuPct": 85.6,
+        "dbMb": 3.88
+      },
+      {
+        "at": 1797177277408,
+        "rssMb": 71.6,
+        "heapMb": 16.9,
+        "cpuPct": 66.2,
+        "dbMb": 3.88
+      },
+      {
+        "at": 1797177292420,
+        "rssMb": 71.9,
+        "heapMb": 18.9,
+        "cpuPct": 86,
+        "dbMb": 3.93
+      },
+      {
+        "at": 1797177307434,
+        "rssMb": 71.4,
+        "heapMb": 20.2,
+        "cpuPct": 66.9,
+        "dbMb": 3.93
+      },
+      {
+        "at": 1797177322441,
+        "rssMb": 71.4,
+        "heapMb": 14.2,
+        "cpuPct": 86.9,
+        "dbMb": 3.97
+      },
+      {
+        "at": 1797177337442,
+        "rssMb": 71.8,
+        "heapMb": 15.7,
+        "cpuPct": 68,
+        "dbMb": 4.02
+      },
+      {
+        "at": 1797177352444,
+        "rssMb": 71.7,
+        "heapMb": 17.1,
+        "cpuPct": 88.1,
+        "dbMb": 4.02
+      },
+      {
+        "at": 1797177367454,
+        "rssMb": 71.8,
+        "heapMb": 19,
+        "cpuPct": 68.7,
+        "dbMb": 4.05
+      },
+      {
+        "at": 1797177382458,
+        "rssMb": 71.8,
+        "heapMb": 20.6,
+        "cpuPct": 89.4,
+        "dbMb": 4.05
+      },
+      {
+        "at": 1797177397467,
+        "rssMb": 72.1,
+        "heapMb": 13.8,
+        "cpuPct": 70.3,
+        "dbMb": 4.1
+      },
+      {
+        "at": 1797177412475,
+        "rssMb": 72.1,
+        "heapMb": 15.7,
+        "cpuPct": 90.3,
+        "dbMb": 4.13
+      },
+      {
+        "at": 1797177427487,
+        "rssMb": 71.3,
+        "heapMb": 17.5,
+        "cpuPct": 70.9,
+        "dbMb": 4.13
+      },
+      {
+        "at": 1797177442488,
+        "rssMb": 72,
+        "heapMb": 19,
+        "cpuPct": 91.5,
+        "dbMb": 4.18
+      },
+      {
+        "at": 1797177457494,
+        "rssMb": 72,
+        "heapMb": 20.7,
+        "cpuPct": 71.8,
+        "dbMb": 4.23
+      },
+      {
+        "at": 1797177472505,
+        "rssMb": 71.2,
+        "heapMb": 15,
+        "cpuPct": 93.1,
+        "dbMb": 4.23
+      },
+      {
+        "at": 1797177487505,
+        "rssMb": 71.7,
+        "heapMb": 16.5,
+        "cpuPct": 72.7,
+        "dbMb": 4.29
+      },
+      {
+        "at": 1797177502517,
+        "rssMb": 71.8,
+        "heapMb": 17.9,
+        "cpuPct": 94.8,
+        "dbMb": 4.29
+      },
+      {
+        "at": 1797177517524,
+        "rssMb": 71.3,
+        "heapMb": 19.9,
+        "cpuPct": 73.5,
+        "dbMb": 4.32
+      },
+      {
+        "at": 1797177532527,
+        "rssMb": 71.6,
+        "heapMb": 21,
+        "cpuPct": 95.7,
+        "dbMb": 4.36
+      },
+      {
+        "at": 1797177547534,
+        "rssMb": 71.6,
+        "heapMb": 15.1,
+        "cpuPct": 75.3,
+        "dbMb": 4.36
+      },
+      {
+        "at": 1797177562546,
+        "rssMb": 72.2,
+        "heapMb": 16.5,
+        "cpuPct": 96.8,
+        "dbMb": 4.41
+      },
+      {
+        "at": 1797177577547,
+        "rssMb": 72.2,
+        "heapMb": 18.4,
+        "cpuPct": 76.3,
+        "dbMb": 4.41
+      },
+      {
+        "at": 1797177592557,
+        "rssMb": 72.3,
+        "heapMb": 20,
+        "cpuPct": 98,
+        "dbMb": 4.47
+      },
+      {
+        "at": 1797177607557,
+        "rssMb": 72.3,
+        "heapMb": 21.4,
+        "cpuPct": 76.4,
+        "dbMb": 4.5
+      },
+      {
+        "at": 1797177622571,
+        "rssMb": 71.3,
+        "heapMb": 15.1,
+        "cpuPct": 98.9,
+        "dbMb": 4.5
+      },
+      {
+        "at": 1797177637579,
+        "rssMb": 72,
+        "heapMb": 16.7,
+        "cpuPct": 78.2,
+        "dbMb": 4.54
+      },
+      {
+        "at": 1797177652601,
+        "rssMb": 72,
+        "heapMb": 18.6,
+        "cpuPct": 100.5,
+        "dbMb": 4.59
+      },
+      {
+        "at": 1797177667610,
+        "rssMb": 71.4,
+        "heapMb": 20.5,
+        "cpuPct": 79.6,
+        "dbMb": 4.59
+      },
+      {
+        "at": 1797177682618,
+        "rssMb": 71.9,
+        "heapMb": 14.4,
+        "cpuPct": 102.2,
+        "dbMb": 4.65
+      },
+      {
+        "at": 1797177697629,
+        "rssMb": 72.2,
+        "heapMb": 16,
+        "cpuPct": 80.8,
+        "dbMb": 4.65
+      },
+      {
+        "at": 1797177712629,
+        "rssMb": 71.3,
+        "heapMb": 18.1,
+        "cpuPct": 104.2,
+        "dbMb": 4.7
+      },
+      {
+        "at": 1797177727637,
+        "rssMb": 72.1,
+        "heapMb": 19.4,
+        "cpuPct": 82.3,
+        "dbMb": 4.73
+      },
+      {
+        "at": 1797177742642,
+        "rssMb": 71.8,
+        "heapMb": 21.6,
+        "cpuPct": 105.6,
+        "dbMb": 4.73
+      },
+      {
+        "at": 1797177753814,
+        "rssMb": 72,
+        "heapMb": 14.7,
+        "cpuPct": 111.8,
+        "dbMb": 4.77
+      }
+    ],
+    "peakRssMb": 72.3,
+    "peakCpuPct": 111.8,
+    "dbGrowthMb": 3.31
+  },
+  "integrity": {
+    "before": {
+      "patients": 18,
+      "encounters": 3,
+      "orders": 4,
+      "prescriptions": 0,
+      "dispenses": 0,
+      "invoices": 0,
+      "payments": 0,
+      "invoiceTotal": 0,
+      "paymentTotal": 0,
+      "stockTotal": 600000,
+      "batchTotal": 600000,
+      "negativeStock": 0,
+      "doubleBeds": 0,
+      "glDebit": 0,
+      "glCredit": 0,
+      "integrity": "ok"
+    },
+    "after": {
+      "patients": 1220,
+      "encounters": 377,
+      "orders": 415,
+      "prescriptions": 422,
+      "dispenses": 839,
+      "invoices": 1063,
+      "payments": 900,
+      "invoiceTotal": 1391400,
+      "paymentTotal": 900000,
+      "stockTotal": 599161,
+      "batchTotal": 599161,
+      "negativeStock": 0,
+      "doubleBeds": 0,
+      "glDebit": 0,
+      "glCredit": 0,
+      "integrity": "ok"
+    },
+    "ok": true,
+    "negativeStockAfter": 0,
+    "doubleBedsAfter": 0,
+    "glBalanced": true,
+    "stockConserved": true
+  },
+  "dbFile": "C:\\Users\\tariq\\Documents\\VH\\data\\mission-25.db"
+}

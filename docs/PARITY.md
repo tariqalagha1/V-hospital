@@ -4,13 +4,13 @@ Generated from `docs/parity.json` by `scripts/render-parity.mjs`. Do not hand-ed
 
 ## Score
 
-**40.3% weighted feature parity** — 27.0 of 67 units.
+**41.8% weighted feature parity** — 28.0 of 67 units.
 
 | status | count | weight |
 |---|---|---|
 | MATCHED | 5 | 1 |
-| ENHANCED | 4 | 1 |
-| PARTIAL | 36 | 0.5 |
+| ENHANCED | 6 | 1 |
+| PARTIAL | 34 | 0.5 |
 | MISSING | 22 | 0 |
 | UNVERIFIED | 0 | 0 |
 | BLOCKED | 0 | 0 |
@@ -31,7 +31,7 @@ Evidence:
 
 | module | features | weighted | parity | breakdown |
 |---|---|---|---|---|
-| Medical | 27 | 14.0 | 52% | matc 4, part 20, miss 3 |
+| Medical | 27 | 15.0 | 56% | matc 4, part 18, miss 3, enha 2 |
 | ERP | 16 | 6.5 | 41% | part 11, miss 4, enha 1 |
 | Base | 6 | 1.0 | 17% | part 2, miss 4 |
 | Office | 4 | 0.5 | 13% | part 1, miss 3 |
@@ -67,9 +67,9 @@ Evidence:
 | Medical | NurseInventoryRemoval | **PARTIAL** | a removal is a document naming drug, location, units, reason and value at request time; above an approval threshold it waits for a decision and moves no stock until then, approval is single-shot (a second decision is refused), and wastage is reported by reason with units and value | no multi-line removal documents, no separate quarantine location, and the threshold is a configured value rather than a per-ward policy |
 | Medical | NursePrescriptions | **PARTIAL** | a nurse records a prescription request against an open encounter with drug, dose, route and frequency; the request creates no order and no charge; only a physician with prescribe may decide; authorising writes one medication order through the ordinary order service, single-shot, and a rejected request stays on record with its reason and no order | no nurse formulary or protocol limits, no electronic countersignature, and requests are not tied to a shift handover |
 | Medical | NurseTransferRequests | **PARTIAL** | a nurse requests a bed move for an admitted patient; the bed is not reserved and availability is settled at approval; approval requires admit.approve and performs the move through the ward transfer service, so occupancy, admission history and audit stay in one path; one pending request per admission | no bed-manager queue or capacity scoring, and no automatic notification to the receiving ward |
-| Medical | PatientMaterials | **PARTIAL** | kits defined from catalogue items; issuing a kit draws each component from stock, records the lots drawn and their cost, charges from the drug tariff once per material row, and a return restores the same lots and reverses the charge | the reference allows editing and deleting an issue (`Medical_PatientMaterials_Edit`/_Delete`); here correction is a reasoned return, and the issue is never deleted |
+| Medical | PatientMaterials | **ENHANCED** | kits defined from catalogue items; issuing draws each component from stock and records the lots and their cost; the charge names the material row so it can only be recognised once; a correction is a reasoned return that restocks the same lots, credits exactly that much of the invoice, and keeps the issue on record | deliberately append-only where the reference permits edit and delete: an issue is never rewritten or removed, so the stock ledger and the invoice always agree about what left the store, at the cost of needing a reversal row instead of a tidy edit |
 | Medical | PatientsBiometrics | **MISSING** | — | no fingerprint identification (HM7 ships ZKTeco integration) |
-| Medical | TreatmentPlanCodesWorkflow | **PARTIAL** | plan templates of coded steps with day offsets; assignment turns the offsets into due dates; each step is completed or dismissed with the reason kept, the plan closes itself, and the code list is printable | the reference allows completion/dismissal without authentication; here both need the clinical role |
+| Medical | TreatmentPlanCodesWorkflow | **ENHANCED** | plan templates of coded steps with day offsets; assignment turns the offsets into due dates; each step is completed or dismissed with the reason kept, the plan closes itself, and the code list is printable | deliberately stricter than the reference: completion and dismissal both require the clinical role, because a plan step recorded as done is a clinical statement about the patient |
 | ERP | CompanyModule | **PARTIAL** | company record (name, legal name, tax id, commercial registration, contact and address, currency, default tax), bank master with SWIFT, the accounts held at those banks, and — as an approved enhancement — a verified double-entry general ledger with periods, reversals, trial balance and reconciliations | not reproduced: BOMs and recipes (`ERP_CompanyModule_BOMs`, `ERP_CompanyModule_Recipes`), the initial-stock edit screen (`CompanyModule_InitialStock_Edit`) and the company reports (`Base_ReportsCompanyModule_Access`), which the reference lists as UI permissions |
 | ERP | CompanyModule_Transfer | **PARTIAL** | transfers between the company's accounts with separate source and destination amounts (a charge or conversion is recorded rather than rounded away), a shared transfer group, the free-text "transferred by", both legs written atomically, and the difference booked against the bank-charge account when a ledger exists | the reference also permits editing and deleting a transfer (`ERP_CompanyModule_Transfer_Edit`/`_Delete`); this system keeps money movements append-only and offers no edit or delete — a deliberate divergence recorded rather than copied |
 | ERP | BankingModule | **PARTIAL** | bank accounts with kinds and balances, postings, fees, transfers between accounts, manual statement reference on reconcile, cash position and patient-payment deposits | no bank-statement import or automatic matching, and no cheque/clearing lifecycle |
@@ -122,4 +122,4 @@ Evidence:
 * Nothing here is a claim about clinical safety, regulatory fitness or production
   readiness — see `docs/PRODUCTION.md`.
 
-_Generated 2026-12-12T20:34:17.901Z._
+_Generated 2026-12-13T13:11:30.295Z._

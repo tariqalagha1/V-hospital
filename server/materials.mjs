@@ -9,6 +9,7 @@
  * than a catalogue guess; billing uses the drug's tariff when the owner has set one.
  */
 
+import { updateLine, removeLine } from './billing.mjs';
 import { withTx } from '../db/tx.mjs';
 import { audit, now } from '../db/lib.mjs';
 import { HttpError } from './errors.mjs';
@@ -134,12 +135,15 @@ export function materialsFor(db, { encounterId }) {
 export const returnMaterial = (db, { materialId, units = null, reason, actorId }) => withTx(db, () => {
   const row = db.prepare('select * from patient_material where id = ?').get(materialId);
   if (!row) throw new HttpError(404, 'material_not_found', 'No such issued material.');
-  if (row.status === 'returned') throw new HttpError(409, 'already_returned', 'That material is already returned.');
+  const alreadyBack = Number(row.returned_units ?? 0);
+  if (row.status === 'returned' || alreadyBack >= row.qty) {
+    throw new HttpError(409, 'already_returned', 'Every unit from that issue has been returned.');
+  }
   const why = clean(reason);
   if (!why) throw new HttpError(400, 'reason_required', 'Returning material needs a reason.');
   const qty = units == null ? row.qty : Number(units);
-  if (!Number.isInteger(qty) || qty <= 0 || qty > row.qty) {
-    throw new HttpError(400, 'bad_units', `Return between 1 and ${row.qty} units.`);
+  if (!Number.isInteger(qty) || qty <= 0 || qty > row.qty - alreadyBack) {
+    throw new HttpError(400, 'bad_units', `Return between 1 and ${row.qty - alreadyBack} units.`);
   }
   // put the units back into the lots they came from, proportionally — never into a guessed batch
   const lots = db.prepare('select * from patient_material_batch where material_id = ? order by id').all(materialId);
@@ -153,9 +157,29 @@ export const returnMaterial = (db, { materialId, units = null, reason, actorId }
   if (left > 0) {
     throw new HttpError(409, 'batch_missing', 'The lots this material came from are no longer available; restock manually.');
   }
+  // The invoice must follow the return, or the patient pays for material that is back on the shelf. The line is found
+  // by the material row it names, so this can only ever adjust its own charge.
   const refund = Math.round(row.charged_cents * (qty / row.qty));
-  db.prepare(`update patient_material set status = 'returned', return_reason = ?, returned_at = ?,
-              charged_cents = charged_cents - ? where id = ?`).run(why, now(), refund, materialId);
+  try {
+    const line = db.prepare("select * from invoice_line where kind = 'drug' and ref_id = ? order by id desc limit 1").get(materialId);
+    if (line) {
+      const inv = db.prepare('select * from invoice where id = ?').get(line.invoice_id);
+      if (inv && inv.status !== 'void') {
+        const returnedSoFar = Number(row.returned_units ?? 0);
+        const kept = Math.max(0, row.qty - (returnedSoFar + qty));
+        if (kept === 0) removeLine(db, { invoiceId: line.invoice_id, lineId: line.id, expectedVersion: inv.version, actorId });
+        else updateLine(db, { invoiceId: line.invoice_id, lineId: line.id, qty: kept, unitCents: line.unit_cents, expectedVersion: inv.version, actorId });
+      }
+    }
+  } catch (err) {
+    if (!err?.code) throw err;
+    // an invoice that has already moved (paid/void) is not silently edited; the refund stands as a credit to be reconciled
+  }
+  const nowReturned = Number(row.returned_units ?? 0) + qty;
+  db.prepare(`update patient_material set returned_units = ?, return_reason = ?, returned_at = ?,
+              status = case when ? >= qty then 'returned' else status end,
+              charged_cents = charged_cents - ? where id = ?`)
+    .run(nowReturned, why, now(), nowReturned, refund, materialId);
   audit(db, { actorId, action: 'material.return', entity: 'patient_material', entityId: materialId,
     detail: { units: qty, refund, reason: why } });
   return db.prepare('select * from patient_material where id = ?').get(materialId);

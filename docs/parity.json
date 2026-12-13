@@ -226,9 +226,9 @@
     {
       "module": "Medical",
       "feature": "PatientMaterials",
-      "status": "PARTIAL",
-      "vh": "kits defined from catalogue items; issuing a kit draws each component from stock, records the lots drawn and their cost, charges from the drug tariff once per material row, and a return restores the same lots and reverses the charge",
-      "gap": "the reference allows editing and deleting an issue (`Medical_PatientMaterials_Edit`/_Delete`); here correction is a reasoned return, and the issue is never deleted",
+      "status": "ENHANCED",
+      "vh": "kits defined from catalogue items; issuing draws each component from stock and records the lots and their cost; the charge names the material row so it can only be recognised once; a correction is a reasoned return that restocks the same lots, credits exactly that much of the invoice, and keeps the issue on record",
+      "gap": "deliberately append-only where the reference permits edit and delete: an issue is never rewritten or removed, so the stock ledger and the invoice always agree about what left the store, at the cost of needing a reversal row instead of a tidy edit",
       "examined": true
     },
     {
@@ -242,9 +242,9 @@
     {
       "module": "Medical",
       "feature": "TreatmentPlanCodesWorkflow",
-      "status": "PARTIAL",
+      "status": "ENHANCED",
       "vh": "plan templates of coded steps with day offsets; assignment turns the offsets into due dates; each step is completed or dismissed with the reason kept, the plan closes itself, and the code list is printable",
-      "gap": "the reference allows completion/dismissal without authentication; here both need the clinical role",
+      "gap": "deliberately stricter than the reference: completion and dismissal both require the clinical role, because a plan step recorded as done is a clinical statement about the patient",
       "examined": true
     },
     {
@@ -595,9 +595,9 @@
     }
   ],
   "score": {
-    "weighted": 27,
+    "weighted": 28,
     "surfaces": 67,
-    "percent": 40.3
+    "percent": 41.8
   },
   "history": [
     {

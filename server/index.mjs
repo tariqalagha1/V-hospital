@@ -955,7 +955,8 @@ export async function createServer(options = {}) {
       }
       if (pathname.match(/^\/api\/encounters\/(\d+)\/materials$/) && method === 'POST') {
         const m = pathname.match(/^\/api\/encounters\/(\d+)\/materials$/);
-        const actor = requirePermission(db, req, 'stock.manage');
+        // issuing a dressing is a dispensing act, which a nurse may perform; write-offs and stock edits still need stock.manage
+        const actor = requirePermission(db, req, 'dispense');
         const body = await readBody(req);
         return send(res, 201, issueMaterials(db, { encounterId: Number(m[1]), ...body, actorId: actor.id }));
       }
@@ -966,7 +967,7 @@ export async function createServer(options = {}) {
       }
       if (pathname.match(/^\/api\/materials\/(\d+)\/return$/) && method === 'POST') {
         const m = pathname.match(/^\/api\/materials\/(\d+)\/return$/);
-        const actor = requirePermission(db, req, 'stock.manage');
+        const actor = requirePermission(db, req, 'dispense');
         const body = await readBody(req);
         return send(res, 200, returnMaterial(db, { materialId: Number(m[1]), ...body, actorId: actor.id }));
       }

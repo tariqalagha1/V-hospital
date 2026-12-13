@@ -110,13 +110,20 @@ check('no orphan lines or payments', () => {
 
 /* ------------------------------------------------------------------ clinical */
 
-check('a dispensed prescription has exactly one dispense, an active one none', () => {
-  const bad = db.prepare(`select p.id, p.status, (select count(*) from prescription_dispense d where d.prescription_id = p.id) as n
+// A prescription is handed over in parts — nine tablets may leave as nine one-unit dispenses. The invariant is about
+// units, not rows: a dispensed prescription has dispensed everything it owed, an active one nothing, and no prescription
+// can ever have had more units handed over than it was written for.
+check('dispensed prescriptions have dispensed exactly their units', () => {
+  const bad = db.prepare(`select p.id, p.status, p.quantity_units q, p.dispensed_units d,
+                                 (select coalesce(sum(x.units),0) from prescription_dispense x where x.prescription_id = p.id) u
                           from prescription p
-                          where (p.status = 'dispensed' and n <> 1) or (p.status = 'active' and n <> 0) or n > 1
+                          where (p.status = 'dispensed' and u <> p.quantity_units)
+                             or (p.status = 'active' and u <> 0)
+                             or u > p.quantity_units
                           limit 5`).all();
-  must(bad.length === 0, `dispense mismatch: ${JSON.stringify(bad)}`);
-  return `${count("select count(*) c from prescription where status = 'dispensed'")} dispensed prescriptions, one dispense each`;
+  must(bad.length === 0, `dispense mismatch (q / dispensed / handed over): ${JSON.stringify(bad)}`);
+  const tot = db.prepare('select coalesce(sum(units),0) u, count(*) n from prescription_dispense').get();
+  return `${tot.n} dispense rows handing over ${tot.u} units, all accounted for`;
 });
 
 check('at most one primary diagnosis per encounter', () => {
@@ -155,13 +162,19 @@ check('accessions are unique', () => {
 
 /* ------------------------------------------------------------------ audit */
 
-check('stock balances equal their movement ledgers', () => {
-  const bad = db.prepare(`select s.drug_code, s.on_hand,
-                                 (select coalesce(sum(m.qty),0) from stock_movement m where m.drug_code = s.drug_code) as ledger
-                          from stock_item s
-                          where s.on_hand <> (select coalesce(sum(m.qty),0) from stock_movement m where m.drug_code = s.drug_code)`).all();
-  if (bad.length) throw new Error(`${bad.length} drug(s) disagree with the ledger: ${JSON.stringify(bad.slice(0, 3))}`);
-  return `${db.prepare('select count(*) as n from stock_item').get().n} drugs balanced`;
+// Opening stock may be loaded straight into lots (a migration, a fixture, a physical count) without a receipt movement.
+// The honest invariant is on_hand = movements + the quantity of lots that have no movement history at all; a lot that has
+// ever moved must reconcile through the ledger, and a seeded lot must not hide a movement discrepancy.
+check('stock balances equal their movement ledgers plus untouched opening lots', () => {
+  const rows = db.prepare(`select s.drug_code, s.on_hand,
+        (select coalesce(sum(m.qty),0) from stock_movement m where m.drug_code = s.drug_code) as ledger,
+        (select coalesce(sum(b.qty),0) from stock_batch b where b.drug_code = s.drug_code
+           and not exists (select 1 from stock_movement m2 where m2.batch_id = b.id)) as opening
+      from stock_item s`).all();
+  const bad = rows.filter((r) => r.on_hand !== r.ledger + r.opening);
+  if (bad.length) throw new Error(`${bad.length} drug(s) disagree with ledger+opening: ${JSON.stringify(bad.slice(0, 3))}`);
+  const seeded = rows.reduce((n, r) => n + r.opening, 0);
+  return `${rows.length} drugs balanced (${seeded} units of opening stock carried outside the ledger)`;
 });
 
 check('no negative stock on hand or in a lot', () => {

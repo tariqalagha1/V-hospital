@@ -55,8 +55,11 @@ const DRUGS = [
 for (const d of DRUGS) {
   db.prepare("insert into drug_catalogue (code, name, route, is_controlled, is_active, dispense_unit) values (?, ?, 'PO', 0, 1, 'TABLET')").run(d.code, d.name);
   db.prepare('insert into stock_item (drug_code, on_hand, updated_at) values (?, 200000, ?)').run(d.code, at);
-  db.prepare("insert into stock_batch (drug_code, lot, expires_on, qty, unit_cost_cents) values (?, ?, '2033-01-01', 200000, ?)")
-    .run(d.code, `LOT-${d.code}`, d.cost);
+  const batchId = Number(db.prepare("insert into stock_batch (drug_code, lot, expires_on, qty, unit_cost_cents) values (?, ?, '2033-01-01', 200000, ?)")
+    .run(d.code, `LOT-${d.code}`, d.cost).lastInsertRowid);
+  // the opening quantity is a receipt like any other, so the movement ledger reconciles instead of carrying a shadow balance
+  db.prepare(`insert into stock_movement (drug_code, batch_id, kind, qty, reference, at)
+              values (?, ?, 'receipt', 200000, 'opening', ?)`).run(d.code, batchId, at);
   db.prepare("insert into price_item (code, description, kind, unit_cents, active) values (?, ?, 'drug', ?, 1)")
     .run(d.code, d.name, d.price);
 }
@@ -79,6 +82,21 @@ for (let i = 0; i < WORKERS; i++) {
   await c.login(cred.username, cred.password);
   clients.push({ i, role, client: c });
 }
+
+
+const GL = args.includes('--gl');
+const glStart = async () => {
+  if (!GL) return null;
+  const admin = clients.find((c) => c.role === 'admin')?.client ?? clients[0].client;
+  const r = await admin.post('/api/gl/start', { cutoff: '2026-01-01', balances: [], reason: 'Pressure test ledger activation' });
+  return r.status;
+};
+const glSync = async () => {
+  if (!GL) return null;
+  const admin = clients.find((c) => c.role === 'admin')?.client ?? clients[0].client;
+  const r = await admin.post('/api/gl/sync', {});
+  return { status: r.status, posted: r.body?.posted?.length ?? r.body?.posted ?? null };
+};
 
 /* ------------------------------------------------------------------ shared journey state */
 
@@ -224,12 +242,16 @@ const snapshot = () => {
     doubleBeds: one("select count(*) n from (select bed_id from admission where status='admitted' group by bed_id having count(*)>1)").n,
     glDebit: one('select coalesce(sum(debit_cents),0) n from gl_journal_line').n,
     glCredit: one('select coalesce(sum(credit_cents),0) n from gl_journal_line').n,
+    glJournals: one('select count(*) n from gl_journal').n,
+    glLines: one('select count(*) n from gl_journal_line').n,
     integrity: one('pragma quick_check').quick_check,
   };
 };
 
 /* ------------------------------------------------------------------ run */
 
+const glStarted = await glStart();
+const glSyncs = [];
 const before = snapshot();
 const t0 = Date.now();
 const deadline = t0 + MINUTES * 60000;
@@ -242,6 +264,7 @@ for (const w of clients) {
 }
 const warmupFaults = counters.fault;
 const sampler = setInterval(() => { sample().catch(() => {}); }, 15000);
+const glTimer = GL ? setInterval(() => { glSync().then((r) => glSyncs.push({ at: Date.now(), ...r })).catch(() => {}); }, 5 * 60000) : null;
 await sample();
 
 const workers = clients.map(async (w) => {
@@ -256,6 +279,8 @@ const workers = clients.map(async (w) => {
 });
 await Promise.all(workers);
 clearInterval(sampler);
+if (glTimer) clearInterval(glTimer);
+const glFinal = await glSync();
 await sample();
 
 const after = snapshot();
@@ -277,9 +302,10 @@ const result = {
   latencyMs: { p50: +pct(lat, 50)?.toFixed(1), p95: +pct(lat, 95)?.toFixed(1), p99: +pct(lat, 99)?.toFixed(1), max: +Math.max(...lat).toFixed(1) },
   throughputPerMinute: +(metrics.length / Math.max(elapsedMin, 0.01)).toFixed(1),
   warmupFaults, stopped,
+  ledger: { enabled: GL, started: glStarted, syncs: glSyncs, final: glFinal },
   host: { platform: os.platform(), release: os.release(), cpus: os.cpus().length, model: os.cpus()[0]?.model, totalMemMb: Math.round(os.totalmem() / 1048576), node: process.version },
   resources: { samples, peakRssMb: Math.max(...samples.map((s) => s.rssMb)), peakCpuPct: Math.max(...samples.map((s) => s.cpuPct)), dbGrowthMb: +(samples.at(-1).dbMb - samples[0].dbMb).toFixed(2) },
-  integrity: { before, after, ok: before.integrity === 'ok' && after.integrity === 'ok',
+  integrity: { before, after, ok: before.integrity === 'ok' && after.integrity === 'ok' && (!GL || after.glDebit === after.glCredit),
     negativeStockAfter: after.negativeStock, doubleBedsAfter: after.doubleBeds,
     glBalanced: after.glDebit === after.glCredit,
     stockConserved: after.batchTotal === after.stockTotal },

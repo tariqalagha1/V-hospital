@@ -126,6 +126,7 @@ export function listAccounts(db) {
 }
 
 export function createAccount(db, { code, name, type, normalSide, actorId = null }) {
+  accountCache.delete(db);        // the next lookup must see the new account
   const c = String(code || '').trim();
   if (!/^[0-9]{4,6}$/.test(c)) throw new HttpError(400, 'bad_code', 'An account code is 4–6 digits.');
   if (!name || !String(name).trim()) throw new HttpError(400, 'name_required', 'An account needs a name.');
@@ -196,13 +197,37 @@ export function closePeriod(db, { code, actorId = null, reopen = false }) {
 
 const lineKey = (l) => `${l.account_code}:${l.debit_cents}:${l.credit_cents}`;
 
+/* Posting a journal asked four questions of the database per line and per call: is this account real, does this event
+ * key exist, what does the journal look like now. Under a sync of thousands of documents those reads dominated the
+ * process. Accounts and event keys only change through this module, so they are cached per database; the journal
+ * returned to the poster is built from the rows just written rather than re-read. */
+const accountCache = new WeakMap();
+const keyCache = new WeakMap();
+
+function accountFor(db, code) {
+  let m = accountCache.get(db);
+  if (!m) { m = new Map(); accountCache.set(db, m); }
+  if (!m.has(code)) m.set(code, db.prepare('select * from gl_account where code = ?').get(code) ?? null);
+  return m.get(code);
+}
+
+function knownKeys(db) {
+  let set = keyCache.get(db);
+  if (!set) {
+    set = new Set(db.prepare('select event_key from gl_journal').all().map((r) => r.event_key));
+    keyCache.set(db, set);
+  }
+  return set;
+}
+
+
 function normaliseLines(db, lines) {
   if (!Array.isArray(lines) || lines.length < 2) {
     throw new HttpError(400, 'lines_required', 'A journal needs at least two lines.');
   }
   const out = lines.map((l, i) => {
     const account = String(l.account ?? l.accountCode ?? l.code ?? '').trim();
-    const acc = db.prepare('select * from gl_account where code = ?').get(account);
+    const acc = accountFor(db, account);
     if (!acc) throw new HttpError(400, 'unknown_account', `Line ${i + 1}: no account ${account || '(blank)'}.`);
     if (acc.synthetic) throw new HttpError(400, 'synthetic_account', `Line ${i + 1}: ${account} is a header account.`);
     if (!acc.active) throw new HttpError(400, 'inactive_account', `Line ${i + 1}: ${account} is inactive.`);
@@ -252,7 +277,8 @@ export function postJournal(db, { entryDate, memo, lines, sourceKind = 'manual',
   }
 
   return withTx(db, () => {
-    const existing = db.prepare('select * from gl_journal where event_key = ?').get(key);
+    const keys = knownKeys(db);
+    const existing = keys.has(key) ? db.prepare('select * from gl_journal where event_key = ?').get(key) : null;
     if (existing) {
       const have = db.prepare('select * from gl_journal_line where journal_id = ? order by account_code, debit_cents')
         .all(existing.id).map(lineKey).sort();
@@ -272,6 +298,7 @@ export function postJournal(db, { entryDate, memo, lines, sourceKind = 'manual',
                                   values (?,?,?,?,?,?,?,?)`)
       .run(number, period.id, entryDate, String(memo).trim(), sourceKind,
         sourceId == null ? null : String(sourceId), key, actorId ?? null).lastInsertRowid);
+    keys.add(key);
     const ins = db.prepare(`insert into gl_journal_line (journal_id, account_code, debit_cents, credit_cents, memo)
                             values (?,?,?,?,?)`);
     for (const l of prepared.lines) ins.run(id, l.account_code, l.debit_cents, l.credit_cents, l.memo);
@@ -279,7 +306,18 @@ export function postJournal(db, { entryDate, memo, lines, sourceKind = 'manual',
     hit('gl.post.lines');
     audit(db, { actorId, action: 'gl.journal.post', entity: 'gl_journal', entityId: id,
       detail: { number, total: prepared.total, sourceKind, sourceId, eventKey: key } });
-    return { journal: getJournal(db, id), idempotentReplay: false };
+    const postedAt = db.prepare('select posted_at from gl_journal where id = ?').get(id)?.posted_at ?? null;
+    return {
+      journal: {
+        id, number, entryDate, memo: String(memo).trim(), sourceKind,
+        sourceId: sourceId == null ? null : String(sourceId), status: 'posted', reversalOf: null,
+        period: period.code ?? null, periodStatus: period.status ?? null,
+        lines: prepared.lines.map((l) => ({ account: l.account_code, debitCents: l.debit_cents,
+          creditCents: l.credit_cents, memo: l.memo })),
+        totalCents: prepared.total, postedAt,
+      },
+      idempotentReplay: false,
+    };
   });
 }
 

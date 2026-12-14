@@ -66,6 +66,13 @@ const postedCount = (db, sourceKind, sourceId) =>
  * caps the work in one call so a sync pass cannot block the event loop for an unbounded time — the next pass resumes
  * from the last id it reached, which is what makes recognition complete rather than permanently stuck below a limit.
  */
+
+/* Incremental recognition: each source keeps a watermark in gl_setting (key/value, no schema change).
+ * Append-only tables use a high-water id. Invoices can be amended, so their watermark is (updated_at, id). */
+const cursorOf = (db, key) => db.prepare('select value from gl_setting where key = ?').get(`sync:cursor:${key}`)?.value ?? null;
+const setCursor = (db, key, value) => db.prepare('insert into gl_setting (key, value) values (?,?) on conflict(key) do update set value = excluded.value')
+  .run(`sync:cursor:${key}`, String(value));
+
 function* pages(db, table, { where = null, size = 500 } = {}) {
   const clause = where ? ` and (${where})` : '';
   let cursor = 0;
@@ -78,13 +85,15 @@ function* pages(db, table, { where = null, size = 500 } = {}) {
 }
 
 /** A/R already recognised per document, in one query instead of one query per document. */
-function postedArMap(db, sourceKind = 'invoice') {
+function postedArMap(db, sourceKind = 'invoice', onlyId = null) {
   const rows = db.prepare(`select j.source_id as id, coalesce(sum(l.debit_cents - l.credit_cents), 0) as v
                              from gl_journal j join gl_journal_line l on l.journal_id = j.id
-                            where j.source_kind = ? and l.account_code = '1100'
-                            group by j.source_id`).all(sourceKind);
+                            where j.source_kind = ? and l.account_code = '1100' ${onlyId == null ? '' : 'and j.source_id = ?'}
+                            group by j.source_id`).all(...(onlyId == null ? [sourceKind] : [sourceKind, String(onlyId)]));
   return new Map(rows.map((r) => [String(r.id), r.v]));
 }
+
+const coalesceTs = (inv) => inv.updated_at ?? inv.created_at;
 
 function postedCountMap(db, sourceKind) {
   const rows = db.prepare('select source_id as id, count(*) as n from gl_journal where source_kind = ? group by source_id')
@@ -113,26 +122,35 @@ export function syncLedger(db, { limit = 500, budget = 5000 } = {}) {
 
   // ---- patient invoices: brought to their current total ------------------------------------------------
   const openedInvoices = new Set(db.prepare("select doc_id from gl_opening_document where kind = 'invoice'").all().map((r) => String(r.doc_id)));
-  const arByDoc = postedArMap(db, 'invoice');
-  const invoicePosts = postedCountMap(db, 'invoice');
-  for (const inv of pages(db, 'invoice')) {
+  // The book is not re-read: invoices created or amended since the last watermark are the only candidates. A fresh
+  // activation has no watermark and therefore examines the whole book once, which is what opening the ledger means.
+  const wmInv = cursorOf(db, 'invoice');
+  const [wmTs, wmId] = wmInv ? wmInv.split('|') : ['', '0'];
+  const changedInvoices = db.prepare(`select * from invoice
+      where (coalesce(updated_at, created_at) > ?) or (coalesce(updated_at, created_at) = ? and id > ?)
+      order by coalesce(updated_at, created_at), id`).all(wmTs, wmTs, Number(wmId));
+  let invWatermark = wmInv;
+  for (const inv of changedInvoices) {
     if (spent()) { deferred = true; break; }
+    invWatermark = `${coalesceTs(inv)}|${inv.id}`;
     // already carried in the opening journal: the operator's opening A/R owns it, and posting it again would double it
     if (openedInvoices.has(String(inv.id))) continue;
     const date = dateOf(inv.created_at);
     if (!after(state, date)) continue;
     const want = inv.status === 'void' ? 0 : Number(inv.total_cents);
     // A/R sits on the debit side, so what the ledger holds is debits − credits for this document.
-    const postedAr = arByDoc.get(String(inv.id)) ?? 0;
+    const postedAr = postedArMap(db, 'invoice', inv.id).get(String(inv.id)) ?? 0;
     const delta = want - postedAr;
     if (delta === 0) continue;
-    const n = (invoicePosts.get(String(inv.id)) ?? 0) + 1;
+    const n = postedCount(db, 'invoice', inv.id) + 1;
     post({ entryDate: date, memo: `Invoice ${inv.number}${inv.status === 'void' ? ' voided' : ''}`,
       sourceKind: 'invoice', sourceId: inv.id, eventKey: `invoice:${inv.id}:${n}`,
       lines: delta > 0
         ? twoLegs(db, 'invoice.issue', delta, inv.number)
         : twoLegs(db, 'invoice.void', -delta, inv.number) });
   }
+
+  if (invWatermark && invWatermark !== wmInv) setCursor(db, 'invoice', invWatermark);
 
   // ---- documents the opening already covers, amended since ---------------------------------------------
   // The opening states each document's balance; a later change is a movement from that figure. Measuring against
@@ -146,10 +164,14 @@ export function syncLedger(db, { limit = 500, budget = 5000 } = {}) {
   const creditedBy = sumBy('select invoice_id k, coalesce(sum(amount_cents),0) v from credit_note group by invoice_id');
   const openedBy = new Map(db.prepare('select doc_id k, amount_cents v from gl_opening_document where kind = ?')
     .all('invoice').map((r) => [String(r.k), Number(r.v)]));
-  for (const inv of pages(db, 'invoice', { where: "status <> 'void'" })) {
+  const covered = openedBy.size
+    ? db.prepare(`select i.* from invoice i join gl_opening_document d on d.kind = 'invoice' and d.doc_id = i.id
+                   where i.status <> 'void'`).all()
+    : [];
+  for (const inv of covered) {
     if (spent()) { deferred = true; break; }
     const base = openedBy.get(String(inv.id));
-    if (base == null) continue;                                    // not in the opening: posted normally above
+    if (base == null) continue;
     const now = Number(inv.total_cents);          // gross, to match the baseline; payments are posted on their own
     const delta = now - Number(base);
     if (delta === 0) continue;
@@ -186,24 +208,30 @@ export function syncLedger(db, { limit = 500, budget = 5000 } = {}) {
   }
 
   // ---- credit notes ------------------------------------------------------------------------------------
-  for (const cn of pages(db, 'credit_note')) {
+  let cnMax = Number(cursorOf(db, 'credit_note') ?? 0);
+  for (const cn of db.prepare('select * from credit_note where id > ? order by id').all(cnMax)) {
     if (spent()) { deferred = true; break; }
+    cnMax = cn.id;
     const date = dateOf(cn.created_at);
     if (!after(state, date)) continue;
     post({ entryDate: date, memo: `Credit note ${cn.number} on invoice ${cn.invoice_id}`,
       sourceKind: 'invoice_credit', sourceId: cn.id, eventKey: `credit_note:${cn.id}`,
       lines: twoLegs(db, 'invoice.credit_note', Number(cn.amount_cents), cn.reason ?? '') });
   }
+  setCursor(db, 'credit_note', cnMax);
 
   // ---- payments and their refunds ----------------------------------------------------------------------
-  for (const p of pages(db, 'payment')) {
+  let payMax = Number(cursorOf(db, 'payment') ?? 0);
+  for (const p of db.prepare('select * from payment where id > ? order by id').all(payMax)) {
     if (spent()) { deferred = true; break; }
+    payMax = p.id;
     const date = dateOf(p.received_at);
     if (!after(state, date)) continue;
     post({ entryDate: date, memo: `Payment ${p.id} (${p.method}) on invoice ${p.invoice_id}`,
       sourceKind: 'payment', sourceId: p.id, eventKey: `payment:${p.id}`,
       lines: twoLegs(db, 'payment.take', Number(p.amount_cents), p.method) });
   }
+  setCursor(db, 'payment', payMax);
   for (const a of pages(db, 'payment_adjustment', { where: "kind = 'refund'" })) {
     if (spent()) { deferred = true; break; }
     const date = dateOf(a.at);

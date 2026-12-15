@@ -7,6 +7,7 @@
  */
 
 import { withTx } from '../db/tx.mjs';
+import { audit } from '../db/lib.mjs';
 
 const SEXES = new Set(['female', 'male', 'other', 'unknown']);
 
@@ -89,9 +90,8 @@ export function registerPatient(db, { givenName, familyName, dateOfBirth, sex, p
            and date_of_birth = ?
       `).get(given, family, dob);
       if (twin) {
-        db.prepare(`insert into audit_event (actor_id, action, entity, entity_id, detail)
-                    values (?,?,?,?,?)`).run(actorId ?? null, 'patient.register.override', 'patient', twin.id,
-          JSON.stringify({ reason: clean(duplicateReason), newMrn: null }));
+        audit(db, { actorId: actorId ?? null, action: 'patient.register.override', entity: 'patient', entityId: twin.id,
+          detail: { reason: clean(duplicateReason), newMrn: null } });
       }
     }
 
@@ -105,9 +105,7 @@ export function registerPatient(db, { givenName, familyName, dateOfBirth, sex, p
       optional(preferredLanguage, 8) ?? 'en');
 
     const id = Number(info.lastInsertRowid);
-    db.prepare(`insert into audit_event (actor_id, action, entity, entity_id, detail)
-                values (?,?,?,?,?)`).run(actorId ?? null, 'patient.register', 'patient', id,
-      JSON.stringify({ mrn }));
+    audit(db, { actorId: actorId ?? null, action: 'patient.register', entity: 'patient', entityId: id, detail: { mrn } });
     return db.prepare('select * from patient where id = ?').get(id);
   });
 }

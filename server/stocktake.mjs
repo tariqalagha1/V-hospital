@@ -11,6 +11,7 @@ import { withTx } from '../db/tx.mjs';
 import { syncLedger } from './gl-sync.mjs';
 import { HttpError } from './errors.mjs';
 import { adjust } from './stock.mjs';
+import { audit } from '../db/lib.mjs';
 
 const now = () => new Date().toISOString();
 
@@ -69,8 +70,7 @@ export function openTake(db, { note = null, drugCodes = null, actorId = null }) 
                                where drug_code = ? and qty > 0 and unit_cost_cents is not null`).get(i.drug_code).c;
       insert.run(id, i.drug_code, i.on_hand, Math.round(cost) || null);
     }
-    db.prepare(`insert into audit_event (actor_id, action, entity, entity_id, detail) values (?,?,?,?,?)`)
-      .run(actorId ?? null, 'stock_take.open', 'stock_take', id, JSON.stringify({ reference, lines: items.length }));
+    audit(db, { actorId: actorId ?? null, action: 'stock_take.open', entity: 'stock_take', entityId: id, detail: { reference, lines: items.length } });
     return getTake(db, { id });
   });
 }
@@ -131,9 +131,8 @@ export function postTake(db, { id, actorId = null }) {
     }
     db.prepare("update stock_take set status = 'posted', posted_by = ?, posted_at = ? where id = ?")
       .run(actorId ?? null, now(), Number(id));
-    db.prepare(`insert into audit_event (actor_id, action, entity, entity_id, detail) values (?,?,?,?,?)`)
-      .run(actorId ?? null, 'stock_take.post', 'stock_take', Number(id),
-        JSON.stringify({ reference: t.reference, adjusted: moved, variance: lines.reduce((s, l) => s + (l.counted_units - l.expected_units), 0) }));
+    audit(db, { actorId: actorId ?? null, action: 'stock_take.post', entity: 'stock_take', entityId: Number(id),
+      detail: { reference: t.reference, adjusted: moved, variance: lines.reduce((s, l) => s + (l.counted_units - l.expected_units), 0) } });
     // the variances have just moved stock: the ledger recognises them at the lots' cost, in this transaction
     syncLedger(db);
     return getTake(db, { id });
@@ -172,9 +171,8 @@ export function resyncTake(db, { id, reason, actorId = null }) {
       db.prepare('update stock_take_line set expected_units = ?, counted_units = null where id = ?').run(now, l.id);
       drifted.push({ drugCode: l.drug_code, wasExpected: l.expected_units, wasCounted: l.counted_units, now });
     }
-    db.prepare(`insert into audit_event (actor_id, action, entity, entity_id, detail) values (?,?,?,?,?)`)
-      .run(actorId ?? null, 'stock_take.resync', 'stock_take', Number(id),
-        JSON.stringify({ reference: t.reference, reason: why, changed: drifted.length, drifted: drifted.slice(0, 5) }));
+    audit(db, { actorId: actorId ?? null, action: 'stock_take.resync', entity: 'stock_take', entityId: Number(id),
+      detail: { reference: t.reference, reason: why, changed: drifted.length, drifted: drifted.slice(0, 5) } });
     return { ...getTake(db, { id }), resynced: drifted, needsRecount: drifted.map((d) => d.drugCode) };
   });
 }

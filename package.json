@@ -63,6 +63,7 @@
     "test:s1-password": "node test/s1-password-hash-test.mjs",
     "test:s1-session": "node test/s1-session-test.mjs",
     "test:s1-denial": "node test/s1-denial-audit-test.mjs",
+    "test:s1-audit": "node test/s1-audit-coverage-test.mjs",
     "gate": "node scripts/acceptance-gate.mjs",
     "gate:next": "node scripts/acceptance-gate.mjs --next",
     "test:deposits": "node test/deposits-test.mjs",

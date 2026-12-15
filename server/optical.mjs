@@ -9,6 +9,7 @@
 import { withTx } from '../db/tx.mjs';
 import { HttpError } from './errors.mjs';
 import { createInvoice } from './billing.mjs';
+import { audit } from '../db/lib.mjs';
 
 const clean = (v) => (typeof v === 'string' ? v.trim() : v);
 const num = (v) => {
@@ -60,6 +61,8 @@ export function createPrescription(db, { patientId, prescriberId = null, encount
       stmt.run(id, side, num(eye.sphere), num(eye.cylinder), num(eye.axis),
         num(eye.addPower), num(eye.prism), num(eye.pdMm));
     }
+    audit(db, { actorId: actorId ?? null, action: 'optical.prescription.create', entity: 'optical_prescription', entityId: id,
+      detail: { patientId: Number(patientId) } });
     return getPrescription(db, { id });
   });
 }
@@ -130,6 +133,8 @@ export function createOrder(db, { patientId, prescriptionId = null, kind = 'spec
     const id = Number(info.lastInsertRowid);
     record(db, { orderId: id, action: 'created', actorId, detail: { kind: k, total } });
     if (deposit > 0) record(db, { orderId: id, action: 'note', actorId, detail: { deposit } });
+    audit(db, { actorId: actorId ?? null, action: 'optical.order.create', entity: 'optical_order', entityId: id,
+      detail: { patientId: Number(patientId), kind: k, totalCents: total } });
     return getOrder(db, { id });
   });
 }
@@ -200,6 +205,8 @@ export function advanceOrder(db, { id, to, actorId = null, reason = null }) {
       db.prepare(`update optical_order set status = ?, updated_at = ${now} where id = ?`).run(target, Number(id));
       record(db, { orderId: id, action: 'workshop', actorId, detail: { to: target } });
     }
+    audit(db, { actorId: actorId ?? null, action: 'optical.order.advance', entity: 'optical_order', entityId: Number(id),
+      detail: { from: order.status, to: target, reason: clean(reason) || null } });
     return getOrder(db, { id });
   });
 }
@@ -226,6 +233,8 @@ export function invoiceOrder(db, { id, actorId = null, priceOverrides = null }) 
     db.prepare("update optical_order set invoice_id = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ?")
       .run(invoice.id, Number(id));
     record(db, { orderId: id, action: 'invoiced', actorId, detail: { invoiceId: invoice.id } });
+    audit(db, { actorId: actorId ?? null, action: 'optical.order.invoice', entity: 'optical_order', entityId: Number(id),
+      detail: { invoiceId: invoice.id } });
     return getOrder(db, { id });
   });
 }

@@ -13,6 +13,7 @@
 import { withTx } from '../db/tx.mjs';
 import { HttpError } from './errors.mjs';
 import { returnToSupplierBatch } from './stock.mjs';
+import { audit } from '../db/lib.mjs';
 
 const clean = (v) => (typeof v === 'string' ? v.trim() : v);
 const now = () => new Date().toISOString();
@@ -167,9 +168,8 @@ export function createReturn(db, { poId, reason, lines, idempotencyKey = null, a
                   values (?,?,?,?,?,?)`).run(id, p.receiptLineId, p.batchId, p.drugCode, p.qty, p.unitCostCents);
     }
 
-    db.prepare(`insert into audit_event (actor_id, action, entity, entity_id, detail) values (?,?,?,?,?)`)
-      .run(actorId ?? null, 'supplier_return.create', 'supplier_return', id,
-        JSON.stringify({ poId: po.id, lines: planned.length, creditCents: credit, reason: why }));
+    audit(db, { actorId: actorId ?? null, action: 'supplier_return.create', entity: 'supplier_return', entityId: id,
+      detail: { poId: po.id, lines: planned.length, creditCents: credit, reason: why } });
     return getReturn(db, { id });
   });
 }

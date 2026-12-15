@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-15T14:55:19.772Z",
-  "finishedAt": "2026-12-15T14:59:19.334Z",
-  "suites": 60,
-  "suitesPassed": 60,
+  "startedAt": "2026-12-15T15:02:05.251Z",
+  "finishedAt": "2026-12-15T15:05:48.137Z",
+  "suites": 61,
+  "suitesPassed": 61,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 671,
-  "assertionsPassed": 671,
+  "assertions": 676,
+  "assertionsPassed": 676,
   "allGreen": true,
   "results": [
     {
@@ -687,6 +687,17 @@
       "passed": 3,
       "total": 3,
       "raw": "3/3 passed",
+      "failures": [],
+      "warnings": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "s1 audit coverage",
+      "file": "test/s1-audit-coverage-test.mjs",
+      "exitCode": 0,
+      "passed": 5,
+      "total": 5,
+      "raw": "5/5 passed",
       "failures": [],
       "warnings": [],
       "verdict": "PASS"

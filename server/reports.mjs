@@ -12,6 +12,7 @@
 
 import { withTx } from '../db/tx.mjs';
 import { HttpError } from './errors.mjs';
+import { audit } from '../db/lib.mjs';
 
 const MAX_ROWS = 5000;
 
@@ -254,15 +255,9 @@ export function createFolder(db, { name, actorId = null }) {
     const existing = db.prepare('select * from report_folder where name = ?').get(clean_name);
     if (existing) return existing;
     const { lastInsertRowid } = db.prepare('insert into report_folder (name) values (?)').run(clean_name);
-    audit(db, actorId, 'report.folder.create', 'report_folder', Number(lastInsertRowid), { name: clean_name });
+    audit(db, { actorId, action: 'report.folder.create', entity: 'report_folder', entityId: Number(lastInsertRowid), detail: { name: clean_name } });
     return db.prepare('select * from report_folder where id = ?').get(Number(lastInsertRowid));
   });
-}
-
-function audit(db, actorId, action, entity, entityId, detail) {
-  db.prepare(`insert into audit_event (actor_id, action, entity, entity_id, detail)
-              values (?, ?, ?, ?, ?)`)
-    .run(actorId ?? null, action, entity, entityId ?? null, detail ? JSON.stringify(detail) : null);
 }
 
 export function createTemplate(db, { name, dataset, columns, filters = [], sort = [], layout = {}, readRoles = '', writeRoles = '', folder = null, actorId = null }) {
@@ -285,7 +280,7 @@ export function createTemplate(db, { name, dataset, columns, filters = [], sort 
       .run(clean_name, folderId, def.dataset, JSON.stringify(def.columns), JSON.stringify(def.filters),
         JSON.stringify(def.sort), JSON.stringify(layout ?? {}), roleList(readRoles).join(','), roleList(writeRoles).join(','), actorId ?? null);
     const id = Number(lastInsertRowid);
-    audit(db, actorId, 'report.template.create', 'report_template', id, { name: clean_name, dataset: def.dataset });
+    audit(db, { actorId, action: 'report.template.create', entity: 'report_template', entityId: id, detail: { name: clean_name, dataset: def.dataset } });
     return shape(templateRow(db, id));
   });
 }
@@ -304,7 +299,7 @@ export function updateTemplate(db, { id, version, patch = {}, actorId = null }) 
       .run(def.dataset, JSON.stringify(def.columns), JSON.stringify(def.filters), JSON.stringify(def.sort),
         JSON.stringify(layout), patch.readRoles !== undefined ? roleList(patch.readRoles).join(',') : before.read_roles,
         patch.writeRoles !== undefined ? roleList(patch.writeRoles).join(',') : before.write_roles, Number(id));
-    audit(db, actorId, 'report.template.update', 'report_template', Number(id), { version: before.version + 1 });
+    audit(db, { actorId, action: 'report.template.update', entity: 'report_template', entityId: Number(id), detail: { version: before.version + 1 } });
     return shape(templateRow(db, id));
   });
 }
@@ -372,7 +367,7 @@ export function runReport(db, { id, params = {}, role = null, actorId = null, fo
   const recorded = withTx(db, () => {
     const { lastInsertRowid } = db.prepare(`insert into report_run (template_id, params_json, row_count, format, actor_id)
       values (?, ?, ?, ?, ?)`).run(Number(id), JSON.stringify(params ?? {}), rows.length, format, actorId ?? null);
-    audit(db, actorId, 'report.run', 'report_template', Number(id), { rows: rows.length, format });
+    audit(db, { actorId, action: 'report.run', entity: 'report_template', entityId: Number(id), detail: { rows: rows.length, format } });
     return Number(lastInsertRowid);
   });
 

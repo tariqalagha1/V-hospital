@@ -5,12 +5,35 @@ refuses to pass while anything is outstanding; `npm run gate:next` prints the id
 
 Single source of truth for picking up work. Updated at each stopping point; keep it short.
 
+## S1 — shared-core security remediation (branch `s1/core-security`)
+
+**Current baseline:** 64/64 suites · 690/690 assertions (`docs/baseline/test-results.json`), schema v54.
+Branch HEAD `73d0993`; `npm run gate` still FAILS on stale packaged-desktop evidence (build hash `2e8e6263…` vs current `bb48d462…`; B08 open) — not an S1 product failure.
+
+| item | status | evidence |
+|---|---|---|
+| S1-01 F-03/DH-01 packaging guard + production desktop entry | committed `a4b7b12` | `s1 packaging guard` 6/6 |
+| S1-02 F-02 explicit `VH_MODE`, dev routes/seed off in production | committed `4aa2a35` | `s1 mode` 6/6 |
+| S1-03 F-14 remove hardcoded passphrase; runtime key file/env | committed `4a08b5b` | `s1 secret source` 5/5 |
+| S1-04 F-25 pre-migration VACUUM INTO snapshot gate, FK-safe migrate | committed `a077ccd` | `s1 migration gate` 4/4 |
+| S1-05 F-01 async scrypt N=131072 + transparent rehash | committed `ba82efe` | `s1 password hash` 5/5 |
+| S1-06 F-04 session idle timeout, rotation, disable revocation, purge | committed `b73342a` | `s1 session` 4/4 |
+| S1-10 F-07 denial audit (401/403/CSRF), no duplicates | committed `d106f1f` | `s1 denial audit` 3/3 |
+| S1-13 F-13 single canonical audit helper across core | committed `6fe5e26` | `s1 audit coverage` 5/5 |
+| S1-14 F-09 dynamic SQL identifier allowlist | committed `d96b863` | `s1 sql identifier` 3/3 |
+| S1-11 F-11 price override permission, audit, second approver threshold | committed `27fc67a` | `s1 price override` 6/6 |
+| S1-12 F-12 mandatory idempotency keys on money/stock postings | committed `73d0993` | `s1 idempotency` 5/5 |
+| S1-08 F-06 patient access-scope design | committed `f3edc4e` — **design only, awaiting `APPROVED — implement F-06`** | `docs/S1-F06-ACCESS-POLICY-DESIGN.md` |
+| F-16 TOTP secrets encrypted at rest, MFA login | present in shared core (AES-256-GCM, key from env/key file) | `secrets` 7/7 |
+
+**Stop:** S2/gateway/TLS/remote sessions/browser access not started. Continue only after owner authorizes S2 and resolves F-06 design decisions.
+
 ## Last verified
 
 | item | value |
 |---|---|
-| regression | **29/29 suites · 384/384 assertions** (`docs/baseline/test-results.json`) |
-| schema | **v27**, 89 tables, migration 27 |
+| regression | **64/64 suites · 690/690 assertions** (`docs/baseline/test-results.json`) |
+| schema | **v54**, 145 tables, migration 54 |
 | parity | 27.61 % (18.5 / 67) — unchanged; nothing matched against observed HM7 behaviour yet |
 | Electron | 31.7.7; portable build `F:\VH-dist\win-unpacked` → deployed copy `F:\VH-portable-test` |
 | data | `%LOCALAPPDATA%\VH Hospital Manager\data` (6 seeded patients; `MRN-LIVE-1` exists only in the dev tree as an HL7 test artefact — do **not** import it) |

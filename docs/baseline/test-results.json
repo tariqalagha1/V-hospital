@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-15T14:28:15.711Z",
-  "finishedAt": "2026-12-15T14:31:51.894Z",
-  "suites": 56,
-  "suitesPassed": 56,
+  "startedAt": "2026-12-15T14:33:14.887Z",
+  "finishedAt": "2026-12-15T14:36:58.643Z",
+  "suites": 57,
+  "suitesPassed": 57,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 655,
-  "assertionsPassed": 655,
+  "assertions": 659,
+  "assertionsPassed": 659,
   "allGreen": true,
   "results": [
     {
@@ -643,6 +643,17 @@
       "passed": 5,
       "total": 5,
       "raw": "5/5 passed",
+      "failures": [],
+      "warnings": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "s1 migration gate",
+      "file": "test/s1-migration-gate-test.mjs",
+      "exitCode": 0,
+      "passed": 4,
+      "total": 4,
+      "raw": "4/4 passed",
       "failures": [],
       "warnings": [],
       "verdict": "PASS"

@@ -1,0 +1,123 @@
+{
+  "at": "2026-12-15T05:48:27.422Z",
+  "db": "C:\\Users\\tariq\\Documents\\VH\\data\\mission-100.db",
+  "pass": 23,
+  "total": 23,
+  "checks": [
+    {
+      "name": "SQLite integrity_check",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "foreign_key_check is empty",
+      "ok": true,
+      "detail": "no dangling references"
+    },
+    {
+      "name": "WAL mode with a single writer connection",
+      "ok": true,
+      "detail": "wal"
+    },
+    {
+      "name": "every invoice total equals the sum of its lines",
+      "ok": true,
+      "detail": "8633 invoices, all totals re-derived and equal"
+    },
+    {
+      "name": "every payment total equals the recorded payments",
+      "ok": true,
+      "detail": "paid_cents matches payments everywhere"
+    },
+    {
+      "name": "no invoice is overpaid",
+      "ok": true,
+      "detail": "paid ≤ total for every invoice"
+    },
+    {
+      "name": "line amounts are quantity × unit price",
+      "ok": true,
+      "detail": "12034 lines consistent"
+    },
+    {
+      "name": "invoice status agrees with its money",
+      "ok": true,
+      "detail": "paid/open/void all consistent with totals"
+    },
+    {
+      "name": "invoice numbers are unique",
+      "ok": true,
+      "detail": "8633 invoice numbers unique"
+    },
+    {
+      "name": "no orphan lines or payments",
+      "ok": true,
+      "detail": "no orphans"
+    },
+    {
+      "name": "dispensed prescriptions have dispensed exactly their units",
+      "ok": true,
+      "detail": "3598 dispense rows handing over 3598 units, all accounted for"
+    },
+    {
+      "name": "at most one primary diagnosis per encounter",
+      "ok": true,
+      "detail": "no encounter has two primaries"
+    },
+    {
+      "name": "no duplicate diagnosis per encounter",
+      "ok": true,
+      "detail": "diagnoses unique per encounter"
+    },
+    {
+      "name": "every resulted order has a final result and a collected specimen",
+      "ok": true,
+      "detail": "1 resulted orders all complete"
+    },
+    {
+      "name": "accessions are unique",
+      "ok": true,
+      "detail": "2 specimens, unique accessions"
+    },
+    {
+      "name": "stock balances equal their movement ledgers plus untouched opening lots",
+      "ok": true,
+      "detail": "17 drugs balanced (0 units of opening stock carried outside the ledger)"
+    },
+    {
+      "name": "no negative stock on hand or in a lot",
+      "ok": true,
+      "detail": "nothing negative"
+    },
+    {
+      "name": "lots never claim more than the balance",
+      "ok": true,
+      "detail": "every lot balance part of the item balance"
+    },
+    {
+      "name": "every dispense row has a matching stock movement",
+      "ok": true,
+      "detail": "dispenses and stock moves agree"
+    },
+    {
+      "name": "no TOTP secret is stored in plaintext",
+      "ok": true,
+      "detail": "0 secret(s) sealed"
+    },
+    {
+      "name": "invoice and payment mutations are all audited",
+      "ok": true,
+      "detail": "8633 creates, 8406 payments, 0 voids — one audit row each"
+    },
+    {
+      "name": "no session token is stored in plaintext",
+      "ok": true,
+      "detail": "100 sessions, all hashed"
+    },
+    {
+      "name": "no plaintext API key column anywhere",
+      "ok": true,
+      "detail": "0 provider key rows checked; suspicious plaintext columns: app_user.password_algo, app_user.must_change_password, app_user.password_changed_at, app_user.totp_secret"
+    }
+  ]
+}

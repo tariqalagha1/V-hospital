@@ -13,6 +13,7 @@
 import { withTx } from '../db/tx.mjs';
 import { HttpError } from './errors.mjs';
 import { audit } from '../db/lib.mjs';
+import { assertSqlIdentifier } from './sql-ident.mjs';
 
 const MAX_ROWS = 5000;
 
@@ -190,7 +191,8 @@ function validateDefinition(db, def, { partial = false } = {}) {
   const out = {};
   if (!partial || def.dataset !== undefined) {
     const key = clean(def.dataset);
-    if (!DATASETS[key]) throw new HttpError(400, 'unknown_dataset', `No such dataset: ${key}`);
+    try { assertSqlIdentifier(key, Object.keys(DATASETS), 'report dataset'); }
+    catch { throw new HttpError(400, 'unknown_dataset', `No such dataset: ${key}`); }
     out.dataset = key;
   }
   const dataset = DATASETS[clean(def.dataset)] ?? null;
@@ -317,6 +319,8 @@ export function getTemplate(db, { id, role = null }) {
 export function runReport(db, { id, params = {}, role = null, actorId = null, format = 'preview' }) {
   const row = templateRow(db, id);
   if (role !== null && !canRead(row, role)) throw new HttpError(403, 'forbidden_role', 'This report is restricted.');
+  try { assertSqlIdentifier(row.dataset, Object.keys(DATASETS), 'report dataset'); }
+  catch { throw new HttpError(400, 'unknown_dataset', 'This report names a dataset that no longer exists.'); }
   const dataset = DATASETS[row.dataset];
   if (!dataset) throw new HttpError(400, 'unknown_dataset', 'This report names a dataset that no longer exists.');
 

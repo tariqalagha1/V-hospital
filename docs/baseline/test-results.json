@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-15T15:02:05.251Z",
-  "finishedAt": "2026-12-15T15:05:48.137Z",
-  "suites": 61,
-  "suitesPassed": 61,
+  "startedAt": "2026-12-15T15:10:47.157Z",
+  "finishedAt": "2026-12-15T15:14:43.407Z",
+  "suites": 62,
+  "suitesPassed": 62,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 676,
-  "assertionsPassed": 676,
+  "assertions": 679,
+  "assertionsPassed": 679,
   "allGreen": true,
   "results": [
     {
@@ -698,6 +698,17 @@
       "passed": 5,
       "total": 5,
       "raw": "5/5 passed",
+      "failures": [],
+      "warnings": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "s1 sql identifier",
+      "file": "test/s1-sql-ident-test.mjs",
+      "exitCode": 0,
+      "passed": 3,
+      "total": 3,
+      "raw": "3/3 passed",
       "failures": [],
       "warnings": [],
       "verdict": "PASS"

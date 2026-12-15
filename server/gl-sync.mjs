@@ -20,6 +20,10 @@
  */
 
 import { postJournal, mappingFor, ledgerState } from './gl.mjs';
+import { assertSqlIdentifier } from './sql-ident.mjs';
+
+// The only tables gl-sync pages over; the identifier is validated before it reaches SQL text.
+const PAGES_TABLES = Object.freeze(['supplier_invoice', 'payment_adjustment', 'bank_transaction']);
 
 const dateOf = (v, fallback = null) => {
   if (!v) return fallback;
@@ -74,6 +78,7 @@ const setCursor = (db, key, value) => db.prepare('insert into gl_setting (key, v
   .run(`sync:cursor:${key}`, String(value));
 
 function* pages(db, table, { where = null, size = 500 } = {}) {
+  assertSqlIdentifier(table, PAGES_TABLES, 'gl-sync page table');
   const clause = where ? ` and (${where})` : '';
   let cursor = 0;
   const stmt = db.prepare(`select * from ${table} where id > ?${clause} order by id limit ?`);

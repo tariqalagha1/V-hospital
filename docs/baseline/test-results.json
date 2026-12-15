@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-15T14:50:01.387Z",
-  "finishedAt": "2026-12-15T14:54:04.081Z",
-  "suites": 59,
-  "suitesPassed": 59,
+  "startedAt": "2026-12-15T14:55:19.772Z",
+  "finishedAt": "2026-12-15T14:59:19.334Z",
+  "suites": 60,
+  "suitesPassed": 60,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 668,
-  "assertionsPassed": 668,
+  "assertions": 671,
+  "assertionsPassed": 671,
   "allGreen": true,
   "results": [
     {
@@ -676,6 +676,17 @@
       "passed": 4,
       "total": 4,
       "raw": "4/4 passed",
+      "failures": [],
+      "warnings": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "s1 denial audit",
+      "file": "test/s1-denial-audit-test.mjs",
+      "exitCode": 0,
+      "passed": 3,
+      "total": 3,
+      "raw": "3/3 passed",
       "failures": [],
       "warnings": [],
       "verdict": "PASS"

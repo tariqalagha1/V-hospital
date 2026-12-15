@@ -418,7 +418,9 @@ export function requirePermission(db, req, permission) {
   }
   if (!can(user, permission)) {
     audit(db, { actorId: user.id, actorLabel: user.display_name, action: 'auth.denied', entity: 'route', detail: { permission, path: req.url } });
-    throw new HttpError(403, 'forbidden', `Your role (${user.role}) cannot ${permission}.`);
+    const denied = new HttpError(403, 'forbidden', `Your role (${user.role}) cannot ${permission}.`);
+    denied.audited = true;
+    throw denied;
   }
   return user;
 }

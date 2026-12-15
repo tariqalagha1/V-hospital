@@ -2645,6 +2645,21 @@ ${cns ? `<h2 style="font-size:15px">Credit notes</h2><table><tbody>${cns}</tbody
       return send(res, 404, { error: 'unknown_endpoint', path: pathname });
     } catch (err) {
       if (err instanceof HttpError) {
+        // Authorisation denials must be auditable even when they happen before a route permission check
+        // (unauthenticated access, CSRF rejection). requirePermission() already writes its own row; it
+        // marks the error so this does not duplicate it.
+        if ((err.status === 401 || err.status === 403) && !err.audited && !pathname.startsWith('/api/auth/')) {
+          try {
+            const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+            const s = token ? resolveSession(db, token) : null;
+            const who = s && !s.error ? s : null;
+            audit(db, {
+              actorId: who?.id ?? null, actorLabel: who?.display_name ?? null, action: 'auth.denied', entity: 'route',
+              detail: { code: err.code, path: pathname, method, authenticated: !!who },
+            });
+            if (who) actorId = who.id;
+          } catch { /* audit must not mask the original denial response */ }
+        }
         // Only a dead *session* should clear the cookie. A 401 from a wrong password on
         // /api/auth/password must not sign the user out of a perfectly good session.
         const deadSession = err.status === 401

@@ -73,6 +73,7 @@ export const SUITES = [
   ['s1 migration gate', 'test/s1-migration-gate-test.mjs'],
   ['s1 password hash', 'test/s1-password-hash-test.mjs'],
   ['s1 session', 'test/s1-session-test.mjs'],
+  ['s1 denial audit', 'test/s1-denial-audit-test.mjs'],
 ];
 
 /**

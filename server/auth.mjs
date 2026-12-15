@@ -48,6 +48,8 @@ export function parseScryptAlgo(algo) {
 
 export const SESSION_COOKIE = 'vh_session';
 export const SESSION_TTL_MS = Number(process.env.VH_SESSION_TTL_MS ?? 8 * 3600_000);
+export const SESSION_IDLE_MS = Number(process.env.VH_SESSION_IDLE_MS ?? 30 * 60_000);
+const SESSION_REVOKED_RETENTION_MS = 7 * 24 * 3600_000;
 const MAX_FAILED = 5;
 const LOCK_MS = 15 * 60_000;
 
@@ -117,18 +119,29 @@ export function generatePassword(bytes = 12) {
 
 const digest = (token) => createHash('sha256').update(token).digest('hex');
 
+/** Remove expired sessions and revoked sessions older than the retention window. */
+export function purgeExpiredSessions(db, { nowMs = Date.now(), revokedRetentionMs = SESSION_REVOKED_RETENTION_MS } = {}) {
+  const nowIso = new Date(nowMs).toISOString();
+  const revokedCutoff = new Date(nowMs - revokedRetentionMs).toISOString();
+  const res = db.prepare(`delete from auth_session
+                          where expires_at <= ? or (revoked_at is not null and revoked_at <= ?)`)
+    .run(nowIso, revokedCutoff);
+  return res.changes ?? 0;
+}
+
 export function createSession(db, { userId, ip = null, userAgent = null, ttlMs = SESSION_TTL_MS }) {
+  purgeExpiredSessions(db);
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + ttlMs).toISOString();
-  db.prepare(`insert into auth_session(token_hash, user_id, expires_at, ip, user_agent)
-              values (?,?,?,?,?)`).run(digest(token), userId, expiresAt, ip, userAgent?.slice(0, 300) ?? null);
+  db.prepare(`insert into auth_session(token_hash, user_id, expires_at, ip, user_agent, last_seen_at)
+              values (?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))`).run(digest(token), userId, expiresAt, ip, userAgent?.slice(0, 300) ?? null);
   return { token, expiresAt };
 }
 
 export function resolveSession(db, token) {
   if (!token) return null;
   const row = db.prepare(`
-    select s.id as session_id, s.expires_at, s.revoked_at, u.id, u.username, u.display_name, u.role,
+    select s.id as session_id, s.expires_at, s.revoked_at, s.last_seen_at, u.id, u.username, u.display_name, u.role,
            p.profile, u.disabled_at, u.must_change_password, u.totp_confirmed_at
     from auth_session s join app_user u on u.id = s.user_id
     left join staff_profile p on p.user_id = u.id
@@ -136,7 +149,14 @@ export function resolveSession(db, token) {
   if (!row) return null;
   if (row.revoked_at) return { error: 'revoked' };
   if (row.disabled_at) return { error: 'disabled' };
-  if (new Date(row.expires_at).getTime() <= Date.now()) return { error: 'expired' };
+  const now = Date.now();
+  if (new Date(row.expires_at).getTime() <= now) return { error: 'expired' };
+  const idleMs = Number(process.env.VH_SESSION_IDLE_MS ?? SESSION_IDLE_MS);
+  if (idleMs > 0 && row.last_seen_at && now - new Date(row.last_seen_at).getTime() > idleMs) {
+    db.prepare(`update auth_session set revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), revoke_reason = 'idle_timeout'
+                where id = ? and revoked_at is null`).run(row.session_id);
+    return { error: 'idle_expired' };
+  }
   db.prepare(`update auth_session set last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ?`)
     .run(row.session_id);
   return {
@@ -145,6 +165,26 @@ export function resolveSession(db, token) {
     sessionId: row.session_id, must_change_password: !!row.must_change_password,
     mfaEnabled: !!row.totp_confirmed_at,
   };
+}
+
+/** Revoke every live session for a user (password change, reset, account disable, privilege change). */
+export function revokeUserSessions(db, userId, reason = 'revoked', { exceptSessionId = null } = {}) {
+  const res = exceptSessionId == null
+    ? db.prepare(`update auth_session set revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), revoke_reason = ?
+                  where user_id = ? and revoked_at is null`).run(reason, userId)
+    : db.prepare(`update auth_session set revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), revoke_reason = ?
+                  where user_id = ? and revoked_at is null and id <> ?`).run(reason, userId, exceptSessionId);
+  return res.changes ?? 0;
+}
+
+/** Administrative account disable: disables the account and revokes its live sessions. */
+export function disableUser(db, { userId, actorId = null, actorLabel = null, reason = 'account_disabled' }) {
+  const user = db.prepare('select id, username, display_name, disabled_at from app_user where id = ?').get(userId);
+  if (!user) throw new HttpError(404, 'user_not_found', 'No such user.');
+  db.prepare(`update app_user set disabled_at = coalesce(disabled_at, strftime('%Y-%m-%dT%H:%M:%fZ','now')) where id = ?`).run(user.id);
+  const revoked = revokeUserSessions(db, user.id, reason);
+  audit(db, { actorId, actorLabel, action: 'auth.user_disabled', entity: 'app_user', entityId: user.id, detail: { username: user.username, revokedSessions: revoked } });
+  return { userId: user.id, revokedSessions: revoked };
 }
 
 export function revokeSession(db, token, reason = 'logout') {
@@ -156,7 +196,7 @@ export function revokeSession(db, token, reason = 'logout') {
 
 /* ---------------------------------------------------------------- login */
 
-export async function login(db, { username, password, ip = null, userAgent = null }) {
+export async function login(db, { username, password, ip = null, userAgent = null, previousToken = null }) {
   const user = db.prepare('select * from app_user where username = ?').get(String(username ?? '').trim().toLowerCase());
   const fail = (code, message, status = 401) => {
     audit(db, { actorLabel: String(username ?? '').slice(0, 60), action: 'auth.login_failed', entity: 'auth', detail: { code, ip } });
@@ -202,6 +242,7 @@ export async function login(db, { username, password, ip = null, userAgent = nul
     return { mfaRequired: true, challenge: challenge.token, expiresAt: challenge.expiresAt };
   }
 
+  if (previousToken) revokeSession(db, previousToken, 'rotated');
   const session = createSession(db, { userId: user.id, ip, userAgent });
   audit(db, { actorId: user.id, actorLabel: user.display_name, action: 'auth.login', entity: 'app_user', entityId: user.id, detail: { sessionId: session.sessionId } });
   return { ...session, user: { id: user.id, username: user.username, display_name: user.display_name, role: user.role, must_change_password: !!user.must_change_password } };
@@ -211,7 +252,7 @@ export async function login(db, { username, password, ip = null, userAgent = nul
  * Second step of sign-in: challenge token + TOTP code (or a recovery code).
  * On success the challenge is consumed and a normal session is issued.
  */
-export function completeMfaLogin(db, { challengeToken, code, recoveryCode = null, ip = null, userAgent = null }) {
+export function completeMfaLogin(db, { challengeToken, code, recoveryCode = null, ip = null, userAgent = null, previousToken = null }) {
   const challenge = readChallenge(db, challengeToken);
   if (!challenge || challenge.error) {
     const code2 = challenge?.error ?? 'challenge_invalid';
@@ -246,6 +287,7 @@ export function completeMfaLogin(db, { challengeToken, code, recoveryCode = null
   }
 
   consumeChallenge(db, challenge);
+  if (previousToken) revokeSession(db, previousToken, 'rotated');
   const session = createSession(db, { userId: user.id, ip, userAgent });
   audit(db, { actorId: user.id, actorLabel: user.display_name, action: 'auth.login', entity: 'app_user', entityId: user.id, detail: { sessionId: session.sessionId, secondFactor: via } });
   return {
@@ -362,7 +404,8 @@ export function requireUser(db, req) {
     const code = session?.error === 'expired' ? 'session_expired'
       : session?.error === 'revoked' ? 'session_revoked'
         : session?.error === 'disabled' ? 'account_disabled'
-          : 'unauthenticated';
+          : session?.error === 'idle_expired' ? 'session_idle_expired'
+            : 'unauthenticated';
     throw new HttpError(401, code, 'Sign in to continue.');
   }
   return session;

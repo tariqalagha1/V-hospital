@@ -222,7 +222,8 @@ export async function createServer(options = {}) {
         checkLoginRate(ip);
         const body = await readBody(req);
         try {
-          const result = await login(db, { username: body.username, password: body.password, ip, userAgent: ua });
+          const previousToken = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+          const result = await login(db, { username: body.username, password: body.password, ip, userAgent: ua, previousToken });
           noteLoginAttempt(ip, { success: true });
           if (result.mfaRequired) {
             // no session yet: the client must present a second factor
@@ -279,11 +280,12 @@ export async function createServer(options = {}) {
 
       if (pathname === '/api/auth/mfa/verify' && method === 'POST') {
         const body = await readBody(req);
+        const previousToken = parseCookies(req.headers.cookie)[SESSION_COOKIE];
         const result = completeMfaLogin(db, {
           challengeToken: body.challenge,
           code: body.code,
           recoveryCode: body.recoveryCode ?? null,
-          ip, userAgent: ua,
+          ip, userAgent: ua, previousToken,
         });
         const csrf = newCsrfToken();
         return send(res, 200, {
@@ -2646,7 +2648,7 @@ ${cns ? `<h2 style="font-size:15px">Credit notes</h2><table><tbody>${cns}</tbody
         // Only a dead *session* should clear the cookie. A 401 from a wrong password on
         // /api/auth/password must not sign the user out of a perfectly good session.
         const deadSession = err.status === 401
-          && ['unauthenticated', 'session_expired', 'session_revoked', 'account_disabled'].includes(err.code);
+          && ['unauthenticated', 'session_expired', 'session_revoked', 'account_disabled', 'session_idle_expired'].includes(err.code);
         // Structured extras (currentVersion, balanceCents, allergies, interactions) must reach the
         // client: a conflict the UI cannot explain forces the user to guess.
         const { status: _s, code: _c, message: _m, name: _n, stack: _st, ...extra } = err;

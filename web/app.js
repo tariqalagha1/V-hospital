@@ -182,6 +182,11 @@ async function api(path, { method = 'GET', body } = {}) {
   const headers = {};
   if (body) headers['content-type'] = 'application/json';
   if (method !== 'GET') headers['x-csrf-token'] = decodeURIComponent(cookie('vh_csrf') ?? '');
+  // Every posting carries a key so a double click or a retried fetch cannot post money or stock twice.
+  if (method !== 'GET' && body && typeof body === 'object' && !Array.isArray(body)
+      && !path.startsWith('/api/auth/') && !('idempotencyKey' in body)) {
+    body = { ...body, idempotencyKey: (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`) };
+  }
   const res = await fetch(path, {
     method, headers,
     body: body ? JSON.stringify(body) : undefined,

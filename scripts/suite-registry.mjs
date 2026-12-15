@@ -77,6 +77,7 @@ export const SUITES = [
   ['s1 audit coverage', 'test/s1-audit-coverage-test.mjs'],
   ['s1 sql identifier', 'test/s1-sql-ident-test.mjs'],
   ['s1 price override', 'test/s1-price-override-test.mjs'],
+  ['s1 idempotency', 'test/s1-idempotency-test.mjs'],
 ];
 
 /**

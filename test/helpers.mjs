@@ -1,18 +1,25 @@
 /** Shared HTTP client for the suites: keeps the cookie jar and echoes the CSRF token. */
 
+import { randomUUID } from 'node:crypto';
+
 export function makeClient(base) {
   const jar = new Map();
 
-  async function call(path, { method = 'GET', body, headers = {}, withCsrf = true } = {}) {
+  async function call(path, { method = 'GET', body, headers = {}, withCsrf = true, autoIdempotency = true } = {}) {
     const h = { ...headers };
     if (body !== undefined) h['content-type'] = 'application/json';
     if (jar.size) h.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
     if (withCsrf && method !== 'GET' && jar.has('vh_csrf') && !('x-csrf-token' in h)) h['x-csrf-token'] = jar.get('vh_csrf');
+    let sendBody = body;
+    if (autoIdempotency && method !== 'GET' && body && typeof body === 'object' && !Array.isArray(body)
+        && !path.startsWith('/api/auth/') && !('idempotencyKey' in body) && !('idempotency-key' in h)) {
+      sendBody = { ...body, idempotencyKey: `test-${randomUUID()}` };
+    }
 
     const res = await fetch(base + path, {
       method,
       headers: h,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: sendBody !== undefined ? JSON.stringify(sendBody) : undefined,
     });
 
     const setCookies = res.headers.getSetCookie?.() ?? (res.headers.get('set-cookie') ? [res.headers.get('set-cookie')] : []);

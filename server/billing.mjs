@@ -430,29 +430,33 @@ export function removeLine(db, { invoiceId, lineId, expectedVersion, actorId }) 
 export function takePayment(db, { invoiceId, amountCents, method = 'cash', note = null, actorId, idempotencyKey = null, shiftId = null }) {
   let unbanked = null;
   let deposit = null;
+  if (idempotencyKey == null || String(idempotencyKey).trim() === '') {
+    throw new HttpError(400, 'idempotency_key_required', 'Taking a payment requires an idempotencyKey so a retry cannot take the money twice.');
+  }
   const inv = db.prepare('select * from invoice where id = ?').get(invoiceId);
   if (!inv) throw new HttpError(404, 'invoice_not_found', 'No such invoice.');
-  if (inv.status === 'void') throw new HttpError(409, 'invoice_void', 'This invoice is void.');
-  if (inv.status === 'paid') throw new HttpError(409, 'invoice_paid', 'This invoice is already paid in full.');
   if (!['cash', 'card', 'transfer', 'insurance'].includes(method)) throw new HttpError(400, 'bad_method', 'Unknown payment method.');
 
   const amount = Number(amountCents);
   if (!Number.isInteger(amount) || amount <= 0) throw new HttpError(400, 'bad_amount', 'Payment must be positive integer cents.');
 
-  // A retried request must return the payment it already made, not take the money again. The
-  // unique index is the real guard; this lookup just avoids the round trip in the common case.
-  if (idempotencyKey) {
+  // A retried request must return the payment it already made, not take the money again — even
+  // when the first call made the invoice fully paid. The unique index is the real guard; this
+  // lookup just avoids the round trip in the common case.
+  {
     const existing = db.prepare('select * from payment where invoice_id = ? and idempotency_key = ?').get(invoiceId, String(idempotencyKey));
     if (existing) {
       // the same key with a different payload is a client error, not a replay: replaying it would take
       // money that the caller did not ask for, or acknowledge money that was never taken
-      if (existing.amount_cents !== amount) {
+      if (existing.amount_cents !== amount || existing.method !== method) {
         throw new HttpError(409, 'idempotency_conflict',
-          `key was already used for ${existing.amount_cents} cents on this invoice, not ${amount}`);
+          `key was already used for ${existing.amount_cents} cents (${existing.method}) on this invoice`);
       }
       return { ...getInvoice(db, invoiceId), idempotentReplay: true, paymentId: existing.id };
     }
   }
+  if (inv.status === 'void') throw new HttpError(409, 'invoice_void', 'This invoice is void.');
+  if (inv.status === 'paid') throw new HttpError(409, 'invoice_paid', 'This invoice is already paid in full.');
 
   // The overpayment guard lives in the WHERE clause: two payments arriving together cannot both
   // pass a read-then-check, but only one can satisfy `paid_cents + amount <= total_cents` at the

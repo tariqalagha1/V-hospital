@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-15T15:23:59.281Z",
-  "finishedAt": "2026-12-15T15:27:38.206Z",
-  "suites": 63,
-  "suitesPassed": 63,
+  "startedAt": "2026-12-15T15:38:09.021Z",
+  "finishedAt": "2026-12-15T15:41:50.644Z",
+  "suites": 64,
+  "suitesPassed": 64,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 685,
-  "assertionsPassed": 685,
+  "assertions": 690,
+  "assertionsPassed": 690,
   "allGreen": true,
   "results": [
     {
@@ -720,6 +720,17 @@
       "passed": 6,
       "total": 6,
       "raw": "6/6 passed",
+      "failures": [],
+      "warnings": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "s1 idempotency",
+      "file": "test/s1-idempotency-test.mjs",
+      "exitCode": 0,
+      "passed": 5,
+      "total": 5,
+      "raw": "5/5 passed",
       "failures": [],
       "warnings": [],
       "verdict": "PASS"

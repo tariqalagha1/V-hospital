@@ -39,6 +39,9 @@ async function getJSON(path) {
 async function postJSON(path, body) {
   const token = (document.cookie.split(';').map((c) => c.trim())
     .find((c) => c.startsWith('vh_csrf=')) ?? '').split('=')[1] ?? '';
+  if (body && typeof body === 'object' && !Array.isArray(body) && !('idempotencyKey' in body)) {
+    body = { ...body, idempotencyKey: (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`) };
+  }
   const res = await fetch(path, {
     method: 'POST',
     credentials: 'same-origin',

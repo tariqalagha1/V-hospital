@@ -74,6 +74,7 @@ import { adjustPayment, issueCreditNote, openShift, closeShift, shifts, shiftSum
   getInvoiceView, financeReport, invoiceBalance } from './finance.mjs';
 import { createInvoice, getInvoice, listInvoices, addLine, updateLine, removeLine, takePayment, voidInvoice, billableItems, reconcileDispensedItems, tariffs, invoiceForEncounter, upsertTariff, requestPriceOverride, decidePriceOverride } from './billing.mjs';
 import { loadConfig } from './config.mjs';
+import { idempotentPost, requireIdempotencyKey } from './idempotency.mjs';
 import { createLogger } from './log.mjs';
 import {
   HttpError, login, completeMfaLogin, revokeSession, resolveSession, requirePermission, requireUser, can,
@@ -435,8 +436,12 @@ export async function createServer(options = {}) {
       if (pathname === '/api/bank/deposits' && method === 'POST') {
         const actor = requirePermission(db, req, 'banking.manage');
         const body = await readBody(req, 16 * 1024);
-        return send(res, 201, depositPatientPayment(db, { paymentId: body.paymentId,
-          accountId: body.accountId ?? null, reference: body.reference ?? null, actorId: actor.id }));
+        const out = idempotentPost(db, req, {
+          scope: 'bank.deposit', actorId: actor.id, payload: body, status: 201,
+          run: () => depositPatientPayment(db, { paymentId: body.paymentId,
+            accountId: body.accountId ?? null, reference: body.reference ?? null, actorId: actor.id }),
+        });
+        return send(res, out.status, out.body);
       }
 
       /* ------------------------------------------------ accounts payable */
@@ -478,9 +483,10 @@ export async function createServer(options = {}) {
       if (pathname === '/api/supplier-payments' && method === 'POST') {
         const actor = requirePermission(db, req, 'payables.manage');
         const body = await readBody(req, 32 * 1024);
+        const key = requireIdempotencyKey(req, body);
         return send(res, 201, paySupplier(db, { supplierId: body.supplierId, accountId: body.accountId,
           allocations: body.allocations ?? [], reference: body.reference ?? null,
-          idempotencyKey: body.idempotencyKey ?? null, actorId: actor.id }));
+          idempotencyKey: key, actorId: actor.id }));
       }
 
       if (pathname.match(/^\/api\/supplier-payments\/(\d+)$/) && method === 'GET') {
@@ -526,19 +532,27 @@ export async function createServer(options = {}) {
       if (pathname === '/api/bank/transactions' && method === 'POST') {
         const actor = requirePermission(db, req, 'banking.manage');
         const body = await readBody(req, 16 * 1024);
-        return send(res, 201, postTransaction(db, { accountId: body.accountId, kind: body.kind,
-          amountCents: body.amountCents, reference: body.reference ?? null,
-          paymentId: body.paymentId ?? null, invoiceId: body.invoiceId ?? null,
-          note: body.note ?? null, actorId: actor.id }));
+        const out = idempotentPost(db, req, {
+          scope: 'bank.transaction', actorId: actor.id, payload: body, status: 201,
+          run: () => postTransaction(db, { accountId: body.accountId, kind: body.kind,
+            amountCents: body.amountCents, reference: body.reference ?? null,
+            paymentId: body.paymentId ?? null, invoiceId: body.invoiceId ?? null,
+            note: body.note ?? null, actorId: actor.id }),
+        });
+        return send(res, out.status, out.body);
       }
 
       if (pathname === '/api/bank/transfer' && method === 'POST') {
         const actor = requirePermission(db, req, 'banking.manage');
         const body = await readBody(req, 16 * 1024);
-        return send(res, 201, transferFunds(db, { fromAccountId: body.fromAccountId, toAccountId: body.toAccountId,
-          amountCents: body.amountCents, destAmountCents: body.destAmountCents ?? null,
-          reference: body.reference ?? null, transferredBy: body.transferredBy ?? null,
-          actorId: actor.id }));
+        const out = idempotentPost(db, req, {
+          scope: 'bank.transfer', actorId: actor.id, payload: body, status: 201,
+          run: () => transferFunds(db, { fromAccountId: body.fromAccountId, toAccountId: body.toAccountId,
+            amountCents: body.amountCents, destAmountCents: body.destAmountCents ?? null,
+            reference: body.reference ?? null, transferredBy: body.transferredBy ?? null,
+            actorId: actor.id }),
+        });
+        return send(res, out.status, out.body);
       }
 
       if (pathname.match(/^\/api\/bank\/transactions\/(\d+)\/reconcile$/) && method === 'POST') {
@@ -693,10 +707,14 @@ export async function createServer(options = {}) {
         const actor = requirePermission(db, req, 'purchase.manage');
         actorId = actor.id;
         const body = await readBody(req, 32 * 1024);
-        return send(res, 201, createReturn(db, {
-          poId: body.poId, reason: body.reason, lines: body.lines,
-          idempotencyKey: body.idempotencyKey ?? null, actorId: actor.id,
-        }));
+        const out = idempotentPost(db, req, {
+          scope: 'supplier.return', actorId: actor.id, payload: body, status: 201,
+          run: () => createReturn(db, {
+            poId: body.poId, reason: body.reason, lines: body.lines,
+            idempotencyKey: requireIdempotencyKey(req, body), actorId: actor.id,
+          }),
+        });
+        return send(res, out.status, out.body);
       }
 
       if (pathname.match(/^\/api\/supplier-returns\/(\d+)$/) && method === 'GET') {
@@ -711,9 +729,13 @@ export async function createServer(options = {}) {
         const actor = requirePermission(db, req, 'payables.manage');
         actorId = actor.id;
         const body = await readBody(req, 8 * 1024);
-        return send(res, 201, issueCreditForReturn(db, {
-          returnId: Number(m[1]), idempotencyKey: body.idempotencyKey ?? null, actorId: actor.id,
-        }));
+        const out = idempotentPost(db, req, {
+          scope: `supplier.credit:${m[1]}`, actorId: actor.id, payload: body, status: 201,
+          run: () => issueCreditForReturn(db, {
+            returnId: Number(m[1]), idempotencyKey: requireIdempotencyKey(req, body), actorId: actor.id,
+          }),
+        });
+        return send(res, out.status, out.body);
       }
 
 
@@ -2474,19 +2496,31 @@ ${cns ? `<h2 style="font-size:15px">Credit notes</h2><table><tbody>${cns}</tbody
       if (pathname === '/api/stock/receipt' && method === 'POST') {
         const actor = requirePermission(db, req, 'stock.manage');
         const body = await readBody(req, 64 * 1024);
-        return send(res, 201, withTx(db, () => receive(db, { ...body, actorId: actor.id })));
+        const out = idempotentPost(db, req, {
+          scope: 'stock.receipt', actorId: actor.id, payload: body, status: 201,
+          run: () => withTx(db, () => receive(db, { ...body, actorId: actor.id })),
+        });
+        return send(res, out.status, out.body);
       }
 
       if (pathname === '/api/stock/adjustment' && method === 'POST') {
         const actor = requirePermission(db, req, 'stock.manage');
         const body = await readBody(req, 64 * 1024);
-        return send(res, 200, withTx(db, () => adjust(db, { ...body, actorId: actor.id })));
+        const out = idempotentPost(db, req, {
+          scope: 'stock.adjustment', actorId: actor.id, payload: body, status: 200,
+          run: () => withTx(db, () => adjust(db, { ...body, actorId: actor.id })),
+        });
+        return send(res, out.status, out.body);
       }
 
       if (pathname === '/api/stock/return' && method === 'POST') {
         const actor = requirePermission(db, req, 'stock.manage');
         const body = await readBody(req, 64 * 1024);
-        return send(res, 200, withTx(db, () => returnStock(db, { ...body, actorId: actor.id })));
+        const out = idempotentPost(db, req, {
+          scope: 'stock.return', actorId: actor.id, payload: body, status: 200,
+          run: () => withTx(db, () => returnStock(db, { ...body, actorId: actor.id })),
+        });
+        return send(res, out.status, out.body);
       }
 
       if (dispenseMatch && method === 'POST') {
@@ -2518,10 +2552,14 @@ ${cns ? `<h2 style="font-size:15px">Credit notes</h2><table><tbody>${cns}</tbody
         actorId = actor.id;
         const body = await readBody(req);
         if (!body.patientId) return send(res, 400, { error: 'patient_required' });
-        return send(res, 201, createInvoice(db, {
-          patientId: Number(body.patientId), encounterId: body.encounterId ?? null,
-          lines: Array.isArray(body.lines) ? body.lines : [], actorId: actor.id,
-        }));
+        const out = idempotentPost(db, req, {
+          scope: 'invoice.create', actorId: actor.id, payload: body, status: 201,
+          run: () => createInvoice(db, {
+            patientId: Number(body.patientId), encounterId: body.encounterId ?? null,
+            lines: Array.isArray(body.lines) ? body.lines : [], actorId: actor.id,
+          }),
+        });
+        return send(res, out.status, out.body);
       }
 
       const invoiceMatch = pathname.match(/^\/api\/invoices\/(\d+)$/);
@@ -2607,10 +2645,11 @@ ${cns ? `<h2 style="font-size:15px">Credit notes</h2><table><tbody>${cns}</tbody
         const actor = requirePermission(db, req, 'payment.take');
         actorId = actor.id;
         const body = await readBody(req);
+        const key = requireIdempotencyKey(req, body);
         return send(res, 201, takePayment(db, {
           invoiceId: Number(invPayMatch[1]), amountCents: body.amountCents,
           method: body.method ?? 'cash', note: body.note ?? null, actorId: actor.id,
-          idempotencyKey: body.idempotencyKey ?? null, shiftId: body.shiftId ?? null,
+          idempotencyKey: key, shiftId: body.shiftId ?? null,
         }));
       }
 

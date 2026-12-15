@@ -32,7 +32,7 @@ if (args.includes('--reset')) {
 
 const db = openDb(DB);
 migrate(db, { log: (m) => console.log(m) });
-const base = seed(db);
+const base = await seed(db);
 
 const GIVEN = [
   ['Amira', 'أميرة'], ['Yusuf', 'يوسف'], ['Layla', 'ليلى'], ['Omar', 'عمر'], ['Sara', 'سارة'],

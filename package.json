@@ -60,6 +60,7 @@
     "test:s1-mode": "node test/s1-mode-test.mjs",
     "test:s1-secret": "node test/s1-secret-source-test.mjs",
     "test:s1-migration": "node test/s1-migration-gate-test.mjs",
+    "test:s1-password": "node test/s1-password-hash-test.mjs",
     "gate": "node scripts/acceptance-gate.mjs",
     "gate:next": "node scripts/acceptance-gate.mjs --next",
     "test:deposits": "node test/deposits-test.mjs",

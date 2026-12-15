@@ -53,7 +53,7 @@ const db = openDb(dbPath);
 migrate(db);
 
 const existing = db.prepare('select id from app_user where username = ?').get(username.toLowerCase());
-const { hash, salt, algo } = hashPassword(password);
+const { hash, salt, algo } = await hashPassword(password);
 if (existing) {
   db.prepare(`update app_user set display_name = coalesce(?, display_name), role = ?, password_hash = ?,
               password_salt = ?, password_algo = ?, must_change_password = 1, failed_attempts = 0, locked_until = null

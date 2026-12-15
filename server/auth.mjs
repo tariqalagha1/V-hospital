@@ -8,7 +8,7 @@
  * The rule this module exists to enforce: request bodies never name the actor.
  */
 
-import { randomBytes, scryptSync, scrypt as scryptCb, timingSafeEqual, createHash } from 'node:crypto';
+import { randomBytes, scrypt as scryptCb, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { audit } from '../db/lib.mjs';
 import { decryptSecret } from './secrets.mjs';
@@ -19,7 +19,32 @@ export { HttpError };
 
 const scrypt = promisify(scryptCb);
 
-const SCRYPT = { N: 16384, r: 8, p: 1, keyLen: 64 };
+export const SCRYPT_TARGET = Object.freeze({ N: 131072, r: 8, p: 1, keyLen: 64, maxmem: 256 * 1024 * 1024 });
+const LEGACY_SCRYPT = Object.freeze({ N: 16384, r: 8, p: 1, keyLen: 64, maxmem: 64 * 1024 * 1024 });
+
+/** Target parameters in production modes; lower N is permitted only in development/test via VH_SCRYPT_N. */
+export function activeScryptParams(env = process.env) {
+  const prod = env.VH_MODE === 'server' || env.VH_MODE === 'desktop' || (env.NODE_ENV === 'production' && !env.VH_MODE);
+  if (!prod && env.VH_SCRYPT_N) {
+    const n = Number(env.VH_SCRYPT_N);
+    if (Number.isInteger(n) && n >= 1024 && n <= SCRYPT_TARGET.N && (n & (n - 1)) === 0) {
+      return { ...SCRYPT_TARGET, N: n, maxmem: Math.max(64 * 1024 * 1024, 128 * n * 8 * 2) };
+    }
+  }
+  return SCRYPT_TARGET;
+}
+
+export function parseScryptAlgo(algo) {
+  if (algo == null || algo === 'scrypt') return LEGACY_SCRYPT;
+  const m = /^scrypt\$N=(\d+),r=(\d+),p=(\d+)$/.exec(String(algo));
+  if (!m) return null;
+  const N = Number(m[1]);
+  const r = Number(m[2]);
+  const p = Number(m[3]);
+  if (!Number.isInteger(N) || N < 1024 || N > (1 << 20) || (N & (N - 1)) !== 0) return null;
+  if (!Number.isInteger(r) || r < 1 || r > 32 || !Number.isInteger(p) || p < 1 || p > 16) return null;
+  return { N, r, p, keyLen: 64, maxmem: Math.max(64 * 1024 * 1024, 256 * N * r) };
+}
 
 export const SESSION_COOKIE = 'vh_session';
 export const SESSION_TTL_MS = Number(process.env.VH_SESSION_TTL_MS ?? 8 * 3600_000);
@@ -60,25 +85,26 @@ export const can = (user, permission) =>
 
 /* ---------------------------------------------------------------- passwords */
 
-export function hashPassword(password) {
+export async function hashPassword(password, { params = activeScryptParams() } = {}) {
   if (typeof password !== 'string' || password.length < 12) {
     throw new HttpError(400, 'weak_password', 'Password must be at least 12 characters.');
   }
   const salt = randomBytes(16);
-  const hash = scryptSync(password, salt, SCRYPT.keyLen, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p });
-  return { algo: 'scrypt', salt: salt.toString('hex'), hash: hash.toString('hex') };
+  const hash = await scrypt(password, salt, params.keyLen, { N: params.N, r: params.r, p: params.p, maxmem: params.maxmem });
+  return { algo: `scrypt$N=${params.N},r=${params.r},p=${params.p}`, salt: salt.toString('hex'), hash: hash.toString('hex') };
 }
 
 /**
- * Verify a password. Deliberately async: scrypt costs ~1.2 s on this class of CPU and a
- * synchronous call would block every other request in the process.
+ * Verify a password asynchronously. The algorithm/parameters are read from the stored encoding so a
+ * legacy hash (algo 'scrypt' = N 16384) still verifies and can be transparently upgraded at login.
  */
 export async function verifyPassword(password, { hash, salt, algo = 'scrypt' }) {
   if (!hash || !salt) return false;
-  if (algo !== 'scrypt') return false;
+  const params = parseScryptAlgo(algo);
+  if (!params) return false;
   const expected = Buffer.from(hash, 'hex');
   const actual = await scrypt(String(password ?? ''), Buffer.from(salt, 'hex'), expected.length,
-    { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p });
+    { N: params.N, r: params.r, p: params.p, maxmem: params.maxmem });
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
@@ -152,6 +178,18 @@ export async function login(db, { username, password, ip = null, userAgent = nul
       throw new HttpError(423, 'account_locked', `Account locked for 15 minutes after ${attempts} failed attempts.`);
     }
     fail('invalid_credentials', 'Invalid username or password.');
+  }
+
+  // Transparent hash upgrade: a legacy or weaker hash is re-hashed with the current parameters at
+  // the next successful sign-in, so existing accounts improve without a password reset.
+  const targetParams = activeScryptParams();
+  const currentParams = parseScryptAlgo(user.password_algo);
+  if (!currentParams || currentParams.N !== targetParams.N || currentParams.r !== targetParams.r || currentParams.p !== targetParams.p) {
+    const fresh = await hashPassword(password, { params: targetParams });
+    db.prepare('update app_user set password_hash = ?, password_salt = ?, password_algo = ? where id = ?')
+      .run(fresh.hash, fresh.salt, fresh.algo, user.id);
+    audit(db, { actorId: user.id, actorLabel: user.display_name, action: 'auth.password_rehash', entity: 'app_user', entityId: user.id,
+      detail: { from: user.password_algo ?? 'scrypt', to: fresh.algo } });
   }
 
   db.prepare(`update app_user set failed_attempts = 0, locked_until = null, last_login_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
@@ -358,7 +396,7 @@ export async function changePassword(db, { userId, currentPassword, newPassword 
   if (String(newPassword) === String(currentPassword)) {
     throw new HttpError(400, 'password_unchanged', 'Choose a password you have not used here.');
   }
-  const { hash, salt, algo } = hashPassword(newPassword);
+  const { hash, salt, algo } = await hashPassword(newPassword);
   db.prepare(`update app_user set password_hash = ?, password_salt = ?, password_algo = ?,
               must_change_password = 0, password_changed_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
               where id = ?`).run(hash, salt, algo, user.id);
@@ -370,11 +408,11 @@ export async function changePassword(db, { userId, currentPassword, newPassword 
 }
 
 /** Administrative reset: returns the generated password exactly once. */
-export function resetPassword(db, { userId, actorId, actorLabel }) {
+export async function resetPassword(db, { userId, actorId, actorLabel }) {
   const user = db.prepare('select * from app_user where id = ?').get(userId);
   if (!user) throw new HttpError(404, 'user_not_found', 'No such user.');
   const password = generatePassword();
-  const { hash, salt, algo } = hashPassword(password);
+  const { hash, salt, algo } = await hashPassword(password);
   db.prepare(`update app_user set password_hash = ?, password_salt = ?, password_algo = ?,
               must_change_password = 1, failed_attempts = 0, locked_until = null
               where id = ?`).run(hash, salt, algo, user.id);

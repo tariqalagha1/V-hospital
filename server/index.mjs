@@ -194,7 +194,7 @@ export async function createServer(options = {}) {
   const db = openDb(options.dbFile ?? config.dbPath);
   migrate(db, { log: (m) => log.info(m) });
   const shouldSeed = config.seedDemoData === true && (options.seedDb ?? true);
-  const seeded = shouldSeed ? seed(db) : { credentials: [] };
+  const seeded = shouldSeed ? await seed(db) : { credentials: [] };
   const credentials = seeded.credentials ?? [];
   const ai = options.ai ?? null;
   const secure = config.cookieSecure;
@@ -426,7 +426,7 @@ export async function createServer(options = {}) {
       const resetMatch = pathname.match(/^\/api\/users\/(\d+)\/password-reset$/);
       if (resetMatch && method === 'POST') {
         const actor = requirePermission(db, req, 'password.reset');
-        const out = resetPassword(db, { userId: Number(resetMatch[1]), actorId: actor.id, actorLabel: actor.display_name });
+        const out = await resetPassword(db, { userId: Number(resetMatch[1]), actorId: actor.id, actorLabel: actor.display_name });
         return send(res, 200, { ...out, mustChangePassword: true });
       }
 

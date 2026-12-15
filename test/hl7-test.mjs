@@ -26,7 +26,7 @@ const eq = (a, b, l) => { if (a !== b) throw new Error(`${l}: expected ${JSON.st
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'vh-hl7-'));
 const db = openDb(path.join(tmp, 'hl7.db'));
 migrate(db);
-seed(db);
+await seed(db);
 
 const TS = '20261128120000';
 const msh = (type, trigger, id, version = '2.5') => `MSH|^~\\&|HIS|MAIN|VH|ED|${TS}||${type}^${trigger}|${id}|P|${version}`;

@@ -40,7 +40,8 @@ function parse(output) {
 }
 
 const run = (file) => new Promise((resolve) => {
-  execFile(process.execPath, [file], { cwd: ROOT, maxBuffer: 32 * 1024 * 1024, timeout: 600_000 },
+  execFile(process.execPath, [file], { cwd: ROOT, maxBuffer: 32 * 1024 * 1024, timeout: 600_000,
+    env: { ...process.env, VH_SCRYPT_N: process.env.VH_SCRYPT_N || '16384' } },
     (err, stdout, stderr) => resolve({ code: err?.code ?? 0, stdout: stdout ?? '', stderr: stderr ?? '' }));
 });
 

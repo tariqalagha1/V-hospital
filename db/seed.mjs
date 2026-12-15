@@ -5,7 +5,7 @@ import { hashPassword, generatePassword } from '../server/auth.mjs';
 
 const iso = (h) => new Date(Date.now() - h * 3600_000).toISOString();
 
-export function seed(db) {
+export async function seed(db) {
   const users = [
     ['dr.haddad', 'Dr. Layla Haddad', 'physician', 'MD-4471'],
     ['dr.rahman', 'Dr. Sami Rahman', 'physician', 'MD-5582'],
@@ -32,7 +32,7 @@ export function seed(db) {
     const row = db.prepare('select id, password_hash from app_user where username = ?').get(username);
     if (!row || row.password_hash) continue;
     const password = generatePassword();
-    const { hash, salt, algo } = hashPassword(password);
+    const { hash, salt, algo } = await hashPassword(password);
     db.prepare('update app_user set password_hash = ?, password_salt = ?, password_algo = ? where id = ?')
       .run(hash, salt, algo, row.id);
     credentials.push({ username, role: profile ?? role, password });
@@ -308,7 +308,7 @@ export function seed(db) {
 if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('seed.mjs')) {
   const db = openDb(process.env.VH_DB || undefined);
   migrate(db, { log: (m) => console.log(m) });
-  const result = seed(db);
+  const result = await seed(db);
   console.log(JSON.stringify(result, null, 2));
   db.close();
 }

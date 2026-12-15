@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-15T14:33:14.887Z",
-  "finishedAt": "2026-12-15T14:36:58.643Z",
-  "suites": 57,
-  "suitesPassed": 57,
+  "startedAt": "2026-12-15T14:43:52.009Z",
+  "finishedAt": "2026-12-15T14:47:33.516Z",
+  "suites": 58,
+  "suitesPassed": 58,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 659,
-  "assertionsPassed": 659,
+  "assertions": 664,
+  "assertionsPassed": 664,
   "allGreen": true,
   "results": [
     {
@@ -654,6 +654,17 @@
       "passed": 4,
       "total": 4,
       "raw": "4/4 passed",
+      "failures": [],
+      "warnings": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "s1 password hash",
+      "file": "test/s1-password-hash-test.mjs",
+      "exitCode": 0,
+      "passed": 5,
+      "total": 5,
+      "raw": "5/5 passed",
       "failures": [],
       "warnings": [],
       "verdict": "PASS"

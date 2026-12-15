@@ -64,6 +64,9 @@ export function loadConfig(env = process.env) {
   if (mode === 'server' && !config.cookieSecure) problems.push('VH_COOKIE_SECURE must be set in production (cookies would travel in clear text).');
   if (mode === 'desktop' && config.cookieSecure && !isLoopback) problems.push('desktop cookies require a loopback host.');
   if (production && config.trustProxy && !config.cookieSecure) problems.push('VH_TRUST_PROXY without VH_COOKIE_SECURE is unsafe.');
+  if (production && env.VH_SCRYPT_N && Number(env.VH_SCRYPT_N) !== 131072) {
+    problems.push(`VH_SCRYPT_N cannot be lowered in ${mode} mode (password KDF target is N=131072).`);
+  }
 
   return { config, problems };
 }

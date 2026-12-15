@@ -41,7 +41,7 @@ let changed = 0;
 for (const user of users) {
   // 18 chars from base64url: ~108 bits, still typeable
   const password = randomBytes(14).toString('base64url');
-  const { hash, salt, algo } = hashPassword(password);
+  const { hash, salt, algo } = await hashPassword(password);
   db.prepare(`update app_user
               set password_hash = ?, password_salt = ?, password_algo = ?, password_changed_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'),
                   must_change_password = 0, failed_attempts = 0, locked_until = null

@@ -51,8 +51,8 @@ async function signedIn(role) {
 /* ---------------------------------------------------------------- passwords */
 
 await check('password hashing is salted and verifiable', async () => {
-  const a = hashPassword('correct horse battery staple');
-  const b = hashPassword('correct horse battery staple');
+  const a = await hashPassword('correct horse battery staple');
+  const b = await hashPassword('correct horse battery staple');
   assert(a.hash !== b.hash, 'same password produced the same hash (no salt?)');
   assert(/^[0-9a-f]{32}$/.test(a.salt), 'salt is not 16 random bytes');
   eq(a.hash.length, 128, 'hash length');
@@ -61,7 +61,7 @@ await check('password hashing is salted and verifiable', async () => {
 
 await check('short passwords are refused at creation', async () => {
   let threw = null;
-  try { hashPassword('short'); } catch (e) { threw = e; }
+  try { await hashPassword('short'); } catch (e) { threw = e; }
   eq(threw?.code, 'weak_password', 'error code');
   return 'min 12 characters enforced';
 });
@@ -94,7 +94,7 @@ await check('unknown username looks identical to a wrong password', async () => 
 });
 
 await check('five failures lock the account, and the lock survives a correct password', async () => {
-  const { hash, salt, algo } = hashPassword('lockout-test-password');
+  const { hash, salt, algo } = await hashPassword('lockout-test-password');
   app.db.prepare(`insert into app_user(username, display_name, role, password_hash, password_salt, password_algo)
                   values ('lock.me','Lock Test','billing',?,?,?)`).run(hash, salt, algo);
   const client = makeClient(base);
@@ -240,7 +240,7 @@ await check('public health leaks no counts before sign-in', async () => {
 /* ---------------------------------------------------------------- password rotation */
 
 await check('self-service password change requires the current password', async () => {
-  const { hash, salt, algo } = hashPassword('original-password-1');
+  const { hash, salt, algo } = await hashPassword('original-password-1');
   app.db.prepare(`insert into app_user(username, display_name, role, password_hash, password_salt, password_algo)
                   values ('rotate.me','Rotate Test','nurse',?,?,?)`).run(hash, salt, algo);
   const c = makeClient(base);

@@ -55,7 +55,7 @@ await check('protected passphrase file is accepted at runtime and encrypts/decry
   try {
     const app = await createServer({
       dbFile: path.join(tmp, 'vh.db'), allowInsecureConfig: false,
-      env: { ...process.env, VH_MODE: 'server', NODE_ENV: 'production', VH_COOKIE_SECURE: '1', VH_HOST: '127.0.0.1', VH_KEY_PASSPHRASE_FILE: keyFile, VH_LOG_LEVEL: 'error' },
+      env: { ...process.env, VH_MODE: 'server', NODE_ENV: 'production', VH_COOKIE_SECURE: '1', VH_HOST: '127.0.0.1', VH_SCRYPT_N: '131072', VH_KEY_PASSPHRASE_FILE: keyFile, VH_LOG_LEVEL: 'error' },
     });
     await app.close();
     eq(process.env.VH_KEY_PASSPHRASE.trim(), 'file-supplied-passphrase-0123456789', 'loaded passphrase');
@@ -94,7 +94,7 @@ await check('a short passphrase file is refused', async () => {
   try {
     await createServer({
       dbFile: path.join(tmp, 'vh.db'),
-      env: { ...process.env, VH_MODE: 'server', NODE_ENV: 'production', VH_COOKIE_SECURE: '1', VH_HOST: '127.0.0.1', VH_KEY_PASSPHRASE_FILE: keyFile, VH_LOG_LEVEL: 'error' },
+      env: { ...process.env, VH_MODE: 'server', NODE_ENV: 'production', VH_COOKIE_SECURE: '1', VH_HOST: '127.0.0.1', VH_SCRYPT_N: '131072', VH_KEY_PASSPHRASE_FILE: keyFile, VH_LOG_LEVEL: 'error' },
     });
   } catch (err) { threw = err; } finally {
     if (saved == null) delete process.env.VH_KEY_PASSPHRASE; else process.env.VH_KEY_PASSPHRASE = saved;

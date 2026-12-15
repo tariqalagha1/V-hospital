@@ -1,58 +1,96 @@
 # VH — Hospital Manager H
 
-A clean-room rebuild of an ED/clinic management system (modelled on Hospital Manager 7 by
-Vertikal Systems), with an AI clinical assistant built in from the start rather than bolted on.
+An independent rebuild of an emergency-department / clinic hospital management system, reconstructed from
+observed behaviour of **Hospital Manager 7** (Vertikal Systems) and extended where the owner approved it.
+Zero runtime dependencies: Node 22.5+ and SQLite (`node:sqlite`) are all it needs.
 
-**Status: phase 4 — authenticated, audited clinical workspace with the orders→specimen→result
-loop and a hardened production entry point. 77 assertions across four suites, browser-verified
-for three roles. MFA and HL7 are the remaining blockers for real clinical use.**
+- **English user manual** → [`docs/user-guide/USER-MANUAL.en.md`](docs/user-guide/USER-MANUAL.en.md)
+- **Arabic user manual** → [`docs/user-guide/USER-MANUAL.ar.md`](docs/user-guide/USER-MANUAL.ar.md)
 
-## Why "clean-room"
+## What it does
 
-The reference product is a commercial, code-signed Windows application (Delphi/Win32). Its
-binary is analysed for *behaviour, data model and interface contracts* only. No decompiled
-source, resource, icon, string table or schema file is copied into this repository. Anything
-we ship is written here, from the observed contract. That keeps the rebuild defensible and
-the code ours.
+- **Front desk / registration** — patients, Arabic/English names, MRN, appointments, check-in, encounters,
+  optional consent-gated biometric identification (never used as an authentication factor).
+- **Clinical** — triage, notes, diagnoses, orders (labs, imaging, procedures), prescriptions, treatment-plan
+  templates, documents, AI assistance that only *proposes* actions and never writes the record directly.
+- **Nursing & ward** — ward boards, handover notes, nursing observations (NEWS2), bed occupancy, nurse requests
+  for prescriptions and transfers with physician approval.
+- **Laboratory & imaging** — specimen collection and processing, result entry/finalisation, HL7 v2 inbound feed.
+- **Pharmacy & stock** — drug catalogue, lots/batches with expiry (FEFO), dispensing units, ward sub-locations,
+  returns, expiry write-offs, stock takes, procurement, supplier returns, payables. A lot is one identity; quantities
+  allocated to a ward can never be dispensed at MAIN or by another ward.
+- **Billing & cash** — invoices, line items from a tariff, payments with idempotency keys, deposits, shifts,
+  refunds, credit notes, voids, insurance plans and claims, banking reconciliation.
+- **General Ledger** — double-entry journal with immutable postings, opening balances, account mappings,
+  trial balance, and a resumable, incremental sync from invoices, payments, credit notes and expense documents.
+  Every journal balances; every document is recognised exactly once.
+- **Administration** — roles and permissions, MFA (TOTP), append-only audit trail, reports, company settings,
+  backup with `VACUUM INTO`.
+
+## Status
+
+- **Schema v51** — 53 regression suites, **638 assertions**, all green (`node scripts/run-tests.mjs`,
+  baseline in `docs/baseline/test-results.json`).
+- **Reconstruction parity: 42.54 %** of the 67 original capabilities (Medical 57 %, ERP 41 %, Base 17 %,
+  Office 13 %, Cross-cutting 42 %). Parity is capability-level, not demonstrated behavioural equivalence; see
+  `docs/parity.json` and `docs/PARITY.md`.
+- **Performance (same workstation, synthetic database, General Ledger active):**
+
+  | TEST | Users | Duration | Actions | Rate | Transport faults | P50 / P95 |
+  |---|---|---|---|---|---|---|
+  | TEST-002 (before repairs) | 40 | 60 min | 24,062 | 400.5/min | 305 | 89.5 / 4,821 ms |
+  | TEST-003 | 40 | 60 min | 24,053 | 400.7/min | 101 | 35.2 / 2,452 ms |
+  | **TEST-004 (certified)** | **40** | **60 min** | **24,040** | **400.6/min** | **0** | **5.2 / 149 ms** |
+  | TEST-005 | 100 | 60 min | 60,027 | 1,000.2/min | 0 | 8.5 / 181 ms |
+  | TEST-006 (ceiling probe) | 200 | 60 min | 118,300 | 1,938/min | 10,731 (9 %) | — / 7.7 s |
+
+  Accounting reconciliations exact (A/R = invoiced − paid; revenue; cash = payments + opening) and 23/23 integrity
+  invariants at every level. Full reports in `docs/baseline/pressure-*.md`.
+
+## Run it
+
+Development (demo data, mock AI provider):
+
+```bash
+node dev.mjs                 # http://127.0.0.1:4173
+node db/seed.mjs             # staff, synthetic patients, encounters, orders, tariff, stock
+```
+
+Sign-in accounts created by the seed are listed in `data/dev-credentials.txt` (dev only — never deploy that file).
+
+Production:
+
+```bash
+node scripts/create-user.mjs --username admin --name "System Administrator" --role admin
+NODE_ENV=production VH_MODE=production VH_DB=/srv/vh/vh.db VH_KEY_PASSPHRASE='…' node start.mjs
+```
+
+Production refuses to start without production `VH_MODE`/`NODE_ENV` and a vault passphrase; it never seeds demo
+data. See [`docs/PRODUCTION.md`](docs/PRODUCTION.md) for environment variables, TLS and hardening.
+
+Tests and checks:
+
+```bash
+node scripts/run-tests.mjs        # every suite, writes docs/baseline/test-results.json
+node scripts/acceptance-gate.mjs  # requirement acceptance gate
+node scripts/reverify-all.mjs     # re-run packaged scenario evidence
+node scripts/verify-stress.mjs --db <file>   # 23 integrity invariants after a load test
+```
 
 ## Layout
 
 ```
 VH/
-├── ai/                       multi-provider AI core (12 providers, 3 dialects)
-│   ├── src/                  providers · keystore · agent · http
-│   ├── bin/vh.mjs            CLI: providers, keys, doctor, chat
-│   └── test/self-test.mjs    19 checks
-├── db/
-│   ├── schema/v1..v3.sql     patients, encounters, AI staging, auth, orders
-│   ├── lib.mjs               open/migrate/audit helpers
-│   └── seed.mjs              demo staff, patients, encounters, orders
-├── server/
-│   ├── index.mjs             HTTP API + static shell + security headers
-│   ├── auth.mjs              scrypt passwords, sessions, CSRF, rate limit, roles
-│   ├── orders.mjs            order → specimen → result state machine
-│   ├── repo.mjs              clinical reads/writes, audit wired in
-│   ├── ai.mjs                facts → prompt → staged suggestion
-│   ├── config.mjs · log.mjs  validated config, JSON-lines logging
-├── web/                      ED workspace (no build step)
-├── test/                     auth 24 · orders 18 · slice 16
-├── scripts/                  backup.mjs · create-user.mjs
-├── dev.mjs                   dev server (mock provider, demo logins)
-├── start.mjs                 production entry (refuses unsafe config)
-└── docs/                     PHASE-1..4 · EVIDENCE · PRODUCTION · captured DDL
-```
-
-## Run it
-
-```bash
-cd C:\Users\tariq\Documents\VH
-npm run dev                  # http://127.0.0.1:4173 — mock provider, demo logins
-npm test                     # 19 + 24 + 18 + 16 assertions
-npm run keys -- provider     # provider table + which keys are stored
-npm run keys -- key set openai   # hidden prompt; stored encrypted
-npm run backup               # VACUUM INTO + integrity check + hash manifest
-npm run user -- --username dr.new --role physician   # bootstrap an account
-NODE_ENV=production VH_DB=/srv/vh/vh.db VH_KEY_PASSPHRASE='…' npm start
+├── server/        HTTP API (node:http) — auth, patients, clinical, lab, nursing, pharmacy, stock, billing, gl, …
+├── web/           zero-framework SPA served by the server (Clinical, Nursing & ward, Laboratory & imaging,
+│                  Scheduling, Insurance, Billing)
+├── db/            schema/vN.sql (current v51), lib.mjs (open/migrate/audit), seed.mjs
+├── desktop/       Electron shell
+├── ai/            multi-provider AI core (keystore, agent, HTTP) — staged behind clinician acceptance
+├── scripts/       run-tests, acceptance-gate, backup, checkpoint-verify, pressure harness (mission-25.mjs), …
+├── test/          regression suites (53)
+├── docs/          requirements, parity, evidence, baselines, user manuals, architecture notes
+└── data/          local databases and dev credentials (never commit real patient data)
 ```
 
 ## AI providers supported
@@ -63,34 +101,16 @@ NODE_ENV=production VH_DB=/srv/vh/vh.db VH_KEY_PASSPHRASE='…' npm start
 | `anthropic` | Anthropic (Claude) |
 | `gemini` | Google Gemini |
 
-Adding a provider is a one-line registry entry (`src/providers.mjs`) when it speaks one of
-those dialects; a new dialect is one encoder + one decoder in `src/agent.mjs`.
+Key handling: AES-256-GCM vault protected by a passphrase (`VH_KEY_PASSPHRASE`); keys never enter request bodies,
+logs or audit records; provider settings only ever show a `sk-ab…wxyz` hint.
 
-### Key handling
+## Principles
 
-* AES-256-GCM, scrypt-derived key, per-entry IV, atomic 0600 writes.
-* Keys never enter a request body, log line, audit record or error message; `redactSecrets()`
-  scrubs provider key patterns from any free text that leaves the process.
-* Settings only ever display a `sk-ab…wxyz` hint.
-* Current protection level is *passphrase file beside the vault* — obfuscation, not secrecy.
-  When the desktop shell lands, that passphrase gets wrapped with Electron `safeStorage`
-  (DPAPI), lifting `status().protection` from `file` to `dpapi`. The CLI warns about this.
-
-### Audit trail (clinical requirement)
-
-Every model turn emits metadata only — provider, model, latency, token counts, tool names,
-stop reason — never prompt text. Content logging is opt-in and separate.
-
-## Clinical guardrails (design, not yet enforced)
-
-1. The assistant never writes to the record directly; it proposes a tool call, and the
-   application renders it for a clinician to accept or reject.
-2. Every accepted suggestion stores who accepted it, which model, which prompt version.
-3. No patient identifiers are sent to a provider unless the deployment has a configured
-   "external processing" consent flag for that provider.
-4. Offline mode routes to a local runtime (Ollama/LM Studio) so a ward without internet
-   still has the assistant.
-
-## Phase plan
-
-See [docs/PHASE-1.md](docs/PHASE-1.md).
+- **Clean room:** no HM7 binary, resource, schema or string is copied; behaviour is re-implemented from
+  documented observations (`docs/EVIDENCE.md`, `docs/hm7/`).
+- **Financial integrity:** integer cents, atomic transactions, idempotent writes, immutable journals,
+  append-only audit.
+- **Clinical safety:** stock can never go negative; quantities allocated to a ward are protected; AI cannot write
+  a clinical record; biometrics require recorded consent and never grant access.
+- **Evidence over assertion:** every parity or certification claim names the suite, scenario or benchmark that
+  produced it; unverified claims say so.

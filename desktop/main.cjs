@@ -84,6 +84,20 @@ function prepareDataDir() {
   }
 }
 
+// Desktop secret source: a random passphrase in a protected file under the data directory (mode 0600),
+// never a shared constant baked into the binary. The database stores only ciphertext.
+function ensureDesktopKeyFile() {
+  const dir = path.join(DATA_ROOT, 'secrets');
+  const file = path.join(dir, 'vh.key');
+  fs.mkdirSync(dir, { recursive: true });
+  if (!fs.existsSync(file)) {
+    const { randomBytes } = require('node:crypto');
+    fs.writeFileSync(file, randomBytes(32).toString('base64url'), { mode: 0o600 });
+    log('created desktop secret key file');
+  }
+  return file;
+}
+
 function startServer() {
   // packaged builds carry the app inside resources/app; in development this is the source tree
   const entry = path.join(ROOT, 'start.mjs');
@@ -100,6 +114,7 @@ function startServer() {
       VH_MODE: 'desktop',
       VH_HOST: '127.0.0.1',
       PORT: String(port),
+      VH_KEY_PASSPHRASE_FILE: ensureDesktopKeyFile(),
       VH_LOG_DIR: LOG_DIR,
       VH_DB: DB_PATH,
       VH_DOCUMENTS_DIR: DOCS_DIR,

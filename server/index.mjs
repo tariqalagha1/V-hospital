@@ -170,10 +170,24 @@ export async function createServer(options = {}) {
   }
 
   if (!process.env.VH_KEY_PASSPHRASE) {
-    if (!options.allowInsecureConfig) {
-      throw new Error('Refusing to start: VH_KEY_PASSPHRASE is required to protect stored secrets.');
+    if (config.keyPassphraseFile) {
+      let raw;
+      try { raw = (await readFile(config.keyPassphraseFile, 'utf8')).trim(); }
+      catch (err) { throw new Error(`Refusing to start: cannot read VH_KEY_PASSPHRASE_FILE: ${err.message}`); }
+      if (raw.length < 12) throw new Error('Refusing to start: VH_KEY_PASSPHRASE_FILE must contain at least 12 characters.');
+      try {
+        const st = await stat(config.keyPassphraseFile);
+        if (process.platform !== 'win32' && (st.mode & 0o077) !== 0) {
+          throw new Error('Refusing to start: VH_KEY_PASSPHRASE_FILE is readable by group/others; chmod 600 it.');
+        }
+      } catch (err) { if (/readable by group/.test(err.message)) throw err; }
+      process.env.VH_KEY_PASSPHRASE = raw;
+    } else if (options.allowInsecureConfig) {
+      // Test-only ephemeral passphrase: never a fixed constant shared across installs.
+      process.env.VH_KEY_PASSPHRASE = randomBytes(32).toString('base64url');
+    } else {
+      throw new Error('Refusing to start: VH_KEY_PASSPHRASE (or VH_KEY_PASSPHRASE_FILE) is required to protect stored secrets.');
     }
-    process.env.VH_KEY_PASSPHRASE = 'vh-insecure-test-passphrase';
   }
 
   const log = options.logger ?? createLogger({ level: config.logLevel });

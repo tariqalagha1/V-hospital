@@ -58,6 +58,7 @@
     "build": "node scripts/check-package-integrity.mjs && npx electron-builder --win dir --publish never",
     "test:s1-package": "node test/s1-packaging-guard-test.mjs",
     "test:s1-mode": "node test/s1-mode-test.mjs",
+    "test:s1-secret": "node test/s1-secret-source-test.mjs",
     "gate": "node scripts/acceptance-gate.mjs",
     "gate:next": "node scripts/acceptance-gate.mjs --next",
     "test:deposits": "node test/deposits-test.mjs",

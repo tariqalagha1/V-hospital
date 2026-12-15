@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-15T14:23:04.020Z",
-  "finishedAt": "2026-12-15T14:26:57.219Z",
-  "suites": 55,
-  "suitesPassed": 55,
+  "startedAt": "2026-12-15T14:28:15.711Z",
+  "finishedAt": "2026-12-15T14:31:51.894Z",
+  "suites": 56,
+  "suitesPassed": 56,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 650,
-  "assertionsPassed": 650,
+  "assertions": 655,
+  "assertionsPassed": 655,
   "allGreen": true,
   "results": [
     {
@@ -632,6 +632,17 @@
       "passed": 6,
       "total": 6,
       "raw": "6/6 passed",
+      "failures": [],
+      "warnings": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "s1 secret source",
+      "file": "test/s1-secret-source-test.mjs",
+      "exitCode": 0,
+      "passed": 5,
+      "total": 5,
+      "raw": "5/5 passed",
       "failures": [],
       "warnings": [],
       "verdict": "PASS"

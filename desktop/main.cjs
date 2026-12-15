@@ -86,7 +86,7 @@ function prepareDataDir() {
 
 function startServer() {
   // packaged builds carry the app inside resources/app; in development this is the source tree
-  const entry = path.join(ROOT, 'dev.mjs');
+  const entry = path.join(ROOT, 'start.mjs');
   // Electron 31 ships Node 20, which has no node:sqlite, so the backend must run on its own runtime:
   // the bundled Node 22 in the packaged app, or whatever VH_NODE/PATH points at in development.
   const bundled = app.isPackaged ? path.join(process.resourcesPath, 'node', 'node.exe') : null;
@@ -96,8 +96,10 @@ function startServer() {
     cwd: ROOT,
     env: {
       ...process.env,
+      NODE_ENV: 'production',
+      VH_MODE: 'desktop',
+      VH_HOST: '127.0.0.1',
       PORT: String(port),
-      VH_COOKIE_SECURE: '0',
       VH_LOG_DIR: LOG_DIR,
       VH_DB: DB_PATH,
       VH_DOCUMENTS_DIR: DOCS_DIR,

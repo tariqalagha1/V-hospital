@@ -1,0 +1,1150 @@
+{
+  "id": "VH-SERVER-INIT-001-SV-MATRIX",
+  "version": 2,
+  "capturedAt": "2026-12-15",
+  "baseline": {
+    "head": "8b7c3291965ede8a78cd5a4cf37d1a45d76b206d",
+    "productEquivalent": "658c38f",
+    "schemaVersion": 51,
+    "tables": 142
+  },
+  "statusVocabulary": [
+    "EXISTING",
+    "PARTIAL",
+    "MISSING",
+    "UNVERIFIED",
+    "BLOCKED"
+  ],
+  "domains": [
+    {
+      "id": "SV-01",
+      "domain": "Existing architecture discovery",
+      "status": "EXISTING",
+      "existing": "Complete read-only inventory of the VH tree, runtime, routes, schema, tests, gate, packaging and HM7 evidence in docs/SERVER-001-MASTER-BLUEPRINT.md and docs/baseline/server-s0-baseline.json.",
+      "evidence": [
+        "docs/SERVER-001-MASTER-BLUEPRINT.md",
+        "docs/baseline/server-s0-baseline.json",
+        "docs/baseline/test-results.json",
+        "docs/parity-score.json",
+        "docs/ADR-001-database.md"
+      ],
+      "source": [
+        "AGENTS.md",
+        "package.json",
+        "server/index.mjs",
+        "server/config.mjs",
+        "start.mjs",
+        "dev.mjs",
+        "desktop/main.cjs",
+        "db/lib.mjs",
+        "db/tx.mjs"
+      ],
+      "symbols": [
+        "createServer",
+        "loadConfig",
+        "assertConfig",
+        "openDb",
+        "migrate",
+        "withTx"
+      ],
+      "verification": "acceptance gate executed read-only; git diff 658c38f..HEAD checked; fresh temp DB migrated to v51 and counted; dev DB opened read-only",
+      "required_changes": [
+        "Owner review and acceptance of this blueprint",
+        "Keep TASK-STATE/PRODUCT-STATUS in step with the tree (documentation debt only)"
+      ],
+      "dependencies": [],
+      "security_data_integrity": "No change; discovery only. Finding: documentation drift (TASK-STATE at v27/29 suites) can mislead planning and must not be used as a baseline.",
+      "acceptance": [
+        "Blueprint covers SV-01..SV-22 with evidence references",
+        "Baseline JSON matches live tree at review time"
+      ],
+      "stage": "S0",
+      "stageBeforeSecurityAmendment": "S0"
+    },
+    {
+      "id": "SV-02",
+      "domain": "Independent headless server runtime",
+      "status": "PARTIAL",
+      "existing": "start.mjs runs the HTTP API and optional MLLP listener with no Electron dependency, production config assertions, disk-encryption preflight, SIGINT/SIGTERM shutdown with 10 s timeout, uncaught-exception exit. scripts/serve.mjs is a bare launcher.",
+      "evidence": [
+        "start.mjs",
+        "server/config.mjs",
+        "server/diskcheck.mjs",
+        "docs/PRODUCTION.md",
+        "docs/SECRETS.md"
+      ],
+      "source": [
+        "start.mjs",
+        "dev.mjs",
+        "server/index.mjs",
+        "server/config.mjs",
+        "server/diskcheck.mjs",
+        "scripts/serve.mjs"
+      ],
+      "symbols": [
+        "assertConfig",
+        "diskEncryptionStatus",
+        "evaluateDiskPolicy",
+        "createServer",
+        "createMllpServer"
+      ],
+      "verification": "start.mjs refusal paths covered by test/security-test.mjs and docs/PRODUCTION.md; graceful close checkpoints WAL via createServer.close",
+      "required_changes": [
+        "Remove reliance on dev.mjs for any server/desktop launch path; explicit deployment mode (desktop-local vs server-headless)",
+        "OS service wrapper (Windows Service and Linux systemd) with dedicated service account and auto-start",
+        "Explicit data-dir contract (VH_DATA_DIR / VH_DB / VH_DOCUMENTS_DIR) with no repoRoot/data default in production",
+        "Startup self-check for write access, free disk, DB migration state, and encryption policy that behaves on non-elevated service accounts",
+        "Version endpoint/build identity"
+      ],
+      "dependencies": [
+        "SV-18",
+        "SV-21",
+        "SV-03"
+      ],
+      "security_data_integrity": "Packaged desktop currently spawns dev.mjs (mock AI, exposeDevAccounts, VH_COOKIE_SECURE=0); a headless server must never run in that mode. Disk check returns unknown on non-elevated Windows/Linux and currently refuses production start unless overridden.",
+      "acceptance": [
+        "Server starts headless from a clean machine under a service account with TLS front or configured bind",
+        "No dev-only route or mock provider reachable (GET /api/auth/dev-accounts returns 404, /api/auth/dev-login 404)",
+        "Graceful stop leaves DB checkpointed and restart resumes with identical row counts",
+        "Service restarts automatically after process kill"
+      ],
+      "stage": "S2",
+      "stageBeforeSecurityAmendment": "S1"
+    },
+    {
+      "id": "SV-03",
+      "domain": "Shared desktop/server architecture",
+      "status": "PARTIAL",
+      "existing": "One codebase: server/index.mjs router plus domain services, schema, auth and web UI are shared; Electron main.cjs only spawns the same server and wraps the loopback URL in a sandboxed BrowserWindow. Zero runtime npm dependencies.",
+      "evidence": [
+        "desktop/main.cjs",
+        "desktop/preload.cjs",
+        "server/index.mjs",
+        "package.json build config"
+      ],
+      "source": [
+        "desktop/main.cjs",
+        "desktop/preload.cjs",
+        "dev.mjs",
+        "start.mjs",
+        "server/index.mjs",
+        "server/config.mjs"
+      ],
+      "symbols": [
+        "startServer",
+        "createWindow",
+        "createServer",
+        "loadConfig"
+      ],
+      "verification": "Packaged scenarios in desktop/verify.cjs prove the packaged Electron app drives the same API and DB; no separate desktop data layer exists",
+      "required_changes": [
+        "Introduce an explicit deployment mode (local-desktop, server-headless, remote-client) in config, not inferred from packaging",
+        "Desktop production mode that does not launch dev.mjs or expose dev accounts",
+        "Electron client mode that points at a configured server URL with a remote-origin security policy (will-navigate/window-open, CSP)",
+        "Separate server-only vs desktop-only packaging manifests and shared-core smoke tests in both modes",
+        "Reusable services stay untouched; adapters only at the edges"
+      ],
+      "dependencies": [
+        "SV-02",
+        "SV-04"
+      ],
+      "security_data_integrity": "Single source of truth for data and business rules preserved. Risk if desktop continues to run the development entry against a real patient database (mock provider, dev login route, insecure cookies).",
+      "acceptance": [
+        "Same service test suite passes in both deployment modes",
+        "Desktop-local and server + browser clients produce identical audit rows for a scripted journey",
+        "No duplicated business logic introduced"
+      ],
+      "stage": "S2",
+      "stageBeforeSecurityAmendment": "S1"
+    },
+    {
+      "id": "SV-04",
+      "domain": "Secure network connectivity",
+      "status": "PARTIAL",
+      "existing": "HTTP server bind address configurable (VH_HOST default loopback, PORT default 8080 prod); reverse-proxy contract documented (TLS terminated at nginx/Caddy/IIS, VH_TRUST_PROXY=1, VH_COOKIE_SECURE required); secure cookies and HSTS-less header set; CSP/XFO/nosniff/COOP/referrer/permissions headers on every response.",
+      "evidence": [
+        "server/index.mjs SECURITY_HEADERS",
+        "server/config.mjs",
+        "docs/PRODUCTION.md section 3",
+        "test/security-test.mjs"
+      ],
+      "source": [
+        "server/config.mjs",
+        "server/index.mjs",
+        "server/mllp.mjs",
+        "start.mjs"
+      ],
+      "symbols": [
+        "loadConfig",
+        "SECURITY_HEADERS",
+        "createMllpServer"
+      ],
+      "verification": "Config assertions tested; trustProxy parsing of X-Forwarded-For implemented; no network-level test exists",
+      "required_changes": [
+        "Choose and document the supported TLS termination option (mandatory reverse proxy contract vs in-process HTTPS) with certificate renewal procedure and HSTS at the edge",
+        "Bind/interface policy for LAN vs loopback, firewall rules, allowed client networks",
+        "Request timeout/body-size limits at the edge and proxy guidance",
+        "MLLP transport hardening (TLS or private network only, source allowlist, authentication) and non-loopback exposure policy",
+        "Network negative tests (untrusted origin, missing proxy headers, cleartext rejection)"
+      ],
+      "dependencies": [
+        "SV-02",
+        "SV-20"
+      ],
+      "security_data_integrity": "All patient and financial traffic is plaintext HTTP inside the process; confidentiality depends entirely on the external proxy and network controls that are not yet specified or tested. Plaintext MLLP accepts unauthenticated messages on loopback by default.",
+      "acceptance": [
+        "HTTPS-only external access verified with valid certificate and HSTS; HTTP redirects or refuses",
+        "Secure/cookies not sent over HTTP; trustProxy spoofing rejected when VH_TRUST_PROXY unset",
+        "Documented firewall/port matrix; MLLP reachable only from allowed hosts",
+        "Network test evidence recorded in docs/evidence or docs/baseline"
+      ],
+      "stage": "S3",
+      "stageBeforeSecurityAmendment": "S2"
+    },
+    {
+      "id": "SV-05",
+      "domain": "Central identity and sessions",
+      "status": "PARTIAL",
+      "existing": "Central user table app_user (role + staff_profile.profile), scrypt password hashes (N=16384, per-user salt, 12-char minimum), server-side sessions stored as SHA-256 token hash in auth_session with 8 h absolute expiry and revocation on logout/password change/admin reset, TOTP MFA with 10 single-use recovery codes, 5-attempt/15-min per-IP login throttle (in-memory), must-change-password, admin reset queued state, CLI account creation, audit of auth events.",
+      "evidence": [
+        "server/auth.mjs",
+        "server/mfa.mjs",
+        "server/secrets.mjs",
+        "docs/SECRETS.md",
+        "test/auth-test.mjs",
+        "test/mfa-test.mjs",
+        "test/security-test.mjs"
+      ],
+      "source": [
+        "server/auth.mjs",
+        "server/mfa.mjs",
+        "server/index.mjs",
+        "scripts/create-user.mjs"
+      ],
+      "symbols": [
+        "login",
+        "completeMfaLogin",
+        "createSession",
+        "resolveSession",
+        "revokeSession",
+        "changePassword",
+        "resetPassword",
+        "checkLoginRate",
+        "beginEnrollment",
+        "confirmEnrollment"
+      ],
+      "verification": "test/auth-test.mjs 24/24, test/mfa-test.mjs 18/18 (RFC vectors, replay, recovery burn-out, reset clears MFA), test/security-test.mjs",
+      "required_changes": [
+        "Decide directory integration scope (local accounts only vs LDAP/AD/SSO); if local, expose full administration API/UI",
+        "Session hardening: rotate session token on login/privilege change, idle timeout in addition to absolute TTL, server-side session list/revoke for administrators, scheduled cleanup of expired sessions",
+        "Persistent rate limiting/account lockout shared across processes and restarts",
+        "Encrypt TOTP secrets at rest (secrets.mjs already supports purpose-bound AES-GCM) and define MFA enforcement policy by role",
+        "Password policy and self-service reset decision (no SMTP exists)",
+        "Unique hospital identity/domain scoping"
+      ],
+      "dependencies": [
+        "SV-06",
+        "SV-09",
+        "SV-15"
+      ],
+      "security_data_integrity": "Identity is local to one database. Token digests are safe at rest. TOTP secrets are stored as plaintext base32 (documented in SECRETS.md) and the per-IP throttle resets on restart and does not aggregate across multiple processes. Dev-login bypass exists whenever exposeDevAccounts is true (currently true in the packaged desktop).",
+      "acceptance": [
+        "Login, MFA, logout, expiry, revocation and lockout covered by suite in server mode",
+        "No plaintext secrets in DB or logs (TOTP encrypted)",
+        "Administrator can list and revoke a user's sessions; expired sessions pruned automatically",
+        "Brute force slowed beyond the in-memory per-process counter"
+      ],
+      "stage": "S1",
+      "stageBeforeSecurityAmendment": "S2"
+    },
+    {
+      "id": "SV-06",
+      "domain": "Role, department and resource authorization",
+      "status": "PARTIAL",
+      "existing": "Explicit ROLE_PERMISSIONS table for physician, pharmacist, nurse, lab, registrar, billing, admin; staff_profile.profile overrides role; every API route resolves actor and calls requirePermission; membership checks for threads; stock location access list; report read_roles; audit of denials? (404/403 returned, audit coverage partial).",
+      "evidence": [
+        "server/auth.mjs ROLE_PERMISSIONS",
+        "server/index.mjs route guards",
+        "server/stock-locations.mjs",
+        "server/comms.mjs",
+        "server/reports.mjs"
+      ],
+      "source": [
+        "server/auth.mjs",
+        "server/index.mjs",
+        "server/stock-locations.mjs",
+        "server/comms.mjs",
+        "server/reports.mjs",
+        "server/nurse-requests.mjs"
+      ],
+      "symbols": [
+        "ROLE_PERMISSIONS",
+        "can",
+        "requirePermission",
+        "requireUser",
+        "locationAccessFor",
+        "assertMember"
+      ],
+      "verification": "Per-suite allow/deny assertions (e.g. auth-test, pharmacy roles, clinical boundaries); no consolidated authorization matrix suite over all ~111 route paths",
+      "required_changes": [
+        "Introduce hospital/department entity and scope clinical, financial and stock access by department/ward where policy requires",
+        "Move role/permission definitions into data or versioned configuration while keeping the explicit default table",
+        "Resource-level authorization for patient records (care team/assigned clinician vs department), with break-glass, reason and audit",
+        "Administrator UI/API for user, role, department assignment and permission review",
+        "Consolidated authorization test matrix (role x route x allow/deny) enforced per stage"
+      ],
+      "dependencies": [
+        "SV-05",
+        "SV-09"
+      ],
+      "security_data_integrity": "Any authenticated clinician with patient.read can open any patient record in the database; there is no department or care-team boundary today. Denial audit is not comprehensive (requires explicit audit call sites).",
+      "acceptance": [
+        "Authorization matrix suite covers every route for every role with allow and deny assertions",
+        "Department-scoped access enforced server-side with tests proving cross-department denial",
+        "Break-glass access requires reason and writes an audit row",
+        "No client-supplied actor identity anywhere (already enforced)"
+      ],
+      "stage": "S1",
+      "stageBeforeSecurityAmendment": "S3"
+    },
+    {
+      "id": "SV-07",
+      "domain": "Application and API security",
+      "status": "PARTIAL",
+      "existing": "CSP default-src self, script/style/connect self, frame-ancestors none, x-frame-options DENY, nosniff, referrer-policy no-referrer, permissions-policy, COOP; double-submit CSRF cookie + x-csrf-token on every mutating route except login/mfa/dev-login; parameterised SQL throughout; body limits (1 MB default, smaller per route); document MIME allowlist, 2 MB cap, SHA-256 content-addressed storage and integrity check on read; append-only audit and history triggers; server-side totals and money in integer cents; disk-encryption preflight; AES-256-GCM vault; zero runtime npm dependencies; internal security suite.",
+      "evidence": [
+        "server/index.mjs",
+        "server/auth.mjs",
+        "server/catalogue.mjs",
+        "docs/SECRETS.md",
+        "test/security-test.mjs",
+        "test/atomicity-test.mjs",
+        "AGENTS.md"
+      ],
+      "source": [
+        "server/index.mjs",
+        "server/auth.mjs",
+        "server/secrets.mjs",
+        "server/catalogue.mjs",
+        "ai/src/keystore.mjs"
+      ],
+      "symbols": [
+        "SECURITY_HEADERS",
+        "requireCsrf",
+        "readBody",
+        "saveDocument",
+        "readDocument",
+        "encryptSecret",
+        "decryptSecret"
+      ],
+      "verification": "test/security-test.mjs (secret pattern scan 65 files, config gates), test/auth-test.mjs, test/atomicity-test.mjs 13 scenarios, internal suites only; no SAST/DAST/SCA run",
+      "required_changes": [
+        "Adopt the ASVS applicability matrix in the master blueprint as verification baseline",
+        "Continuous checks: SAST, secret scan, SCA (devDependencies only), DAST on isolated instance, API security tests, business-logic and authorization tests, fuzzing (JSON bodies, HL7 parser/MLLP framing, report parameters, document upload)",
+        "Per-route input schema validation and uniform error envelope without leaking internals",
+        "Security headers completeness check (HSTS behind TLS, Permissions-Policy review, CSP for remote-client mode)",
+        "Fix packaged-mode exposure: never run with exposeDevAccounts or dev-login reachable in a distributed build",
+        "Upload hardening decision: malware scanning hook, per-patient/global quotas, download Content-Disposition",
+        "Audit coverage for denied privileged actions and administrative changes",
+        "Dependency and supply-chain review of build tooling (Electron 31 support status)"
+      ],
+      "dependencies": [
+        "SV-20",
+        "SV-04"
+      ],
+      "security_data_integrity": "Sensitive data paths are individually guarded but there is no automated static/dynamic verification, no request-schema layer, no malware scan on documents, and the deployed packaged build currently includes dev artifacts (resources/app/data/dev-credentials.txt, dev.vault) and dev-mode server config.",
+      "acceptance": [
+        "ASVS applicability matrix populated with pass/fail evidence per item for the current stage",
+        "SAST/secret/SCA jobs green in the stage gate",
+        "DAST baseline against isolated staging with no high findings",
+        "Fuzz targets run without crash or invariant break",
+        "Packaged/server distribution contains no dev credentials, dev vault or dev routes"
+      ],
+      "stage": "S1",
+      "stageBeforeSecurityAmendment": "S2"
+    },
+    {
+      "id": "SV-08",
+      "domain": "Database transactions and concurrency",
+      "status": "PARTIAL",
+      "existing": "withTx (db/tx.mjs) wraps every mutation in BEGIN IMMEDIATE with re-entrant SAVEPOINT nesting per connection; audit rows and derived amounts written in the same transaction; SQL-level guards (on_hand >= ?, paid_cents + ? <= total_cents, unique idempotency keys, optimistic version compare-and-set); append-only triggers on history/ledger tables; WAL + foreign_keys + busy_timeout 5000; failpoint injection suite proves rollback atomicity; TEST-005 100 concurrent sessions produced 0 transport faults, 20,867 balanced journals and 23/23 invariants; unique constraints catch duplicate diagnosis/payment races.",
+      "evidence": [
+        "db/tx.mjs",
+        "db/lib.mjs",
+        "server/failpoint.mjs",
+        "test/atomicity-test.mjs",
+        "docs/baseline/pressure-100.json",
+        "docs/baseline/pressure-100-verify.json",
+        "docs/ADR-001-database.md"
+      ],
+      "source": [
+        "db/tx.mjs",
+        "db/lib.mjs",
+        "server/failpoint.mjs",
+        "server/index.mjs",
+        "server/billing.mjs",
+        "server/stock.mjs",
+        "server/gl.mjs"
+      ],
+      "symbols": [
+        "withTx",
+        "inTransaction",
+        "openDb",
+        "migrate",
+        "hit",
+        "postJournal",
+        "takePayment",
+        "deduct"
+      ],
+      "verification": "test/atomicity-test.mjs injected-failure scenarios; pressure harness integrity verifier 23/23 at 100 workers 60 min; capacity tests 40-320 workers all 23/23 invariants",
+      "required_changes": [
+        "Define and document single-writer ownership per database file (one server process owns writes; no network share); reject or document multi-process access",
+        "SQLITE_BUSY retry/backoff policy and lock-wait telemetry (busy_timeout alone is not observable)",
+        "Long-transaction guard (max transaction budget, report/export queries outside write transactions)",
+        "WAL checkpoint monitoring and maintenance window (backup, migration, VACUUM)",
+        "Migration safety: pre-migration snapshot + explicit backup gate + only-forward policy documented",
+        "Crash-recovery test in service mode (kill -9 during write, restart, integrity + invariants)",
+        "Concurrency tests for every new server mutation path"
+      ],
+      "dependencies": [
+        "SV-09",
+        "SV-17",
+        "SV-19"
+      ],
+      "security_data_integrity": "Core transactional integrity is strong and proven under synthetic load. Server-specific gaps: no lock instrumentation/retry policy, no checkpoint policy, migrations run automatically at startup with no snapshot, and multi-process access to one file is neither supported by design nor blocked. Remote clients must never open the SQLite file; only the API.",
+      "acceptance": [
+        "Single-writer policy encoded in startup/config (DB path on local disk, lock file or documented single process)",
+        "Busy/lock metrics exported and asserted non-zero-free under load",
+        "Kill -9 during active writes then restart yields 23/23 invariants",
+        "Migration run refuses without a verified pre-migration snapshot"
+      ],
+      "stage": "S1",
+      "stageBeforeSecurityAmendment": "S1"
+    },
+    {
+      "id": "SV-09",
+      "domain": "Hospital isolation and future tenant boundaries",
+      "status": "MISSING",
+      "existing": "Single-hospital deployment. Zero hospital_id/tenant_id/facility_id columns across 142 tables; one facility profile from data/facility.json with VH_TZ env fallback; global MRN/accession/invoice sequences; single company/GL profile; audit/threads/stock shared globally.",
+      "evidence": [
+        "docs/baseline/server-s0-baseline.json (tenantOrHospitalScopedColumns 0)",
+        "server/patients.mjs",
+        "server/scheduling.mjs",
+        "db/schema/*.sql",
+        "server/gl.mjs"
+      ],
+      "source": [
+        "server/config.mjs",
+        "server/patients.mjs",
+        "server/scheduling.mjs",
+        "db/schema/v1.sql",
+        "db/schema/v50.sql"
+      ],
+      "symbols": [
+        "facilityProfile",
+        "hospitalTimezone",
+        "registerPatient"
+      ],
+      "verification": "Column search over fresh v51 schema returns 0 tenant-like columns; no isolation test exists",
+      "required_changes": [
+        "Owner decision: one database per hospital (deployment boundary) vs tenant column in a shared database. Recommend one database per hospital for S1-S8 because SQLite is single-writer and the codebase has no tenant scope.",
+        "Even under one-DB-per-hospital, make the boundary explicit: instance identifier in config/health/audit, refuse startup if DB instance id mismatches configured hospital id, backup/restore scoped per hospital",
+        "If shared multi-hospital later: mandatory hospital scope on every query, composite unique keys, row-level enforcement tests, and a database engine change review (ADR-001)",
+        "Document data-export and isolation test procedure"
+      ],
+      "dependencies": [
+        "SV-05",
+        "SV-06",
+        "SV-08"
+      ],
+      "security_data_integrity": "No tenant guard exists in code; a future accidental multi-hospital insert into one DB would mix records with no boundary. Document storage and backups are also single-instance.",
+      "acceptance": [
+        "Written isolation model approved with hospital/instance identifier in config and /api/health",
+        "Startup refuses mismatched hospital identity",
+        "Isolation test proves two independently deployed instances share nothing (DB, documents, sessions, audit)",
+        "Decision recorded in an ADR"
+      ],
+      "stage": "S2",
+      "stageBeforeSecurityAmendment": "S3"
+    },
+    {
+      "id": "SV-10",
+      "domain": "Central document and image storage",
+      "status": "PARTIAL",
+      "existing": "Patient documents stored content-addressed on server-local disk (filename SHA-256 + extension under VH_DOCUMENTS_DIR or repoRoot/data/documents), metadata in patient_document, MIME allowlist (pdf/jpg/png/txt), 2 MB cap, atomic tmp+rename, mode 0600, SHA-256 verified on read (500 integrity_failure on mismatch), duplicate detection per patient, soft delete, audit upload/read/delete. Images: imaging study metadata and structured reports only (no pixel data, no DICOM).",
+      "evidence": [
+        "server/catalogue.mjs",
+        "db/schema (patient_document)",
+        "docs/parity.json PatientDocuments/Imaging",
+        "scripts/backup.mjs"
+      ],
+      "source": [
+        "server/catalogue.mjs",
+        "server/index.mjs",
+        "scripts/backup.mjs"
+      ],
+      "symbols": [
+        "saveDocument",
+        "readDocument",
+        "listDocuments",
+        "softDeleteDocument",
+        "documentsDir",
+        "MAX_DOCUMENT_BYTES",
+        "ALLOWED_MIME"
+      ],
+      "verification": "test suites cover upload/list/download/delete/hash; docs/parity.md records PARTIAL (no folders, scanner, OCR, versioning)",
+      "required_changes": [
+        "Backup script must include the documents directory with a manifest and verify hashes (currently DB only)",
+        "Central storage abstraction with server-owned root, quotas, retention policy, orphan-blob sweeper, and disk-space monitor",
+        "Streaming/multipart upload and download instead of base64 JSON where large files matter (keep 2 MB default until justified)",
+        "Virus/malware scan hook decision and audit of downloads",
+        "Versioning/folders/retention rules if required by hospital policy",
+        "DICOM/image storage separate decision under SV-13 (metadata only today)"
+      ],
+      "dependencies": [
+        "SV-17",
+        "SV-07",
+        "SV-12"
+      ],
+      "security_data_integrity": "Document bytes are not covered by the database backup, so a database restore loses every attachment (row exists, file missing -> 410). No malware scan; any logged-in uploader can fill disk (no quota); blobs are unencrypted on disk (relies on volume encryption).",
+      "acceptance": [
+        "Backup includes DB + documents with a single manifest and passes restore drill with document hash verification",
+        "Orphan and missing-blob audit reports zero issues in staging",
+        "Upload limit and disk quota enforced with clear 413/507 codes",
+        "The same document store works behind the API from browser and desktop clients"
+      ],
+      "stage": "S4",
+      "stageBeforeSecurityAmendment": "S4"
+    },
+    {
+      "id": "SV-11",
+      "domain": "Real-time department communication",
+      "status": "PARTIAL",
+      "existing": "Threaded internal messages (thread, thread_participant with last_read_id high-water mark, append-only message), membership-based authorization, direct/group/broadcast kinds, unread total, admin-only close, audit; UI department Messages view polls the REST endpoints.",
+      "evidence": [
+        "server/comms.mjs",
+        "test/comms-test.mjs",
+        "web/departments.js",
+        "db/schema/v22.sql"
+      ],
+      "source": [
+        "server/comms.mjs",
+        "server/index.mjs",
+        "web/departments.js"
+      ],
+      "symbols": [
+        "createThread",
+        "getThread",
+        "postMessage",
+        "markRead",
+        "closeThread",
+        "unreadTotal"
+      ],
+      "verification": "test/comms-test.mjs 13/13; no real-time transport test exists",
+      "required_changes": [
+        "Choose delivery mechanism for live updates (SSE over fetch-stream with polling fallback is dependency-free; WebSocket needs protocol handling) and prove multi-client delivery",
+        "Add operational alerts/notifications (critical result, new order, stock out) as system threads or a notification model",
+        "Attachments via document store if required",
+        "Notification retention/archival policy",
+        "Delivery semantics (at-least-once display, unread correctness across multiple tabs/devices)"
+      ],
+      "dependencies": [
+        "SV-12",
+        "SV-10"
+      ],
+      "security_data_integrity": "Message bodies are stored plaintext; authorization is membership-based. Live push must preserve membership checks per connection and avoid leaking thread existence. No real-time mechanism exists, so critical-result alerting is currently pull-only.",
+      "acceptance": [
+        "Two browser sessions on one server receive a message without manual refresh within an agreed latency budget",
+        "Non-participant receives 403 on list, detail, stream and send",
+        "Unread counts correct after reconnect and across two sessions",
+        "Load test with concurrent streams stays within latency budget"
+      ],
+      "stage": "S4",
+      "stageBeforeSecurityAmendment": "S4"
+    },
+    {
+      "id": "SV-12",
+      "domain": "Reliable background jobs",
+      "status": "MISSING",
+      "existing": "No product scheduler, queue or worker. server/*.mjs contains no setInterval job loop; GL sync is a manual POST /api/gl/sync that the pressure harness calls on a timer; backups are a manual script; reports execute synchronously; expiry/stock alerts and session cleanup have no scheduled driver.",
+      "evidence": [
+        "server/index.mjs (no scheduler)",
+        "scripts/mission-25.mjs (harness-owned sync cadence)",
+        "server/gl-sync.mjs",
+        "scripts/backup.mjs"
+      ],
+      "source": [
+        "server/index.mjs",
+        "server/gl-sync.mjs",
+        "scripts/backup.mjs",
+        "scripts/mission-25.mjs"
+      ],
+      "symbols": [
+        "syncLedger",
+        "pendingCounts"
+      ],
+      "verification": "Grep of server for setInterval/setTimeout finds only MLLP socket idle timeout; pressure-100.md records the harness driving 11 syncs at 10-minute cadence",
+      "required_changes": [
+        "Add a durable single-leader job runner inside the server process (table: job/run with idempotency key, attempts, lease, status; synchronous tick loop owned by the server) with an admin view",
+        "Jobs required: GL sync cadence, session/expiry cleanup, WAL checkpoint/backup schedule, stock-expiry alerts, notification dispatch, report pre-aggregation if needed",
+        "Failure policy: retry with backoff, dead-letter, alert on repeated failure, no concurrent duplicate execution across processes",
+        "Graceful shutdown waits for in-flight job or releases lease; startup resumes expired leases",
+        "Observability: last-run, duration, failures exposed on health/metrics endpoint"
+      ],
+      "dependencies": [
+        "SV-08",
+        "SV-16",
+        "SV-17"
+      ],
+      "security_data_integrity": "Financial recognition (GL) today depends on an operator or test harness calling POST /api/gl/sync; if nobody calls it, the ledger lags the subledger silently. Backups and session cleanup likewise depend on humans.",
+      "acceptance": [
+        "Job runner survives restart and runs each due job exactly-once (idempotency key proven with duplicate-trigger test)",
+        "GL sync, backup, session cleanup run on schedule without external script",
+        "Failed job is visible and retried; dead-letter recorded with audit",
+        "Job execution does not delay interactive P95 beyond the API budget"
+      ],
+      "stage": "S4",
+      "stageBeforeSecurityAmendment": "S4"
+    },
+    {
+      "id": "SV-13",
+      "domain": "External medical integrations",
+      "status": "PARTIAL",
+      "existing": "HL7 v2 inbound MLLP listener (opt-in VH_MLLP_PORT, loopback default) supporting ADT^A01/A04/A08, ORM^O01, ORU^R01 with strict validation, ACK/NACK application errors, duplicate protection by MSH-10, audit, system.hl7 interface account; HL7 parser; starter diagnosis/test catalogues; AI provider integration via vault keys. No DICOM store, no analyzer driver, no FHIR, no outbound HL7, no insurance clearinghouse.",
+      "evidence": [
+        "server/hl7/ingest.mjs",
+        "server/hl7/parser.mjs",
+        "server/mllp.mjs",
+        "start.mjs",
+        "test/hl7-test.mjs",
+        "docs/parity.json Laboratory/Imaging"
+      ],
+      "source": [
+        "server/hl7/ingest.mjs",
+        "server/hl7/parser.mjs",
+        "server/mllp.mjs",
+        "start.mjs",
+        "server/lab.mjs",
+        "server/orders.mjs"
+      ],
+      "symbols": [
+        "createMllpServer",
+        "parseMessage",
+        "ingestMessage",
+        "buildAck",
+        "addResult"
+      ],
+      "verification": "test/hl7-test.mjs 20/20 (parser, ACK, duplicates, mapping); no live device or network integration test",
+      "required_changes": [
+        "MLLP/HL7 security: TLS or restricted network, source allowlist, credentials/mTLS decision, audit of connection source",
+        "Outbound HL7 (orders/results) if required by hospital workflows",
+        "DICOM: storage of images/pixel data, modality worklist, viewer integration (currently metadata-only imaging study)",
+        "Laboratory analyzer interface (ASTM/HL7) and catalogue content strategy",
+        "Insurance claim export format verified against scope",
+        "Integration sandbox, message replay and monitoring (queue depth, rejections)"
+      ],
+      "dependencies": [
+        "SV-04",
+        "SV-10",
+        "SV-12"
+      ],
+      "security_data_integrity": "Inbound HL7 is unauthenticated plaintext on the configured interface; duplicate control-id protection exists. DICOM/PHI image storage absent means imaging remains metadata-only.",
+      "acceptance": [
+        "Interface contract tests for each message type incl. rejects and duplicates",
+        "MLLP only reachable from allowlisted hosts over approved transport",
+        "DICOM store/retrieve proven with synthetic study and hash-verified storage",
+        "Integration events audited and visible in monitoring"
+      ],
+      "stage": "S7",
+      "stageBeforeSecurityAmendment": "S7"
+    },
+    {
+      "id": "SV-14",
+      "domain": "Workstations, printing and devices",
+      "status": "PARTIAL",
+      "existing": "Browser/Electron client UI over HTTP; printing via browser @media print and CSV export; printable report templates (report_templates by kind) and treatment plan codes print; documents upload from file picker; biometrics service with pluggable adapter where shipped adapter is simulated and explicitly not certified (ZKTeco expected). No barcode reader, label printer, scanner, card reader, or local device bridge.",
+      "evidence": [
+        "web/*.js",
+        "server/administration.mjs",
+        "server/biometrics.mjs",
+        "docs/parity.json PatientDocuments/Biometrics",
+        "test/medical-k-test.mjs"
+      ],
+      "source": [
+        "web/departments.js",
+        "web/app.js",
+        "server/administration.mjs",
+        "server/biometrics.mjs",
+        "server/catalogue.mjs"
+      ],
+      "symbols": [
+        "reportTemplates",
+        "saveReportTemplate",
+        "enroll",
+        "identify",
+        "createSimulatedAdapter"
+      ],
+      "verification": "Packaged harness proves UI flows inside Electron; no physical device was exercised; biometrics tests use the simulated adapter",
+      "required_changes": [
+        "Define workstation bridge contract for devices that cannot be reached from a browser/remote client (scanner as file upload may suffice; label/barcode printers via browser print or local agent; biometric reader via local agent or network SDK)",
+        "Print layouts for prescription, invoice, report, labels with tested page sizes/paper and audit of print actions where legally required",
+        "Remote-client printing path (Chromium print dialog on the client machine)",
+        "Session/device binding for shared workstations if required (kiosk mode, auto-lock)",
+        "Biometric device certification plan; never claim simulated adapter as hardware certification",
+        "Scanned document import workflow (scanner -> file picker or bridge -> document store)"
+      ],
+      "dependencies": [
+        "SV-03",
+        "SV-10",
+        "SV-13"
+      ],
+      "security_data_integrity": "A local bridge that talks to hardware must not become a bypass of server authorization or a second data path; all writes stay through the API. Biometric templates are encrypted server-side and never returned; identification grants no access.",
+      "acceptance": [
+        "Documented device matrix (supported / simulated / unsupported) with evidence per row",
+        "Prescription, invoice, report and label print verified from a remote browser client",
+        "If a bridge exists, it authenticates to the server with a scoped device credential and every read/write is audited",
+        "No claim of physical hardware certification without a device test record"
+      ],
+      "stage": "S7",
+      "stageBeforeSecurityAmendment": "S7"
+    },
+    {
+      "id": "SV-15",
+      "domain": "Hospital and server administration",
+      "status": "PARTIAL",
+      "existing": "User accounts via scripts/create-user.mjs; GET /api/users and POST /api/users/:id/password-reset; self-service MFA enrolment/disable; facility profile (name, timezone) from data/facility.json + VH_TZ; audit viewer (last 200 rows) for audit.read; external medics, report templates, tariffs, company profile, GL mappings/periods, wards/beds, stock locations, work hours/holidays. No admin console for server operations.",
+      "evidence": [
+        "scripts/create-user.mjs",
+        "server/index.mjs staff routes",
+        "server/administration.mjs",
+        "server/scheduling.mjs facilityProfile",
+        "server/gl.mjs setMapping",
+        "docs/PRODUCTION.md"
+      ],
+      "source": [
+        "scripts/create-user.mjs",
+        "server/index.mjs",
+        "server/administration.mjs",
+        "server/scheduling.mjs",
+        "server/company.mjs",
+        "server/gl.mjs",
+        "server/secrets.mjs"
+      ],
+      "symbols": [
+        "users",
+        "resetPassword",
+        "facilityProfile",
+        "setMapping",
+        "closePeriod",
+        "startLedger",
+        "setExternalMedicActive"
+      ],
+      "verification": "Suites cover individual administration services; no end-to-end admin workflow or server operations console exists",
+      "required_changes": [
+        "Administrator UI/API for user lifecycle (create, disable, role/profile change, MFA reset, session revoke), department/ward setup, facility settings, backup/restore status",
+        "Server administration surface: service status, version/build identity, health, disk usage, job status, backup history, maintenance mode, restart/stop instructions",
+        "First-run bootstrap flow for a clean server install (no CLI-only onboarding; create-user CLI may remain)",
+        "Configuration validation report on startup and admin view",
+        "Audit query/filter/export for administrators with integrity statement"
+      ],
+      "dependencies": [
+        "SV-05",
+        "SV-06",
+        "SV-16",
+        "SV-18"
+      ],
+      "security_data_integrity": "Administration is currently CLI-plus-endpoints scattered across modules; account lifecycle depends on files and scripts. No audit of many admin actions paths? (audit exists in services). Disk/backup operations are invisible to the admin.",
+      "acceptance": [
+        "An administrator can complete user onboarding, password/MFA reset, department setup and health inspection from the browser UI with audit rows",
+        "Clean-machine first-run creates the first admin without editing files",
+        "Admin actions require explicit permissions and are audited"
+      ],
+      "stage": "S5",
+      "stageBeforeSecurityAmendment": "S5"
+    },
+    {
+      "id": "SV-16",
+      "domain": "Monitoring, logs, metrics and alerts",
+      "status": "PARTIAL",
+      "existing": "Structured JSON-lines logger (t): level, msg, fields; one line per HTTP request with method, path (no query), status, duration ms, actor id; errors >=500 logged with 4-line stack excerpt; /api/ready reports db + migration version; /api/health reports ok, AI provider metadata and (authenticated) row counts; startup logs disk-encryption policy; operation profiling done by external Node CPU profiler during pressure tests.",
+      "evidence": [
+        "server/log.mjs",
+        "server/index.mjs health/ready routes",
+        "start.mjs",
+        "docs/baseline/pressure-100.md profile section"
+      ],
+      "source": [
+        "server/log.mjs",
+        "server/index.mjs",
+        "start.mjs",
+        "scripts/mission-25.mjs"
+      ],
+      "symbols": [
+        "createLogger",
+        "log.request",
+        "createServer"
+      ],
+      "verification": "Logger exercised in every suite; no metrics endpoint, alert rule or log-rotation test exists",
+      "required_changes": [
+        "Metrics endpoint (counters, latency histogram, process memory, DB size/WAL size, active sessions, job status, lock/busy counts, backup age) in a zero-dependency format (JSON or Prometheus text)",
+        "Log destination and rotation for service mode (file path, size/age rotation, retention) separate from stdout; request-id correlation",
+        "Alert thresholds and notification channel (disk space, backup failure, job failure, repeated 500, login lockouts, encryption policy override, service down) with documented escalation",
+        "Health/readiness split (liveness vs readiness; DB check with timeout; no heavy queries)",
+        "Audit/log integrity: restrict file permissions, document retention, ensure no PHI in logs",
+        "Dashboards/runbook for operator"
+      ],
+      "dependencies": [
+        "SV-12",
+        "SV-17",
+        "SV-21"
+      ],
+      "security_data_integrity": "No alerting means disk-full, backup failure, job failure or repeated auth failures are silent. VH_LOG_DIR is passed by Electron but server/log.mjs writes only to stdout/stderr; service mode needs a real sink. Health endpoint exposes row counts to any authenticated user.",
+      "acceptance": [
+        "Metrics endpoint returns the defined metric set with documented names",
+        "Alerts fire in a staged failure drill (disk threshold, backup failure, job failure)",
+        "Logs rotate, are permission-restricted, and contain no patient names or secrets",
+        "Readiness probe fails when DB is unavailable and recovers"
+      ],
+      "stage": "S5",
+      "stageBeforeSecurityAmendment": "S5"
+    },
+    {
+      "id": "SV-17",
+      "domain": "Backup, restoration and disaster recovery",
+      "status": "PARTIAL",
+      "existing": "scripts/backup.mjs takes a consistent VACUUM INTO snapshot (WAL included, server may keep running), opens the copy read-only, runs pragma integrity_check, records SHA-256 manifest + JSON sidecar with row counts and schema version, prunes only its own old copies (--keep N default 14). Restore procedure documented (stop server, copy snapshot, verify), scripts/verify-restore.mjs and scripts/checkpoint-verify.mjs exist, early restore drills recorded (P8-P11-00) in docs/BACKUP-RECOVERY-REGISTER.md.",
+      "evidence": [
+        "scripts/backup.mjs",
+        "docs/BACKUP-RECOVERY-REGISTER.md",
+        "docs/ADR-001-database.md",
+        "docs/baseline/restore-verification-p8.json",
+        "scripts/verify-restore.mjs",
+        "scripts/checkpoint-verify.mjs"
+      ],
+      "source": [
+        "scripts/backup.mjs",
+        "scripts/verify-restore.mjs",
+        "scripts/checkpoint-verify.mjs",
+        "docs/BACKUP-RECOVERY-REGISTER.md"
+      ],
+      "symbols": [
+        "VACUUM INTO",
+        "pragma integrity_check",
+        "sha256 manifest"
+      ],
+      "verification": "Backup script prints verified integrity and counts; restore drills recorded for P8/P11-00 (older schema versions); no current server-edition restore drill",
+      "required_changes": [
+        "Include documents directory in the backup (manifest + hashes) and verify on restore; include configuration (facility.json, non-secret config) and secret-handling procedure",
+        "Encrypt backups at rest or require protected destination",
+        "Scheduling and off-host/protected destination (job runner), retention policy and restore-point cadence (define RPO) and measured RTO",
+        "Automated restore verification (isolated restore to scratch path, integrity_check, row/hash counts, smoke test) on a schedule and in the release gate",
+        "Distinguish archive integrity from operational restoration in evidence (restore must be performed, not inferred)",
+        "Document point-in-time limits (no WAL archiving) and maintenance-window full backup for migrations",
+        "Test restore of a database with heavy historical volume"
+      ],
+      "dependencies": [
+        "SV-10",
+        "SV-12",
+        "SV-18",
+        "SV-21"
+      ],
+      "security_data_integrity": "Backups hold full PHI and financial data unencrypted; documents are not backed up at all; no off-host copy or schedule. A successful archive check is not a restoration — current evidence predates the present schema and server mode.",
+      "acceptance": [
+        "Nightly scheduled backup includes DB + documents, hashes verified, stored encrypted on protected destination",
+        "Quarterly/automated isolated restore drill from the latest backup passes integrity_check, matching counts, document hash check and smoke workflow",
+        "RPO and RTO written and measured",
+        "Restore from a migration-boundary backup documented and tested"
+      ],
+      "stage": "S6",
+      "stageBeforeSecurityAmendment": "S6"
+    },
+    {
+      "id": "SV-18",
+      "domain": "Installation, migration and updates",
+      "status": "PARTIAL",
+      "existing": "51 forward-only transactional migrations (db/schema/v1..v51) tracked in schema_migration, applied at startup by migrate(); each file runs in begin/commit and a failure rolls back; migrations are idempotent; production first-run via create-user script and refuses to seed demo data; zero-dependency file-copy deployment; Electron portable/unpacked build at F:\\VH-dist\\win-unpacked deployed to F:\\VH-portable-test with bundled Node runtime F:\\VH-runtime\\node.",
+      "evidence": [
+        "db/lib.mjs",
+        "db/schema/*.sql",
+        "docs/PRODUCTION.md",
+        "package.json build config",
+        "docs/PRODUCT-STATUS.md section G"
+      ],
+      "source": [
+        "db/lib.mjs",
+        "db/schema",
+        "start.mjs",
+        "scripts/create-user.mjs",
+        "package.json",
+        "desktop/main.cjs"
+      ],
+      "symbols": [
+        "migrate",
+        "migrationFiles",
+        "openDb"
+      ],
+      "verification": "53/53 suites build temp DBs by migrating from v1; fresh migration counted 51 files -> 142 tables; no clean-machine server install test; dev DB is at v42 vs v51 source",
+      "required_changes": [
+        "Server distribution for Windows and Linux (service unit, data directories, service account, install/uninstall scripts or package)",
+        "Remove external F:/VH-runtime dependency from shipped server builds or document a bundled runtime per platform",
+        "Installer/signing decision (winCodeSign symlink block); accept zip/unpacked or obtain signing",
+        "Update mechanism with version identity, release notes and rollback procedure; startup refuses an older binary against a newer schema",
+        "Pre-migration snapshot check and migration dry-run/report",
+        "Clean-machine installation and upgrade/rollback evidence on both target OS families",
+        "Synchronise development database to v51 (separate maintenance step, not S0)"
+      ],
+      "dependencies": [
+        "SV-02",
+        "SV-17",
+        "SV-22"
+      ],
+      "security_data_integrity": "Migrations are atomic per file but forward-only with no automatic pre-snapshot; a failed later migration leaves a partially upgraded chain (each earlier file committed). Development DB drift (v42) shows the risk of not tracking per-install version. Packaging currently copies a desktop dev-mode app.",
+      "acceptance": [
+        "Clean VM install (Windows and Linux) from documented media produces a working server with HTTPS front, admin login and empty production DB",
+        "Upgrade from a snapshot of the previous release migrates idempotently, then rollback restores the pre-upgrade DB and serves",
+        "Version/build identity visible via health endpoint and admin UI",
+        "Installer or signed package available, or the unpacked/zip limitation is explicitly accepted"
+      ],
+      "stage": "S6",
+      "stageBeforeSecurityAmendment": "S6"
+    },
+    {
+      "id": "SV-19",
+      "domain": "Performance and scalability",
+      "status": "PARTIAL",
+      "existing": "Pressure harness scripts/mission-25.mjs (role-shaped journeys, N sessions, shared DB, warmup, invariants). TEST-005 on build 658c38f: 100 virtual employees, 10 actions/min each, 60 min -> 60,027 actions, 55,214 ok, 4,813 correct 409, 0 transport faults, P50 8.5 ms, P95 180.8 ms, P99 350.2 ms, max 978.5 ms, RSS 262 MB, DB +34.34 MB, 20,867 journals balanced, 23/23 invariants, 57.7% idle in CPU profile. Capacity campaigns P10: 40/80/160/320 workers, flat 83-87 req/s, p95 rising 1.59 s -> 17.2 s, 31 client failures at 320, integrity 23/23 everywhere. PERF-01 budgets PASS (read 7 ms, write 6-8 ms, sign-in 258-361 ms).",
+      "evidence": [
+        "docs/baseline/pressure-100.md",
+        "docs/baseline/pressure-100.json",
+        "docs/baseline/pressure-100-verify.json",
+        "docs/ADR-001-database.md",
+        "docs/CERTIFICATION.md",
+        "docs/PERF.md",
+        "scripts/mission-25.mjs"
+      ],
+      "source": [
+        "scripts/mission-25.mjs",
+        "scripts/stress.mjs",
+        "scripts/perf-bench.mjs",
+        "scripts/verify-stress.mjs",
+        "server/gl-sync.mjs",
+        "server/gl.mjs"
+      ],
+      "symbols": [
+        "syncLedger",
+        "postJournal",
+        "withTx",
+        "resolveSession"
+      ],
+      "verification": "TEST-005 evidence files present and verified 23/23; measured in-process loopback topology; host i3-4170 4 threads 8 GB Win10",
+      "required_changes": [
+        "TEST-006 (not yet run): 200 concurrent browser sessions against a separately hosted server over a real network with TLS/proxy, latency injection and interruption, sustained + spike + extended endurance, seeded large historical database, document transfer, financial reporting, mixed legitimate/adversarial (rate-limited, oversized body, slowloris-like) clients, restart/recovery mid-run",
+        "Keep provisional targets: ordinary API P95 < 500 ms and zero transport failures at the certified workload; preserve 23/23 invariants",
+        "Capacity plan per server hardware class and per deployment shape; document the single-writer envelope and scale-up choices (more processes? Postgres per ADR-001) only if measured necessary",
+        "Measure backup/migration/restore impact and GL sync cadence under real historical volume",
+        "Add client-side timing instrumentation and server-side metrics for production SLO monitoring"
+      ],
+      "dependencies": [
+        "SV-08",
+        "SV-04",
+        "SV-12",
+        "SV-20"
+      ],
+      "security_data_integrity": "TEST-005 certifies backend transactional correctness and latency for 100 synthetic sessions in one process over loopback; it does not certify networked browser operation, 200 users, or large historical data. No invariant was broken at any measured level.",
+      "acceptance": [
+        "TEST-006 executed with independent browser clients; results recorded in docs/baseline with pass/fail against P95 < 500 ms and zero transport failures",
+        "23/23 invariants hold after restart and recovery scenarios",
+        "Endurance run shows no memory/latency drift",
+        "Capacity statement limited to the measured hardware and topology"
+      ],
+      "stage": "S8",
+      "stageBeforeSecurityAmendment": "S8"
+    },
+    {
+      "id": "SV-20",
+      "domain": "Security certification",
+      "status": "MISSING",
+      "existing": "Internal security test suite (secret-pattern scan, config refusal gates, MITM/CSRF/role assertions across suites), structured threat model not previously produced, no SAST/SCA/DAST pipeline, no fuzzing, no ASVS verification record, no independent penetration test, no vulnerability disclosure process.",
+      "evidence": [
+        "test/security-test.mjs",
+        "test/auth-test.mjs",
+        "test/mfa-test.mjs",
+        "docs/SECRETS.md",
+        "docs/CERTIFICATION.md (capacity only)"
+      ],
+      "source": [
+        "test/security-test.mjs",
+        "docs/SECRETS.md",
+        "scripts/acceptance-gate.mjs"
+      ],
+      "symbols": [
+        "security suite",
+        "acceptance gate"
+      ],
+      "verification": "Internal suites only; no external assessment evidence exists",
+      "required_changes": [
+        "Adopt the ASVS 4.0.3 applicability matrix in the blueprint; record per-item evidence at each stage",
+        "Continuous security checks in every stage gate: SAST, secret scan, SCA (build tooling), DAST baseline on isolated instance, API security tests (OWASP API Top 10 mapped), business-logic/authorization test matrices, fuzzing of parsers/upload/report filters",
+        "Threat model maintained per release with STRIDE and data-flow updates",
+        "Independent penetration test before production use, on an isolated environment with written scope and no public exposure",
+        "Finding register with severity, remediation, retest evidence; no certification claim without external evidence",
+        "Dependency/vulnerability response policy (Electron devDependencies and bundled Node runtime versions)"
+      ],
+      "dependencies": [
+        "SV-04",
+        "SV-06",
+        "SV-07",
+        "SV-19"
+      ],
+      "security_data_integrity": "No external assurance exists today. Certification must cover patient-record access, financial manipulation, privilege escalation, file upload/path traversal, session security and multi-hospital isolation if adopted.",
+      "acceptance": [
+        "ASVS checklist has no unverified High/L2 applicable items for the release scope",
+        "SAST/secret/SCA/DAST all green with zero high findings",
+        "Independent penetration test completed with all high/critical findings closed and retested",
+        "Threat model and security test plan versioned in docs/"
+      ],
+      "stage": "S8",
+      "stageBeforeSecurityAmendment": "S8"
+    },
+    {
+      "id": "SV-21",
+      "domain": "Operational reliability and resilience",
+      "status": "PARTIAL",
+      "existing": "Graceful signal handling (SIGTERM/SIGINT stop accepting, 10 s timeout, exit 1 on hang); createServer.close truncates WAL checkpoint and closes DB; uncaughtException logged and exit 1; unhandledRejection logged; production config refusal; disk encryption refusal; WAL crash recovery; failpoint atomicity suite; pressure tests show 0 transport faults and 23/23 invariants; app-level single-instance lock in Electron desktop only.",
+      "evidence": [
+        "start.mjs",
+        "server/index.mjs close()",
+        "server/diskcheck.mjs",
+        "db/tx.mjs",
+        "test/atomicity-test.mjs",
+        "docs/baseline/pressure-100-verify.json"
+      ],
+      "source": [
+        "start.mjs",
+        "server/index.mjs",
+        "server/diskcheck.mjs",
+        "desktop/main.cjs",
+        "db/lib.mjs"
+      ],
+      "symbols": [
+        "createServer close",
+        "withTx",
+        "evaluateDiskPolicy"
+      ],
+      "verification": "Shutdown and atomicity covered by service tests; no service-manager restart, kill -9 recovery, or maintenance-mode drill on the server edition",
+      "required_changes": [
+        "Supervised service (Windows Service + systemd) with restart-on-failure, start limits, and log integration; dedicated least-privilege service account",
+        "Liveness/readiness endpoints wired to the service manager and proxy; maintenance/drain mode",
+        "Crash-recovery drill (kill -9 under write load, restart, verify integrity and resume); disk-full behaviour and cleanup procedure",
+        "Single-instance lock for the server process against the DB (prevent accidental two-process writes)",
+        "Config validation report and fail-closed startup; automatic pre-start snapshot or refusal when migration needed without backup",
+        "Runbook: start/stop/restart, restore, certificate renewal, disk expansion, clock/timezone, key rotation",
+        "No single point of failure claim without HA design; state the single-process limitation explicitly"
+      ],
+      "dependencies": [
+        "SV-02",
+        "SV-08",
+        "SV-16",
+        "SV-17"
+      ],
+      "security_data_integrity": "No supervisor today means a crash stays down until a person restarts it. Startup refusal due to unproven disk encryption on a service account could look like a crash loop. Kill -9 recovery is supported by WAL but not yet proven in server mode; multiple server processes sharing one DB file are not locked out.",
+      "acceptance": [
+        "Service auto-restarts after crash and reports healthy; stop drains cleanly within 10 s",
+        "kill -9 under load then restart preserves invariants 23/23 and no lost acknowledged writes",
+        "Second server process pointed at the same DB refuses to start",
+        "Runbook executed once end-to-end with timings recorded"
+      ],
+      "stage": "S5",
+      "stageBeforeSecurityAmendment": "S5"
+    },
+    {
+      "id": "SV-22",
+      "domain": "Final server distribution",
+      "status": "MISSING",
+      "existing": "Windows Electron desktop distribution only: electron-builder --win dir --publish never to F:\\VH-dist\\win-unpacked, deployed by copy to F:\\VH-portable-test; bundled Node 22 from external F:\\VH-runtime\\node via extraResources; portable target configured; code-signing/installer blocked by winCodeSign symlink privilege error; no server-edition package, no Linux package, no service definition, no signed artifacts, no version endpoint.",
+      "evidence": [
+        "package.json build",
+        "desktop/main.cjs",
+        "docs/PRODUCT-STATUS.md section G",
+        "docs/PRODUCTION.md",
+        "F:\\VH-dist and F:\\VH-portable-test inspection"
+      ],
+      "source": [
+        "package.json",
+        "desktop/main.cjs",
+        "start.mjs",
+        "scripts/backup.mjs"
+      ],
+      "symbols": [
+        "build.files",
+        "extraResources",
+        "startServer"
+      ],
+      "verification": "Packaged desktop app verified by harness scenarios; no server edition artifact exists",
+      "required_changes": [
+        "Define server package contents (app tree, bundled Node runtime per OS, service definition, config template, backup/restore scripts, docs, sample systemd unit/Windows Service XML)",
+        "Build and release pipeline producing versioned artifacts for Windows Server and Linux with checksums; sign if certificate available",
+        "Post-install verification script (config validation, readiness, encryption policy, admin bootstrap)",
+        "Remote-client desktop build mode (or document browser-only client) and confirm no dev credentials/vault in artifacts",
+        "Versioning policy and support matrix; upgrade and rollback procedure tied to SV-18",
+        "Final acceptance run on clean machines with TEST-006 evidence and restored backup"
+      ],
+      "dependencies": [
+        "SV-02",
+        "SV-18",
+        "SV-19",
+        "SV-20"
+      ],
+      "security_data_integrity": "Current portable desktop artifact includes a data directory with dev-credentials.txt and dev.vault and runs dev.mjs with dev-mode settings; it must not be repurposed as a server distribution. Server artifacts must exclude dev files and expose only configured ports behind TLS.",
+      "acceptance": [
+        "Versioned server artifacts for both OS targets with checksums and documented contents",
+        "Clean-machine install from artifact passes post-install verification and TEST-006 smoke",
+        "Artifact contains no dev credentials/vault/tests that expose secrets",
+        "Release notes and rollback verified"
+      ],
+      "stage": "S8",
+      "stageBeforeSecurityAmendment": "S8"
+    }
+  ],
+  "securitySequencing": {
+    "authority": "VH-SERVER-INIT-001 S0 addendum — Security Sequencing (2026-12-15)",
+    "baseline": "docs/VH-SEC-BASELINE-001.md",
+    "amendment": "docs/SERVER-001-MASTER-BLUEPRINT.md §18.4",
+    "supersedes": "stage order in docs/SERVER-001-MASTER-BLUEPRINT.md §13 (retained as pre-amendment record)",
+    "stageNames": {
+      "S1": "Shared-core security remediation",
+      "S2": "Shared-core security completion + server foundation",
+      "S3": "Network edge, remote sessions, browser access",
+      "S4": "Central data services, jobs and communication",
+      "S5": "Administration, observability, service supervision",
+      "S6": "Backup, DR, installation and updates",
+      "S7": "Integrations and workstations",
+      "S8": "Verification, certification and distribution"
+    },
+    "rules": [
+      "S1 covers all INHERITED-CORE findings mapping to P0 controls; no server networking is scheduled before S1 is verified complete.",
+      "Server networking (gateway, remote sessions, browser access) starts in S3.",
+      "SERVER-NEW controls are built inside the stage that creates the feature.",
+      "INHERITED-DESKTOP findings live on the desktop hardening list and block server stages only when they affect connected Electron clients (SEC-20).",
+      "Every shared-core fix must pass the existing desktop regression registry (53 suites / 638 assertions plus packaged desktop scenario re-run at the new build).",
+      "S0 classifies, evidences and sequences only; nothing was fixed."
+    ],
+    "s1Controls": [
+      "SEC-01",
+      "SEC-02",
+      "SEC-03",
+      "SEC-05",
+      "SEC-07",
+      "SEC-09",
+      "SEC-10",
+      "SEC-11",
+      "SEC-12"
+    ],
+    "findings": {
+      "inheritedCore": 22,
+      "inheritedDesktop": 2,
+      "serverNew": 9,
+      "total": 33
+    }
+  }
+}

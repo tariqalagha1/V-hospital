@@ -1,0 +1,329 @@
+{
+  "id": "VH-SERVER-INIT-001-S0-BASELINE",
+  "capturedAt": "2026-12-15",
+  "method": "read-only inspection of the working tree, git metadata, live dev database (read-only), temp migrated database, test results and acceptance gate output",
+  "changesMade": "documentation files only (docs/SERVER-001-MASTER-BLUEPRINT.md, docs/server-sv-matrix.json, docs/baseline/server-s0-baseline.json); no source, schema, data or git state changed",
+  "repository": {
+    "path": "C:\\Users\\tariq\\Documents\\VH",
+    "branch": "master",
+    "head": "8b7c3291965ede8a78cd5a4cf37d1a45d76b206d",
+    "headSubject": "harness: --ramp seconds for controlled ramp-up (test instrument only; product untouched at 658c38f)",
+    "workingTreeClean": true,
+    "porcelainLines": 0,
+    "remotes": [],
+    "benchmarkCommit": "658c38f",
+    "benchmarkIsAncestor": true,
+    "commitsSinceBenchmark": [
+      "182fb7b pressure-005 record",
+      "8b7c329 harness --ramp"
+    ],
+    "diffStatSinceBenchmark": [
+      "docs/baseline/pressure-100-verify.json",
+      "docs/baseline/pressure-100.json",
+      "docs/baseline/pressure-100.md",
+      "scripts/mission-25.mjs"
+    ],
+    "productCodeChangedSinceBenchmark": false
+  },
+  "stack": {
+    "runtime": "Node >=22.5 (host measured under v22.23.5), zero runtime npm dependencies (node:sqlite, node:http, node:crypto, global fetch)",
+    "electron": "31.7.7 (devDependencies), electron-builder 24.13.3",
+    "database": "SQLite via node:sqlite, WAL, busy_timeout 5000, foreign_keys ON",
+    "packageVersion": "0.4.0-h",
+    "packageMain": "desktop/main.cjs"
+  },
+  "sourceSize": {
+    "serverIndexLines": 2661,
+    "serverModules": 45,
+    "serverModuleLines": 12296,
+    "schemaMigrations": 51,
+    "webLines": {
+      "app.js": 1740,
+      "departments.js": 2368,
+      "boot.js": 5
+    },
+    "desktopLines": {
+      "main.cjs": 201,
+      "verify.cjs": 417,
+      "verdict.cjs": 40,
+      "preload.cjs": 15
+    },
+    "testSuites": 53
+  },
+  "database": {
+    "sourceSchemaVersion": 51,
+    "freshMigrated": {
+      "tables": 142,
+      "triggers": 76,
+      "indexes": 126
+    },
+    "devDatabase": {
+      "path": "data/vh.db",
+      "migration": 42,
+      "tables": 129,
+      "triggers": 78,
+      "indexes": 114,
+      "bytes": 1437696,
+      "patients": 8,
+      "encounters": 4,
+      "auditEvents": 150,
+      "appUsers": 8,
+      "authSessions": 63,
+      "documents": 0,
+      "glJournals": 0,
+      "documentsDirBytes": 1100000,
+      "note": "development database is 9 migrations behind the source tree"
+    },
+    "tenantOrHospitalScopedColumns": 0
+  },
+  "verification": {
+    "testResultsFile": "docs/baseline/test-results.json",
+    "ranAt": "2026-12-14T19:21:40.253Z",
+    "suites": 53,
+    "suitesPassed": 53,
+    "assertions": 638,
+    "assertionsPassed": 638,
+    "allGreen": true,
+    "npmTestScriptStale": "package.json \"test\" lists an older hardcoded suite chain; use node scripts/run-tests.mjs (npm run test:report)",
+    "acceptanceGate": {
+      "command": "node scripts/acceptance-gate.mjs",
+      "build": "69225667831d69f2",
+      "files": 114,
+      "queue": 13,
+      "verifiedRecorded": 12,
+      "outstanding": [
+        "B08"
+      ],
+      "rejectedStaleEvidence": 12,
+      "recordedStaleBuild": "2e8e62635502eba7",
+      "verdict": "FAILED",
+      "cause": "shipped-hash walker includes scripts/mission-25.mjs (test instrument and docs), so commit 8b7c329 moved the build hash and invalidated 12 packaged evidence stamps"
+    },
+    "parity": {
+      "file": "docs/parity-score.json",
+      "pct": 42.5,
+      "score": 28.5,
+      "total": 67,
+      "tally": {
+        "MATCHED": 5,
+        "ENHANCED": 6,
+        "PARTIAL": 35,
+        "MISSING": 21,
+        "UNVERIFIED": 0,
+        "BLOCKED": 0
+      }
+    },
+    "originalRequirements": {
+      "file": "docs/original-requirements.json",
+      "count": 59,
+      "statusCounts": {
+        "in_progress": 33,
+        "open": 25,
+        "accepted": 1
+      }
+    },
+    "packagedHarnessScenarios": [
+      "dashboard",
+      "chart",
+      "deposits",
+      "medication",
+      "wards",
+      "laboratory",
+      "radiology",
+      "appointments",
+      "company",
+      "nursing",
+      "tariffs",
+      "medicalB",
+      "medicalC",
+      "pharmacy",
+      "medicalD",
+      "medicalF",
+      "medicalE",
+      "accounting",
+      "suppliercredit",
+      "supplierreturn",
+      "stocktake",
+      "reports",
+      "messages",
+      "payables",
+      "procurement",
+      "banking",
+      "dispense",
+      "departments"
+    ],
+    "reverifyCommand": "node scripts/reverify-all.mjs (expects F:\\VH-portable-test, 22 scenario runs mapped to requirement evidence files)"
+  },
+  "performance": {
+    "test005": {
+      "file": "docs/baseline/pressure-100.md",
+      "json": "docs/baseline/pressure-100.json",
+      "verify": "docs/baseline/pressure-100-verify.json",
+      "workers": 100,
+      "minutes": 60,
+      "ratePerWorkerPerMinute": 10,
+      "targetActions": 60000,
+      "actions": 60027,
+      "ok": 55214,
+      "business409": 4813,
+      "transportFaults": 0,
+      "p50ms": 8.5,
+      "p95ms": 180.8,
+      "p99ms": 350.2,
+      "maxMs": 978.5,
+      "peakRssMb": 262,
+      "dbGrowthMb": 34.34,
+      "journals": 20867,
+      "journalLines": 41734,
+      "unbalanced": 0,
+      "invariantsPassed": 23,
+      "invariantsTotal": 23,
+      "ledger": {
+        "started": 201,
+        "cadenceSyncs": 11,
+        "finalPosted": 0
+      },
+      "host": {
+        "cpu": "Intel(R) Core(TM) i3-4170",
+        "threads": 4,
+        "ramMb": 8151,
+        "os": "Windows 10 19045",
+        "node": "v22.23.5"
+      },
+      "testedTopology": "single Node process hosting server and harness, 100 authenticated HTTP sessions over 127.0.0.1 loopback, synthetic journeys, GL sync triggered by harness timer every 10 minutes",
+      "notTested": [
+        "independent browser clients",
+        "LAN/WAN network latency or interruption",
+        "TLS/reverse proxy",
+        "seeded historical database",
+        "TEST-006 (200 concurrent users)"
+      ]
+    },
+    "capacity": {
+      "file": "docs/ADR-001-database.md",
+      "levels": [
+        40,
+        80,
+        160,
+        320
+      ],
+      "note": "P10 capacity runs: flat ~83-87 req/s throughput, p95 1.6s at 40 workers rising to 17.2s at 320; 31 client failures at 320; 23/23 invariants at all levels; certified level under CBC-01 thresholds is 40 workers, revised projection not yet rerun after GL optimisation"
+    }
+  },
+  "packaging": {
+    "dist": "F:\\VH-dist\\win-unpacked",
+    "deployedCopy": "F:\\VH-portable-test",
+    "bundledNode": "F:\\VH-runtime\\node (extraResources -> resources/node)",
+    "buildCommand": "npx electron-builder --win dir --publish never",
+    "signAndEditExecutableBlocked": "winCodeSign symbolic-link privilege failure; unpacked application is the delivery vehicle; no installer",
+    "packagedEntry": "desktop/main.cjs spawns bundled node running dev.mjs with VH_COOKIE_SECURE=0 and dev-mode server options",
+    "packagedDataDir": "%LOCALAPPDATA%\\VH Hospital Manager\\data",
+    "packagedDataInspection": "F:\\VH-portable-test\\resources\\app\\data contains dev.vault and dev-credentials.txt (development artefacts written by dev.mjs into its cwd data dir)"
+  },
+  "documentationDrift": [
+    "docs/TASK-STATE.md still reports schema v27 and 29 suites; HEAD is v51 and 53 suites",
+    "docs/PRODUCT-STATUS.md reports schema v29 / 32 suites / build 31ac4defdfa8341c",
+    "docs/PARITY.md and docs/parity-score.json agree at 42.5% (28.5/67)",
+    "docs/MASTER-PLAN.md frozen at 2026-11-28 / v11"
+  ],
+  "hm7Reconstruction": {
+    "spec": "docs/hm7/RECON-001-ORIGINAL-SPECIFICATION.md",
+    "baselineCommitCited": "1724249",
+    "assembliesInventoried": 11,
+    "formsGrammar": "recovered from shipped Content*.xml (150 fields)",
+    "reportTemplates": 86,
+    "moduleVersions": 10,
+    "runtimeCapture": "blocked: HM7 runs High-integrity under Win10 profile; consent.exe/UIPI refusal; needs owner participation",
+    "observedBehaviourClaims": 0,
+    "registries": [
+      "docs/hm7/recon-modules.json",
+      "docs/hm7/module-inventory.json",
+      "docs/hm7/schema-map.json",
+      "docs/original-requirements.json"
+    ]
+  },
+  "s0Amendment": {
+    "name": "VH-SERVER-INIT-001 S0 ADDENDUM — SECURITY SEQUENCING",
+    "date": "2026-12-15",
+    "securityBaseline": "docs/VH-SEC-BASELINE-001.md",
+    "controls": 28,
+    "findings": {
+      "INHERITED_CORE": 22,
+      "INHERITED_DESKTOP": 2,
+      "SERVER_NEW": 9,
+      "total": 33
+    },
+    "revisedStageOrder": [
+      "S1 shared-core security remediation",
+      "S2 shared-core completion + server foundation",
+      "S3 network edge/remote sessions/browser access",
+      "S4 central data services",
+      "S5 administration/observability/services",
+      "S6 backup/DR/install/updates",
+      "S7 integrations/workstations",
+      "S8 verification/certification/distribution"
+    ],
+    "fixesApplied": "none (S0 classification and documentation only)"
+  },
+  "s0Closure": {
+    "date": "2026-12-15",
+    "authority": "VH-SERVER-INIT-002 (v2) sections A/B/C",
+    "reconciliation": {
+      "referencedFile": "VH-Security-Target-Baseline.md",
+      "status": "NOT_FOUND",
+      "searched": [
+        "docs/",
+        "Documents",
+        "Desktop",
+        "Downloads",
+        "composer-pastes",
+        "hermes cache (maxdepth 4-5)"
+      ],
+      "action": "A1-A3 stopped per A0; no control definitions created or substituted; blueprint and matrix references left unreconciled"
+    },
+    "headAtClosure": "4d10441",
+    "headAtBaseline": "8b7c329",
+    "commitsSinceBaseline": [
+      "4d10441 pressure-006 (pressure-200.{json,md,verify.json})"
+    ],
+    "productCodeChangedSinceBaseline": false,
+    "gateAtClosure": {
+      "verdict": "FAILED",
+      "reason": "12 stale evidence (build 2e8e6263 vs 69225667) + B08 open",
+      "baseline": "53/53 suites, 638/638 assertions green"
+    },
+    "pressure200": {
+      "file": "docs/baseline/pressure-200.md",
+      "title": "TEST-006 — 200 concurrent employees 60 min in-process capacity ceiling probe",
+      "build": "658c38f",
+      "offered": 118300,
+      "succeeded": 95755,
+      "business409": 11814,
+      "transportFaults": 10731,
+      "transportFaultPct": 9.07,
+      "p95ms": 7692,
+      "rssPeakMb": 351.5,
+      "invariants": "23/23",
+      "verdict": "not certified at 200 users; 100 users / 1000 actions per min is last fully clean point"
+    },
+    "capacityTranslation": {
+      "status": "PROPOSED until networked TEST-006",
+      "assumedReqPerUserPerMin": {
+        "registrar": 8,
+        "physician": 10,
+        "nurse": 12,
+        "pharmacist": 8,
+        "lab": 6,
+        "billing": 8,
+        "admin": 4
+      },
+      "blendedMixWeightedReqPerMin": 9.5,
+      "cleanPointUsersAt1000PerMin": 105,
+      "ceilingPointUsersAt1938PerMin": 204
+    },
+    "ownerDecisionsRecorded": "D1-D10 in docs/SERVER-001-MASTER-BLUEPRINT.md section 19.5",
+    "verdictFixedFormat": "docs/SERVER-001-MASTER-BLUEPRINT.md section 19.2",
+    "auditTrail": "docs/SERVER-001-MASTER-BLUEPRINT.md section 19.3",
+    "s1Started": false
+  }
+}

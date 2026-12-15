@@ -68,6 +68,7 @@ export const SUITES = [
   ['api', 'test/api-test.mjs'],
   ['baseline guard', 'test/baseline-guard-test.mjs'],
   ['s1 packaging guard', 'test/s1-packaging-guard-test.mjs'],
+  ['s1 mode', 'test/s1-mode-test.mjs'],
 ];
 
 /**

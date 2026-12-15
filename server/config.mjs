@@ -7,18 +7,42 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const bool = (v, fallback) => (v == null ? fallback : ['1', 'true', 'yes', 'on'].includes(String(v).toLowerCase()));
 
 export function loadConfig(env = process.env) {
-  const production = env.NODE_ENV === 'production';
+  const problems = [];
+  const rawMode = env.VH_MODE == null ? '' : String(env.VH_MODE).trim().toLowerCase();
+  const MODES = ['development', 'desktop', 'server', 'test'];
+  let mode = rawMode;
+  if (mode && !MODES.includes(mode)) {
+    problems.push(`VH_MODE must be one of ${MODES.join('|')} (got "${rawMode}").`);
+    mode = 'server';
+  }
+  if (!mode) {
+    if (env.NODE_ENV === 'production') {
+      problems.push(`VH_MODE must be explicitly set to ${MODES.join('|')} in production (NODE_ENV alone is not sufficient).`);
+      mode = 'server';
+    } else {
+      // Non-production callers that do not select a mode stay in development (seeded, dev helpers enabled).
+      // Every production-shaped mode (server, desktop) must be named explicitly.
+      mode = 'development';
+    }
+  }
+  const production = mode === 'server' || mode === 'desktop';
+  const devMode = mode === 'development' || mode === 'test';
+  const requestedDev = bool(env.VH_DEV, false);
+  const isLoopback = ['127.0.0.1', '::1', 'localhost'].includes(String(env.VH_HOST ?? '127.0.0.1').toLowerCase());
   const config = {
+    mode,
     production,
     port: Number(env.PORT ?? (production ? 8080 : 4173)),
     host: env.VH_HOST ?? '127.0.0.1',
     dbPath: env.VH_DB ?? path.join(repoRoot, 'data', production ? 'vh.prod.db' : 'vh.db'),
     sessionTtlMs: Number(env.VH_SESSION_TTL_MS ?? 8 * 3600_000),
-    // `Secure` must be on the moment traffic is TLS; off is only sane for loopback dev.
-    cookieSecure: bool(env.VH_COOKIE_SECURE, production),
+    keyPassphraseFile: env.VH_KEY_PASSPHRASE_FILE ?? null,
+    // `Secure` must be on the moment traffic is TLS; desktop mode is loopback HTTP only.
+    cookieSecure: bool(env.VH_COOKIE_SECURE, mode === 'desktop' ? false : production),
     trustProxy: bool(env.VH_TRUST_PROXY, false),
     logLevel: env.VH_LOG_LEVEL ?? (production ? 'info' : 'debug'),
-    exposeDevAccounts: bool(env.VH_DEV, !production),
+    exposeDevAccounts: devMode && bool(env.VH_DEV, true),
+    seedDemoData: devMode,
     allowUnencryptedDisk: bool(env.VH_ALLOW_UNENCRYPTED_DISK, false),
     mllpPort: env.VH_MLLP_PORT ? Number(env.VH_MLLP_PORT) : null,
     mllpHost: env.VH_MLLP_HOST ?? '127.0.0.1',
@@ -30,12 +54,16 @@ export function loadConfig(env = process.env) {
     },
   };
 
-  const problems = [];
   if (!Number.isFinite(config.port) || config.port < 1 || config.port > 65535) problems.push(`PORT is not a valid port: ${env.PORT}`);
-  if (config.production && !config.cookieSecure) problems.push('VH_COOKIE_SECURE must be set in production (cookies would travel in clear text).');
-  if (config.production && !env.VH_KEY_PASSPHRASE) problems.push('VH_KEY_PASSPHRASE must be set in production (the vault would fall back to a sidecar file).');
-  if (config.production && config.exposeDevAccounts) problems.push('VH_DEV must not be set in production.');
-  if (config.production && config.trustProxy && !env.VH_COOKIE_SECURE) problems.push('VH_TRUST_PROXY without VH_COOKIE_SECURE is unsafe.');
+  if (production && requestedDev) problems.push(`VH_DEV must not be set in ${mode} mode.`);
+  if (production && config.exposeDevAccounts) problems.push(`development accounts are not permitted in ${mode} mode.`);
+  if (mode === 'desktop' && !isLoopback) problems.push(`desktop mode binds loopback only (VH_HOST=${config.host}).`);
+  if (!env.VH_KEY_PASSPHRASE && !config.keyPassphraseFile && mode === 'server') {
+    problems.push('VH_KEY_PASSPHRASE must be set in production (the vault would fall back to a sidecar file).');
+  }
+  if (mode === 'server' && !config.cookieSecure) problems.push('VH_COOKIE_SECURE must be set in production (cookies would travel in clear text).');
+  if (mode === 'desktop' && config.cookieSecure && !isLoopback) problems.push('desktop cookies require a loopback host.');
+  if (production && config.trustProxy && !config.cookieSecure) problems.push('VH_TRUST_PROXY without VH_COOKIE_SECURE is unsafe.');
 
   return { config, problems };
 }

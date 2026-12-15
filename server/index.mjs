@@ -1,6 +1,7 @@
 /** VH API + static shell. Zero runtime dependencies. */
 
 import http from 'node:http';
+import { randomBytes } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { openDb, migrate, repoRoot, audit } from '../db/lib.mjs';
@@ -153,15 +154,21 @@ async function serveStatic(res, urlPath) {
 }
 
 export async function createServer(options = {}) {
-  const { config: cfg, problems } = loadConfig(options.env ?? process.env);
+  const baseEnv = { ...(options.env ?? process.env) };
+  if (options.mode) baseEnv.VH_MODE = options.mode;
+  else if (options.allowInsecureConfig && !baseEnv.VH_MODE) baseEnv.VH_MODE = 'test';
+  const { config: cfg, problems } = loadConfig(baseEnv);
   const config = { ...cfg, ...(options.config ?? {}) };
+  if (config.mode === 'server' || config.mode === 'desktop') {
+    if (config.exposeDevAccounts) {
+      throw new Error(`Refusing to start: development accounts are not permitted in ${config.mode} mode.`);
+    }
+    config.seedDemoData = false;
+  }
   if (problems.length && !options.allowInsecureConfig) {
     throw new Error(`Refusing to start:\n  - ${problems.join('\n  - ')}`);
   }
 
-  // Test and dev runs get a fixed passphrase so secrets stay readable across restarts of the same
-  // scratch database. Production refuses to start without a real one (config.js / start.mjs), so
-  // this can never become the deployed behaviour.
   if (!process.env.VH_KEY_PASSPHRASE) {
     if (!options.allowInsecureConfig) {
       throw new Error('Refusing to start: VH_KEY_PASSPHRASE is required to protect stored secrets.');
@@ -172,7 +179,8 @@ export async function createServer(options = {}) {
   const log = options.logger ?? createLogger({ level: config.logLevel });
   const db = openDb(options.dbFile ?? config.dbPath);
   migrate(db, { log: (m) => log.info(m) });
-  const seeded = (options.seedDb ?? !config.production) ? seed(db) : { credentials: [] };
+  const shouldSeed = config.seedDemoData === true && (options.seedDb ?? true);
+  const seeded = shouldSeed ? seed(db) : { credentials: [] };
   const credentials = seeded.credentials ?? [];
   const ai = options.ai ?? null;
   const secure = config.cookieSecure;
@@ -227,7 +235,7 @@ export async function createServer(options = {}) {
       // development mode (VH_DEV / non-production), it is audited as a bypass, and it is absent from
       // production builds — no credential is ever shipped to the browser.
       if (pathname === '/api/auth/dev-login' && method === 'POST') {
-        if (!config.exposeDevAccounts) return send(res, 404, { error: 'not_found' });
+        if (!config.exposeDevAccounts || !['development', 'test'].includes(config.mode)) return send(res, 404, { error: 'not_found' });
         const body = await readBody(req);
         const cred = credentials.find((c) => c.role === body.role)
           ?? db.prepare('select id, username, role from app_user where role = ? and is_active = 1 order by id limit 1').get(body.role);
@@ -341,7 +349,7 @@ export async function createServer(options = {}) {
       }
 
       if (pathname === '/api/auth/dev-accounts' && method === 'GET') {
-        if (!config.exposeDevAccounts) return send(res, 404, { error: 'not_found' });
+        if (!config.exposeDevAccounts || !['development', 'test'].includes(config.mode)) return send(res, 404, { error: 'not_found' });
         // development only (exposeDevAccounts). The one-click UI submits the real login form, so it
         // needs the seeded password: it comes from the dev credential file, which exists solely for
         // this purpose and is never present in a release build.

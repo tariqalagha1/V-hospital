@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-12-15T14:16:43.376Z",
-  "finishedAt": "2026-12-15T14:20:26.223Z",
-  "suites": 54,
-  "suitesPassed": 54,
+  "startedAt": "2026-12-15T14:23:04.020Z",
+  "finishedAt": "2026-12-15T14:26:57.219Z",
+  "suites": 55,
+  "suitesPassed": 55,
   "suitesUnparsed": [],
   "suitesMissing": [],
-  "assertions": 644,
-  "assertionsPassed": 644,
+  "assertions": 650,
+  "assertionsPassed": 650,
   "allGreen": true,
   "results": [
     {
@@ -617,6 +617,17 @@
     {
       "suite": "s1 packaging guard",
       "file": "test/s1-packaging-guard-test.mjs",
+      "exitCode": 0,
+      "passed": 6,
+      "total": 6,
+      "raw": "6/6 passed",
+      "failures": [],
+      "warnings": [],
+      "verdict": "PASS"
+    },
+    {
+      "suite": "s1 mode",
+      "file": "test/s1-mode-test.mjs",
       "exitCode": 0,
       "passed": 6,
       "total": 6,

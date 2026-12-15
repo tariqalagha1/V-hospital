@@ -15,6 +15,8 @@ import { createServer } from './server/index.mjs';
 import { KeyVault, VHAgent } from './ai/src/index.mjs';
 import { startMock } from './ai/test/mock-providers.mjs';
 
+if (!process.env.VH_MODE) process.env.VH_MODE = 'development';
+
 const port = Number(process.env.PORT ?? 4173);
 const dataDir = path.join(process.cwd(), 'data');
 const dbFile = process.env.VH_DB ?? path.join(dataDir, 'vh.db');

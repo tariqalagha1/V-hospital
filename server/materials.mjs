@@ -109,7 +109,7 @@ export const issueMaterials = (db, { encounterId, bomCode = null, items = [], no
     const price = tariff.get(row.code);
     const amount = price ? price.unit_cents * row.qty : 0;
     addLine(db, { invoiceId, kind: 'drug', refId: row.id, description: `${row.code} issued`,
-      qty: row.qty, unitCents: price ? price.unit_cents : 0, priceCode: price ? price.code : null });
+      qty: row.qty, unitCents: price ? price.unit_cents : 0, priceCode: price ? price.code : null, internalPricing: true });
     db.prepare('update patient_material set charged_cents = ? where id = ?').run(amount, row.id);
     charged += amount;
   }

@@ -12,6 +12,7 @@ import { withTx } from '../db/tx.mjs';
 import { syncLedger } from './gl-sync.mjs';
 import { hit } from './failpoint.mjs';
 import { depositPatientPayment } from './banking.mjs';
+import { can } from './auth.mjs';
 
 const label = (db, id) => (id == null ? 'system'
   : db.prepare('select display_name from app_user where id = ?').get(id)?.display_name ?? 'system');
@@ -69,6 +70,47 @@ function resolveLine(db, line) {
   return { qty, unit, discount, text: String(text ?? 'Item'), priceCode, amount: qty * unit - discount };
 }
 
+export function priceOverrideThresholdCents(env = process.env) {
+  const n = Number(env.VH_PRICE_OVERRIDE_THRESHOLD_CENTS ?? 1000000);
+  return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : 1000000;
+}
+
+/** Is this add-line price different from the tariff (or a manual price)? How large is the exposure? */
+export function inspectPriceOverride(db, { priceCode = null, unitCents = null, qty = 1 }) {
+  if (unitCents == null) return { isOverride: false, exposureCents: 0, tariffCents: null };
+  const unit = Number(unitCents);
+  const q = Math.max(1, Number(qty) || 1);
+  let tariffCents = null;
+  if (priceCode) {
+    const t = db.prepare('select unit_cents from price_item where code = ?').get(String(priceCode));
+    if (t) tariffCents = t.unit_cents;
+  }
+  if (tariffCents != null && unit === tariffCents) return { isOverride: false, exposureCents: 0, tariffCents };
+  const per = tariffCents != null ? Math.abs(unit - tariffCents) : unit;
+  return { isOverride: true, exposureCents: per * q, tariffCents };
+}
+
+function enforcePriceOverride(db, { actorId, info, approvedOverrideRequestId = null }) {
+  if (!info.isOverride) return info;
+  const user = actorId == null ? null : db.prepare('select * from app_user where id = ?').get(actorId);
+  if (!user || !can(user, 'price.override')) {
+    throw new HttpError(403, 'price_override_forbidden', 'Changing a unit price requires the price.override permission.');
+  }
+  const thresholdCents = priceOverrideThresholdCents();
+  if (info.exposureCents > thresholdCents && !approvedOverrideRequestId) {
+    throw new HttpError(428, 'price_override_approval_required',
+      'This price override exceeds the approval threshold and needs a second approver.',
+      { exposureCents: info.exposureCents, thresholdCents });
+  }
+  if (approvedOverrideRequestId != null) {
+    const req = db.prepare('select * from price_override_request where id = ?').get(Number(approvedOverrideRequestId));
+    if (!req || req.status !== 'approved') {
+      throw new HttpError(409, 'override_not_approved', 'The referenced price-override approval does not exist or is not approved.');
+    }
+  }
+  return { ...info, thresholdCents, approvedOverrideRequestId };
+}
+
 function recomputeTotals(db, invoiceId) {
   const { total } = db.prepare('select coalesce(sum(amount_cents), 0) as total from invoice_line where invoice_id = ?')
     .get(invoiceId);
@@ -97,7 +139,7 @@ function requireOpen(db, invoiceId) {
 
 /* ------------------------------------------------------------------ invoices */
 
-export function createInvoice(db, { patientId, encounterId = null, actorId, lines = [] }) {
+export function createInvoice(db, { patientId, encounterId = null, actorId, lines = [], internalPricing = false }) {
   const patient = db.prepare('select id from patient where id = ? and deleted_at is null').get(patientId);
   if (!patient) throw new HttpError(404, 'patient_not_found', 'No such patient.');
   if (encounterId != null) {
@@ -116,9 +158,18 @@ export function createInvoice(db, { patientId, encounterId = null, actorId, line
     const newId = Number(res.lastInsertRowid);
     for (const line of lines) {
       const r = resolveLine(db, line);
-      db.prepare(`insert into invoice_line(invoice_id, kind, ref_id, description, qty, unit_cents, amount_cents, price_code, discount_cents)
+      const override = internalPricing ? { isOverride: false } : enforcePriceOverride(db, { actorId, info: inspectPriceOverride(db, { priceCode: r.priceCode, unitCents: r.unit, qty: r.qty }) });
+      const lineRes = db.prepare(`insert into invoice_line(invoice_id, kind, ref_id, description, qty, unit_cents, amount_cents, price_code, discount_cents)
                   values (?,?,?,?,?,?,?,?,?)`)
         .run(newId, line.kind ?? 'service', line.refId ?? null, r.text, r.qty, r.unit, r.amount, r.priceCode, r.discount);
+      if (override.isOverride) {
+        audit(db, {
+          actorId, actorLabel: label(db, actorId), action: 'price.override.use', entity: 'invoice', entityId: newId,
+          detail: { lineId: Number(lineRes.lastInsertRowid), description: r.text, priceCode: r.priceCode, unitCents: r.unit,
+            tariffCents: override.tariffCents, exposureCents: override.exposureCents, thresholdCents: override.thresholdCents,
+            approvedRequestId: override.approvedOverrideRequestId ?? null },
+        });
+      }
     }
     hit('invoice.create.after_lines');
     const totals = recomputeTotals(db, newId);
@@ -183,13 +234,14 @@ function guardPaid(db, invoiceId, prospectiveTotal) {
   }
 }
 
-export function addLine(db, { invoiceId, kind = 'service', refId = null, description = null, qty = 1, unitCents = null, priceCode = null, discountCents = 0, expectedVersion, actorId }) {
+export function addLine(db, { invoiceId, kind = 'service', refId = null, description = null, qty = 1, unitCents = null, priceCode = null, discountCents = 0, expectedVersion, actorId, approvedOverrideRequestId = null, internalPricing = false }) {
   const inv = requireOpen(db, invoiceId);
   if (!['order', 'drug', 'service'].includes(kind)) throw new HttpError(400, 'bad_kind', 'Unknown line kind.');
   const r = resolveLine(db, { qty, unitCents, description, priceCode, discountCents });
+  const override = internalPricing ? { isOverride: false } : enforcePriceOverride(db, { actorId, info: inspectPriceOverride(db, { priceCode: r.priceCode, unitCents: r.unit, qty: r.qty }), approvedOverrideRequestId });
 
   return withTx(db, () => {
-    db.prepare(`insert into invoice_line(invoice_id, kind, ref_id, description, qty, unit_cents, amount_cents, price_code, discount_cents)
+    const lineRes = db.prepare(`insert into invoice_line(invoice_id, kind, ref_id, description, qty, unit_cents, amount_cents, price_code, discount_cents)
                 values (?,?,?,?,?,?,?,?,?)`)
       .run(invoiceId, kind, refId, r.text, r.qty, r.unit, r.amount, r.priceCode, r.discount);
     applyVersion(db, invoiceId, expectedVersion ?? inv.version);
@@ -199,11 +251,19 @@ export function addLine(db, { invoiceId, kind = 'service', refId = null, descrip
       actorId, actorLabel: label(db, actorId), action: 'invoice.line_add', entity: 'invoice', entityId: invoiceId,
       detail: { description: r.text, qty: r.qty, unitCents: r.unit, discountCents: r.discount, total: MONEY(totals.total) },
     });
+    if (override.isOverride) {
+      audit(db, {
+        actorId, actorLabel: label(db, actorId), action: 'price.override.use', entity: 'invoice', entityId: invoiceId,
+        detail: { lineId: Number(lineRes.lastInsertRowid), description: r.text, priceCode: r.priceCode, unitCents: r.unit,
+          tariffCents: override.tariffCents, exposureCents: override.exposureCents, thresholdCents: override.thresholdCents,
+          approvedRequestId: override.approvedOverrideRequestId ?? null },
+      });
+    }
     return getInvoice(db, invoiceId);
   });
 }
 
-export function updateLine(db, { invoiceId, lineId, qty, unitCents, expectedVersion, actorId }) {
+export function updateLine(db, { invoiceId, lineId, qty, unitCents, expectedVersion, actorId, approvedOverrideRequestId = null }) {
   requireOpen(db, invoiceId);
   const line = db.prepare('select * from invoice_line where id = ? and invoice_id = ?').get(lineId, invoiceId);
   if (!line) throw new HttpError(404, 'line_not_found', 'No such line on that invoice.');
@@ -212,6 +272,17 @@ export function updateLine(db, { invoiceId, lineId, qty, unitCents, expectedVers
   const unit = unitCents == null ? line.unit_cents : Number(unitCents);
   if (!Number.isInteger(q) || q <= 0) throw new HttpError(400, 'bad_qty', 'Quantity must be a positive integer.');
   if (!Number.isInteger(unit) || unit < 0) throw new HttpError(400, 'bad_price', 'Unit price must be integer cents ≥ 0.');
+
+  let override = { isOverride: false };
+  if (unitCents != null && unit !== line.unit_cents) {
+    const tariff = line.price_code ? db.prepare('select unit_cents from price_item where code = ?').get(line.price_code) : null;
+    const per = tariff ? Math.abs(unit - tariff.unit_cents) : Math.abs(unit - line.unit_cents);
+    override = enforcePriceOverride(db, {
+      actorId,
+      info: { isOverride: per !== 0 || !tariff, exposureCents: per * q, tariffCents: tariff ? tariff.unit_cents : null },
+      approvedOverrideRequestId,
+    });
+  }
 
   return withTx(db, () => {
     const { others } = db.prepare('select coalesce(sum(amount_cents), 0) as others from invoice_line where invoice_id = ? and id <> ?')
@@ -226,7 +297,109 @@ export function updateLine(db, { invoiceId, lineId, qty, unitCents, expectedVers
       actorId, actorLabel: label(db, actorId), action: 'invoice.line_update', entity: 'invoice', entityId: invoiceId,
       detail: { lineId, from: { qty: line.qty, unitCents: line.unit_cents }, to: { qty: q, unitCents: unit }, total: MONEY(totals.total) },
     });
+    if (override.isOverride) {
+      audit(db, {
+        actorId, actorLabel: label(db, actorId), action: 'price.override.use', entity: 'invoice', entityId: invoiceId,
+        detail: { lineId, fromUnitCents: line.unit_cents, unitCents: unit, qty: q, exposureCents: override.exposureCents,
+          thresholdCents: override.thresholdCents, approvedRequestId: override.approvedOverrideRequestId ?? null },
+      });
+    }
     return getInvoice(db, invoiceId);
+  });
+}
+
+/* ----------------------------------------------------- price-override approval */
+
+export function requestPriceOverride(db, { invoiceId, lineId = null, kind = 'add_line', description = null, qty = 1, unitCents = null, priceCode = null, discountCents = 0, reason = null, actorId }) {
+  requireOpen(db, invoiceId);
+  const user = actorId == null ? null : db.prepare('select * from app_user where id = ?').get(actorId);
+  if (!user || !can(user, 'price.override')) {
+    throw new HttpError(403, 'price_override_forbidden', 'Requesting a price override requires the price.override permission.');
+  }
+  const clean = typeof reason === 'string' ? reason.trim() : '';
+  if (clean.length < 3) throw new HttpError(400, 'reason_required', 'A reason is required for a price-override approval request.');
+  let payload;
+  let exposureCents;
+  if (kind === 'add_line') {
+    const r = resolveLine(db, { qty, unitCents, description, priceCode, discountCents });
+    const info = inspectPriceOverride(db, { priceCode: r.priceCode, unitCents: r.unit, qty: r.qty });
+    if (!info.isOverride) throw new HttpError(400, 'not_an_override', 'This price matches the tariff; no override approval is needed.');
+    payload = { kind: 'service', description: r.text, qty: r.qty, unitCents: r.unit, priceCode: r.priceCode, discountCents: r.discount };
+    exposureCents = info.exposureCents;
+  } else if (kind === 'update_line') {
+    if (lineId == null) throw new HttpError(400, 'line_required', 'lineId is required for a line update override.');
+    const line = db.prepare('select * from invoice_line where id = ? and invoice_id = ?').get(Number(lineId), invoiceId);
+    if (!line) throw new HttpError(404, 'line_not_found', 'No such line on that invoice.');
+    const unit = unitCents == null ? line.unit_cents : Number(unitCents);
+    const q = qty == null ? line.qty : Number(qty);
+    if (!Number.isInteger(unit) || unit < 0) throw new HttpError(400, 'bad_price', 'Unit price must be integer cents ≥ 0.');
+    if (!Number.isInteger(q) || q <= 0) throw new HttpError(400, 'bad_qty', 'Quantity must be a positive integer.');
+    const tariff = line.price_code ? db.prepare('select unit_cents from price_item where code = ?').get(line.price_code) : null;
+    const per = tariff ? Math.abs(unit - tariff.unit_cents) : Math.abs(unit - line.unit_cents);
+    payload = { lineId: Number(lineId), qty: q, unitCents: unit };
+    exposureCents = per * q;
+    if (unit === line.unit_cents && per === 0) throw new HttpError(400, 'not_an_override', 'This price is unchanged.');
+  } else {
+    throw new HttpError(400, 'bad_kind', 'Unknown override request kind.');
+  }
+  const thresholdCents = priceOverrideThresholdCents();
+  if (exposureCents <= thresholdCents) {
+    throw new HttpError(400, 'approval_not_required', `This override is within the approval threshold (${MONEY(thresholdCents)}); it can be applied directly with price.override.`);
+  }
+  return withTx(db, () => {
+    const nowIso = now();
+    const res = db.prepare(`insert into price_override_request(invoice_id, line_id, kind, payload_json, exposure_cents, threshold_cents, reason, requested_by, requested_at)
+                            values (?,?,?,?,?,?,?,?,?)`)
+      .run(invoiceId, lineId ?? null, kind, JSON.stringify(payload), exposureCents, thresholdCents, clean, actorId, nowIso);
+    const id = Number(res.lastInsertRowid);
+    audit(db, {
+      actorId, actorLabel: label(db, actorId), action: 'price.override.request', entity: 'price_override_request', entityId: id,
+      detail: { invoiceId, lineId: lineId ?? null, kind, exposureCents, thresholdCents, reason: clean },
+    });
+    return db.prepare('select * from price_override_request where id = ?').get(id);
+  });
+}
+
+export function decidePriceOverride(db, { requestId, decision, note = null, actorId }) {
+  const req = db.prepare('select * from price_override_request where id = ?').get(Number(requestId));
+  if (!req) throw new HttpError(404, 'override_not_found', 'No such price-override request.');
+  if (req.status !== 'pending') throw new HttpError(409, 'override_already_decided', `This request is already ${req.status}.`);
+  const cleanNote = typeof note === 'string' ? note.trim().slice(0, 500) : null;
+  if (!['approve', 'reject'].includes(decision)) throw new HttpError(400, 'bad_decision', 'Decision must be approve or reject.');
+  if (Number(actorId) === req.requested_by) {
+    throw new HttpError(409, 'second_approver_required', 'The approver must be a different person from the requester.');
+  }
+  const approver = actorId == null ? null : db.prepare('select * from app_user where id = ?').get(actorId);
+  if (!approver || !can(approver, 'price.override.approve')) {
+    throw new HttpError(403, 'forbidden', 'Deciding a price-override request requires price.override.approve.');
+  }
+  return withTx(db, () => {
+    const nowIso = now();
+    if (decision === 'reject') {
+      db.prepare("update price_override_request set status = 'rejected', decided_by = ?, decided_at = ?, decision_note = ? where id = ?")
+        .run(actorId, nowIso, cleanNote, req.id);
+      audit(db, {
+        actorId, actorLabel: label(db, actorId), action: 'price.override.reject', entity: 'price_override_request', entityId: req.id,
+        detail: { invoiceId: req.invoice_id, exposureCents: req.exposure_cents, note: cleanNote },
+      });
+      return { request: db.prepare('select * from price_override_request where id = ?').get(req.id) };
+    }
+    const payload = JSON.parse(req.payload_json);
+    // The approver becomes the actor of the applied line change; the approval row is marked
+    // approved first so enforcePriceOverride's check passes inside the same transaction.
+    db.prepare("update price_override_request set status = 'approved', decided_by = ?, decided_at = ?, decision_note = ? where id = ?")
+      .run(actorId, nowIso, cleanNote, req.id);
+    let invoice;
+    if (req.kind === 'add_line') {
+      invoice = addLine(db, { invoiceId: req.invoice_id, ...payload, actorId, approvedOverrideRequestId: req.id });
+    } else {
+      invoice = updateLine(db, { invoiceId: req.invoice_id, lineId: payload.lineId, qty: payload.qty, unitCents: payload.unitCents, actorId, approvedOverrideRequestId: req.id });
+    }
+    audit(db, {
+      actorId, actorLabel: label(db, actorId), action: 'price.override.approve', entity: 'price_override_request', entityId: req.id,
+      detail: { invoiceId: req.invoice_id, kind: req.kind, exposureCents: req.exposure_cents, requestedBy: req.requested_by, note: cleanNote },
+    });
+    return { request: db.prepare('select * from price_override_request where id = ?').get(req.id), invoice };
   });
 }
 
@@ -433,7 +606,7 @@ export function reconcileTx(db, { encounterId, actorId = null }) {
       const line = addLine(db, { invoiceId: inv.id, kind: 'drug', refId: d.dispense_id,
         description: `${d.name} — ${d.units} ${unit} dispensed`,
         qty: d.units, unitCents: price ? price.unit_cents : 0, priceCode: price ? price.code : null,
-        actorId, expectedVersion: null });
+        actorId, expectedVersion: null, internalPricing: true });
       added.push({ dispenseId: d.dispense_id, units: d.units, amount: line?.total_cents ?? null });
     }
 

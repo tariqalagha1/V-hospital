@@ -72,7 +72,7 @@ import { withTx } from '../db/tx.mjs';
 import { adjustPayment, issueCreditNote, openShift, closeShift, shifts, shiftSummary,
   priceItems, upsertPrice, setPatientInsurance, listPatientInsurance, applyInsurance,
   getInvoiceView, financeReport, invoiceBalance } from './finance.mjs';
-import { createInvoice, getInvoice, listInvoices, addLine, updateLine, removeLine, takePayment, voidInvoice, billableItems, reconcileDispensedItems, tariffs, invoiceForEncounter, upsertTariff } from './billing.mjs';
+import { createInvoice, getInvoice, listInvoices, addLine, updateLine, removeLine, takePayment, voidInvoice, billableItems, reconcileDispensedItems, tariffs, invoiceForEncounter, upsertTariff, requestPriceOverride, decidePriceOverride } from './billing.mjs';
 import { loadConfig } from './config.mjs';
 import { createLogger } from './log.mjs';
 import {
@@ -2528,6 +2528,37 @@ ${cns ? `<h2 style="font-size:15px">Credit notes</h2><table><tbody>${cns}</tbody
       if (invoiceMatch && method === 'GET') {
         requirePermission(db, req, 'patient.read');
         return send(res, 200, getInvoiceView(db, Number(invoiceMatch[1])));
+      }
+
+      const invOverrideReqMatch = pathname.match(/^\/api\/invoices\/(\d+)\/price-overrides$/);
+      if (invOverrideReqMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'invoice.edit');
+        actorId = actor.id;
+        const body = await readBody(req);
+        return send(res, 201, requestPriceOverride(db, {
+          invoiceId: Number(invOverrideReqMatch[1]), lineId: body.lineId ?? null, kind: body.kind ?? 'add_line',
+          description: body.description ?? null, qty: body.qty ?? 1, unitCents: body.unitCents ?? null,
+          priceCode: body.priceCode ?? null, discountCents: body.discountCents ?? 0, reason: body.reason, actorId: actor.id,
+        }));
+      }
+
+      if (pathname === '/api/price-overrides' && method === 'GET') {
+        requirePermission(db, req, 'price.override');
+        const status = url.searchParams.get('status');
+        const rows = status
+          ? db.prepare('select * from price_override_request where status = ? order by id desc limit 200').all(status)
+          : db.prepare('select * from price_override_request order by id desc limit 200').all();
+        return send(res, 200, { requests: rows });
+      }
+
+      const overrideDecisionMatch = pathname.match(/^\/api\/price-overrides\/(\d+)\/decision$/);
+      if (overrideDecisionMatch && method === 'POST') {
+        const actor = requirePermission(db, req, 'price.override.approve');
+        actorId = actor.id;
+        const body = await readBody(req);
+        return send(res, 200, decidePriceOverride(db, {
+          requestId: Number(overrideDecisionMatch[1]), decision: body.decision, note: body.note ?? null, actorId: actor.id,
+        }));
       }
 
       const invLinesMatch = pathname.match(/^\/api\/invoices\/(\d+)\/lines$/);

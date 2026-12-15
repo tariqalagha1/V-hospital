@@ -34,11 +34,12 @@ const patient = Number(db.prepare(`insert into patient(mrn, given_name, family_n
   values ('GLS-1', 'Ledger', 'Test', '1980-01-01', 'female')`).run().lastInsertRowid);
 startLedger(db, { cutoff: '2026-01-01', reason: 'sync suite', actorId: actor,
   balances: [{ account: '1010', amountCents: 1000000, side: 'debit' }, { account: '3900', amountCents: 1000000, side: 'credit' }] });
+db.prepare("insert into price_item(code, description, kind, unit_cents, active) values ('CONSULT', 'Consult', 'service', 1000, 1)").run();
 
 const N = 1200;                                   // well past the old 500-document ceiling
 const made = [];
 for (let i = 0; i < N; i++) {
-  const inv = createInvoice(db, { patientId: patient, actorId: actor, lines: [{ kind: 'service', description: `Consult ${i}`, qty: 1, unitCents: 1000 }] });
+  const inv = createInvoice(db, { patientId: patient, actorId: actor, lines: [{ kind: 'service', description: `Consult ${i}`, qty: 1, priceCode: 'CONSULT' }] });
   made.push(inv.id);
 }
 
@@ -79,7 +80,7 @@ await check('a fresh process does not re-recognise anything (restart safety)', a
 await check('a historical amendment produces exactly one delta', async () => {
   const target = made[3];
   const before = ar();
-  addLine(db, { invoiceId: target, kind: 'service', description: 'Extra dressing', qty: 1, unitCents: 500, actorId: actor });
+  addLine(db, { invoiceId: target, kind: 'service', description: 'Extra dressing', qty: 1, unitCents: 500, actorId: actor, internalPricing: true });
   const first = syncLedger(db, { budget: 100000 });
   eq(first.posted.length, 1, 'one amendment posted');
   eq(ar(), before + 500, 'A/R moved by exactly the amendment');
@@ -98,7 +99,7 @@ migrate(db3);
     values ('GLS-2','Bounded','Test','1981-01-01','male')`).run().lastInsertRowid);
   startLedger(db3, { cutoff: '2026-01-01', reason: 'bounded suite', actorId: actor,
     balances: [{ account: '1010', amountCents: 500000, side: 'debit' }, { account: '3900', amountCents: 500000, side: 'credit' }] });
-  for (let i = 0; i < 700; i++) createInvoice(db3, { patientId: p3, actorId: actor, lines: [{ kind: 'service', description: `S${i}`, qty: 1, unitCents: 200 }] });
+  for (let i = 0; i < 700; i++) createInvoice(db3, { patientId: p3, actorId: actor, lines: [{ kind: 'service', description: `S${i}`, qty: 1, unitCents: 200 }], internalPricing: true });
   let passes = 0;
   for (; passes < 20; passes++) {
     const r = syncLedger(db3, { budget: 200 });
@@ -133,7 +134,7 @@ await check('a populated history is recognised once, not twice (D3)', async () =
   // a book that predates the ledger: three invoices, one fully paid before activation
   const ids = [];
   for (let i = 0; i < 3; i++) ids.push(createInvoice(d, { patientId: p3, actorId: actor,
-    lines: [{ kind: 'service', description: `Old ${i}`, qty: 1, unitCents: 1000 }] }).id);
+    lines: [{ kind: 'service', description: `Old ${i}`, qty: 1, unitCents: 1000 }], internalPricing: true }).id);
   d.prepare("insert into payment (invoice_id, amount_cents, method, received_at, taken_by, idempotency_key) values (?,?,?,?,?,?)")
     .run(ids[0], 1000, 'cash', '2025-12-01T10:00:00.000Z', actor, 'pre-1');
   d.prepare("update invoice set status='paid' where id = ?").run(ids[0]);
@@ -147,7 +148,7 @@ await check('a populated history is recognised once, not twice (D3)', async () =
   eq(r1.posted.length, 0, 'covered invoices are not posted again');
   const arNet = d.prepare("select coalesce(sum(debit_cents-credit_cents),0) v from gl_journal_line where account_code='1100'").get().v;
   eq(arNet, invTotal - paid, 'A/R equals the outstanding balance, not the gross book');
-  addLine(d, { invoiceId: ids[2], kind: 'service', description: 'Post-activation dressing', qty: 1, unitCents: 250, actorId: actor });
+  addLine(d, { invoiceId: ids[2], kind: 'service', description: 'Post-activation dressing', qty: 1, unitCents: 250, actorId: actor, internalPricing: true });
   const r2 = syncLedger(d, { budget: 100000 });
   eq(r2.posted.length, 1, 'the later change is recognised once');
   eq(d.prepare("select coalesce(sum(debit_cents-credit_cents),0) v from gl_journal_line where account_code='1100'").get().v,

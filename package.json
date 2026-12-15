@@ -65,6 +65,7 @@
     "test:s1-denial": "node test/s1-denial-audit-test.mjs",
     "test:s1-audit": "node test/s1-audit-coverage-test.mjs",
     "test:s1-sql-ident": "node test/s1-sql-ident-test.mjs",
+    "test:s1-price-override": "node test/s1-price-override-test.mjs",
     "gate": "node scripts/acceptance-gate.mjs",
     "gate:next": "node scripts/acceptance-gate.mjs --next",
     "test:deposits": "node test/deposits-test.mjs",

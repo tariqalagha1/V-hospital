@@ -26,6 +26,7 @@ const OUT = arg('out', 'docs/baseline/pressure-25.json');
 const DB = path.resolve(arg('db', `data/mission-${Date.now()}.db`));
 const PORT = Number(arg('port', 4600));
 const WARMUP_ACTIONS = Number(arg('warmup', 2));
+const RAMP_S = Number(arg('ramp', 0));   // stagger worker start over this many seconds; each worker then runs the full MINUTES
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pct = (arr, p) => {
@@ -267,9 +268,12 @@ const sampler = setInterval(() => { sample().catch(() => {}); }, 15000);
 const glTimer = GL ? setInterval(() => { glSync().then((r) => glSyncs.push({ at: Date.now(), ...r })).catch(() => {}); }, 5 * 60000) : null;
 await sample();
 
-const workers = clients.map(async (w) => {
-  let next = Date.now() + Math.random() * 2000;
-  while (Date.now() < deadline) {
+const workers = clients.map(async (w, wi) => {
+  // controlled ramp-up: workers arrive evenly across RAMP_S; each one keeps its own full-duration deadline
+  const startAt = t0 + (RAMP_S > 0 ? (wi / Math.max(clients.length - 1, 1)) * RAMP_S * 1000 : 0);
+  const wDeadline = startAt + MINUTES * 60000;
+  let next = startAt + Math.random() * 2000;
+  while (Date.now() < wDeadline) {
     const now = Date.now();
     if (now < next) { await sleep(Math.min(250, next - now)); continue; }
     await act(w);
@@ -296,7 +300,7 @@ const result = {
   mission: 'VH-PRESSURE-TEST-001',
   startedAt: new Date(t0).toISOString(),
   minutesPlanned: MINUTES, minutesActual: +elapsedMin.toFixed(2),
-  workers: WORKERS, ratePerMinutePerWorker: RATE,
+  workers: WORKERS, ratePerMinutePerWorker: RATE, rampSeconds: RAMP_S,
   targetActions: WORKERS * RATE * MINUTES,
   counters: { ...counters, byAction },
   latencyMs: { p50: +pct(lat, 50)?.toFixed(1), p95: +pct(lat, 95)?.toFixed(1), p99: +pct(lat, 99)?.toFixed(1), max: +Math.max(...lat).toFixed(1) },
